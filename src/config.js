@@ -30,7 +30,7 @@ export const CELL = 250;
 export const VIEWS = {
   overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Общий вид" },
   pilot:    { position: [13, 15, -214], target: [-3, 1.2, -250], zoom: 17, label: "Oudegracht · werf" },
-  dom:      { position: [270, 150, 210], target: [117, 42, -130], zoom: 150, label: "Domplein" },
+  dom:      { position: [250, 150, 165], target: [97, 42, -175], zoom: 150, label: "Domplein" },
 };
 
 export const LOD = { facadeRadius: 260, treeRadius: 700, cellRadius: 1500, farCellRadius: 2600 };

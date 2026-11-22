@@ -39,11 +39,11 @@ test('pilot documents procedural wharf reconstruction (not raw data)', () => {
   assert.match(pilot.note, /procedural reconstruction/i);
 });
 
-test('manifest building count equals LoD sum (8310)', () => {
+test('manifest building count equals LoD sum (8309; real Domtoren box suppressed)', () => {
   const sum = Object.values(manifest.counts.lod).reduce((a, b) => a + b, 0);
   assert.equal(manifest.counts.buildings, sum);
-  assert.equal(sum, 8310);
-  assert.equal(manifest.counts.lod['2.2'], 8070);
+  assert.equal(sum, 8309);
+  assert.equal(manifest.counts.lod['2.2'], 8069);
   assert.equal(manifest.counts.lod['1.3'], 240);
 });
 

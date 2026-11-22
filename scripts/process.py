@@ -103,6 +103,10 @@ Bprep=B.buffer(2)  # keep whole buildings touching boundary
 cells={}  # key -> {'wall':Mesh,'roof':Mesh}
 meta=[]
 lod_counts={'2.2':0,'1.3':0,'1.2':0,'none':0}
+# The real 3DBAG Domtoren (pand 039864, bouwjaar 1382) is a plain flat-topped box.
+# The pilot renders a stylized spired Domtoren at the same real location; suppress
+# the raw box so the landmark is not drawn twice (two towers). See REVIEW.md.
+SUPPRESS={"NL.IMBAG.Pand.0344100000039864"}
 def cellkey(lx,lz): return f"{int(math.floor(lx/CELL))}_{int(math.floor(lz/CELL))}"
 def getcell(k):
     if k not in cells: cells[k]={'wall':Mesh(),'roof':Mesh()}
@@ -117,6 +121,7 @@ for p in sorted(glob.glob(os.path.join(RAW,"3dbag","*.gz"))):
     # map building -> parts
     for bid,obj in cos.items():
         if obj.get('type')!='Building': continue
+        if bid in SUPPRESS: continue
         attrs=obj.get('attributes',{})
         parts=obj.get('children',[]) or [bid]
         # footprint bbox from all parts lod1.2
@@ -319,8 +324,8 @@ pilot={"canal":"Oudegracht",
   "bridges":[{"name":"Maartensbrug","rd":[136714,455826],"pos":sc((136714,455826))},
              {"name":"Lijnmarktbrug","rd":[136703,455881],"pos":sc((136703,455881))},
              {"name":"Stadhuisbrug","rd":[136659,455957],"pos":sc((136659,455957))}],
-  "domtoren":{"pos":sc((136797,455800)),"height":112.5,"base":GROUND_Z},
-  "domplein":sc((136797,455862)),
+  "domtoren":{"pos":sc((136777.5,455855)),"height":112.5,"base":GROUND_Z},
+  "domplein":sc((136777.5,455862)),
   "stadhuis":sc((136648,455959)),
   "boat_route":[sc(p) for p in oudegracht_rd],
   "note":"Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Buildings, bridges and canal position are real data."}

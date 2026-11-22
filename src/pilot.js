@@ -78,7 +78,12 @@ export function createPilot(pilot) {
   group.name = 'pilot';
   const hw = pilot.canal_halfwidth, ww = pilot.wharf_width;
   const wy = pilot.levels.wharf, sy = pilot.levels.street;
-  const frames = sampleCurve(smoothCurve(pilot.centerline, 10), 1.6);
+  // Build the wharf only along the validated pilot segment (Maartensbrug..Stadhuisbrug).
+  // The stylized centerline does not track the real BGT water polygon outside it, so a
+  // full-length wharf would float on open water. People/bikes (life.js) use the same range.
+  const seg = pilot.pilot_segment || [0, pilot.centerline.length - 1];
+  const pilotLine = pilot.centerline.slice(seg[0], seg[1] + 1);
+  const frames = sampleCurve(smoothCurve(pilotLine, 10), 1.6);
   const acc = new Acc();
   const wharfCol = PALETTE.wharf, muurCol = PALETTE.werfmuur, stone = PALETTE.stone;
   for (const sign of [1, -1]) {

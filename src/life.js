@@ -11,7 +11,12 @@ export class Life {
     this.pilot = pilot;
     this.hw = pilot.canal_halfwidth; this.ww = pilot.wharf_width;
     this.wy = pilot.levels.wharf; this.sy = pilot.levels.street; this.waterY = pilot.levels.water;
-    this.frames = sampleCurve(smoothCurve(pilot.centerline, 10), 1.6);
+    // People/bikes walk only the built pilot wharf/quay (same segment as pilot.js),
+    // never the full canal — outside the pilot there is no terrace, so figures would
+    // stand on open water. Boats stay on the full boat_route (they belong on the water).
+    const seg = pilot.pilot_segment || [0, pilot.centerline.length - 1];
+    const pilotLine = pilot.centerline.slice(seg[0], seg[1] + 1);
+    this.frames = sampleCurve(smoothCurve(pilotLine, 10), 1.6);
     this.total = this.frames.total;
     this.route = sampleCurve(smoothCurve(pilot.boat_route, 10), 2);
     this.routeTotal = this.route.total;
