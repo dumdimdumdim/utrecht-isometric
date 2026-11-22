@@ -93,7 +93,7 @@ async function boot() {
 
   setProgress(0.45, 'Загрузка зданий…');
   await buildings.ensureAround(vc.target, 3000, 10);
-  buildings.update(vc.target);
+  buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
   setProgress(0.7, 'Подготовка сцены…');
 
   // render loop
@@ -107,7 +107,7 @@ async function boot() {
     water.update(t);
     life.setActivity(camera.zoom);
     life.update(t);
-    buildings.update(vc.target);
+    buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
     loadAcc += dt;
     if (loadAcc > 0.3) { loadAcc = 0; buildings.ensureAround(vc.target, 3000, 6); }
     renderer.render(scene, camera);

@@ -5,7 +5,13 @@ import { PALETTE, LOD, CELL } from './config.js';
 
 const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const winMat = new THREE.MeshLambertMaterial({});
-const WIN_CAP = 30000;
+// Windows are spread across the WHOLE visible city, not concentrated near the camera.
+// Each loaded cell caches an evenly-sampled subset of its facade units; rebuildFacades
+// gives every visible cell a guaranteed base quota plus a distance boost (dense up close,
+// a light sprinkle far away) so there is no bare outer ring and no center-only blob.
+const WIN_CAP = 110000;
+const MAX_PER_CELL = 2800;   // cached facade units per cell (evenly sampled)
+const UNIFORM_QUOTA = 1300;  // windows per visible cell — uniform density city-wide
 
 // Extract a tight stride-3 Float32Array from a (possibly interleaved) buffer attribute.
 function tight3(attr) {
@@ -45,6 +51,8 @@ export class BuildingLayer {
     this.windows.name = 'facades';
     this.group.add(this.windows);
     this._lastFacadeTarget = new THREE.Vector3(1e9, 0, 1e9);
+    this._lastFacadeZoom = 0;
+    this._lastFacadeCells = 0;
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._s = new THREE.Vector3();
@@ -82,13 +90,23 @@ export class BuildingLayer {
       rm.castShadow = true; rm.receiveShadow = true;
       g.add(wm, rm);
       this.group.add(g);
-      this.cells.set(c.key, { group: g, center: this.cellCenter(c) });
+      const units = this._cellFacadeUnits(wm.geometry);
+      this.cells.set(c.key, { group: g, center: this.cellCenter(c), units });
       this.stats.cellsLoaded++;
     } catch (e) {
       console.warn('cell load failed', c.key, e);
     } finally {
       this.loading.delete(c.key);
     }
+  }
+
+  // Evenly-sampled, bounded subset of a cell's facade units (cached at load time).
+  _cellFacadeUnits(g) {
+    const all = facadeUnitsFromWalls(tight3(g.attributes.position), tight3(g.attributes.normal), g.index ? g.index.array : null);
+    if (all.length <= MAX_PER_CELL) return all;
+    const out = new Array(MAX_PER_CELL);
+    for (let j = 0; j < MAX_PER_CELL; j++) out[j] = all[Math.floor(j * all.length / MAX_PER_CELL)];
+    return out;
   }
 
   updateVisibility(target) {
@@ -98,29 +116,35 @@ export class BuildingLayer {
     }
   }
 
-  rebuildFacades(target) {
-    if (this._lastFacadeTarget.distanceTo(target) < 25) return;
+  rebuildFacades(target, viewHeight = 300) {
+    const moved = this._lastFacadeTarget.distanceTo(target) >= 25;
+    const zoomed = Math.abs(viewHeight - this._lastFacadeZoom) > this._lastFacadeZoom * 0.15 + 1;
+    const cellsChanged = this.cells.size !== this._lastFacadeCells;
+    if (!moved && !zoomed && !cellsChanged) return;
     this._lastFacadeTarget.copy(target);
-    let n = 0;
-    const R = LOD.facadeRadius + CELL;
+    this._lastFacadeZoom = viewHeight;
+    this._lastFacadeCells = this.cells.size;
     const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door;
-    // Windows are placed on the ACTUAL wall geometry of loaded cells (not building
-    // bboxes), so they never float over courtyards / plazas where there is no wall.
+    // Keep windows roughly constant on-screen size: enlarge them when the visible world
+    // height is large (zoomed out) so they stay visible city-wide instead of sub-pixel.
+    const sf = Math.min(3, Math.max(1, viewHeight / 300));
+    let n = 0;
+    // Uniform quota per visible cell -> even window density city-wide (no center blob,
+    // no bare outer ring). Units are each cell's cached, evenly-sampled facade subset,
+    // placed on real wall geometry so they never float over courtyards / plazas.
     for (const [, cell] of this.cells) {
-      if (Math.hypot(cell.center.x - target.x, cell.center.z - target.z) > R) continue;
-      const wallsMesh = cell.group.children.find((c) => c.name === 'walls');
-      if (!wallsMesh) continue;
-      const geo = wallsMesh.geometry;
-      const pos = tight3(geo.attributes.position);
-      const nor = tight3(geo.attributes.normal);
-      const idx = geo.index ? geo.index.array : null;
-      const units = facadeUnitsFromWalls(pos, nor, idx);
-      for (const u of units) {
+      const units = cell.units;
+      if (!units || !units.length) continue;
+      const d = Math.hypot(cell.center.x - target.x, cell.center.z - target.z);
+      if (d > LOD.farCellRadius) continue;
+      const quota = Math.min(units.length, UNIFORM_QUOTA);
+      for (let j = 0; j < quota; j++) {
         if (n >= WIN_CAP) break;
+        const u = units[Math.floor(j * units.length / quota)];
         this._p.set(u.x, u.y, u.z);
         this._euler.set(0, u.ry, 0);
         this._q.setFromEuler(this._euler);
-        this._s.set(u.w, u.h, 1);
+        this._s.set(u.w * sf, u.h * sf, 1);
         this._m.compose(this._p, this._q, this._s);
         this.windows.setMatrixAt(n, this._m);
         let col;
@@ -139,8 +163,8 @@ export class BuildingLayer {
     this.stats.windows = n;
   }
 
-  update(target) {
+  update(target, viewHeight = 300) {
     this.updateVisibility(target);
-    this.rebuildFacades(target);
+    this.rebuildFacades(target, viewHeight);
   }
 }

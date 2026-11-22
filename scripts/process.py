@@ -106,7 +106,13 @@ lod_counts={'2.2':0,'1.3':0,'1.2':0,'none':0}
 # The real 3DBAG Domtoren (pand 039864, bouwjaar 1382) is a plain flat-topped box.
 # The pilot renders a stylized spired Domtoren at the same real location; suppress
 # the raw box so the landmark is not drawn twice (two towers). See REVIEW.md.
-SUPPRESS={"NL.IMBAG.Pand.0344100000039864"}
+# Also suppress three 3DBAG height artifacts beside the Domtoren: tiny footprints
+# extruded to implausible heights (051237: 20 m2 @ 78 m; 005581: 168 m2 @ 78 m;
+# 039778: 197 m2 @ 46.5 m) that render as erroneous tall slabs next to the Domkerk.
+SUPPRESS={"NL.IMBAG.Pand.0344100000039864",
+          "NL.IMBAG.Pand.0344100000051237",
+          "NL.IMBAG.Pand.0344100000005581",
+          "NL.IMBAG.Pand.0344100000039778"}
 def cellkey(lx,lz): return f"{int(math.floor(lx/CELL))}_{int(math.floor(lz/CELL))}"
 def getcell(k):
     if k not in cells: cells[k]={'wall':Mesh(),'roof':Mesh()}
