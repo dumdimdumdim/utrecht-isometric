@@ -1,0 +1,163 @@
+import * as THREE from 'three';
+import { loadManifest, loadPilot, loadTrees, loadBuildingsMeta, loadSurfaces } from './loader.js';
+import { createRenderer, createCamera, createLights, createControls, ViewController } from './scene.js';
+import { createWater } from './water.js';
+import { createTrees } from './trees.js';
+import { createPilot } from './pilot.js';
+import { BuildingLayer } from './buildings.js';
+import { Life } from './life.js';
+import { VIEWS } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+const surfMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+async function boot() {
+  const canvas = $('scene');
+  const setProgress = (p, label) => {
+    $('bar').style.width = Math.round(p * 100) + '%';
+    if (label) $('loadlabel').textContent = label;
+  };
+  setProgress(0.02, 'Загрузка манифеста…');
+  const manifest = await loadManifest();
+  const [pilot, trees, meta] = await Promise.all([loadPilot(), loadTrees(), loadBuildingsMeta()]);
+  setProgress(0.1, 'Загрузка поверхностей…');
+  const surfaces = await loadSurfaces((p, name) => setProgress(0.1 + p * 0.3, 'Слой: ' + name));
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdbe3e8);
+  scene.fog = new THREE.FogExp2(0xdbe3e8, 0.00016);
+  const renderer = createRenderer(canvas);
+  const camera = createCamera(window.innerWidth / window.innerHeight);
+  const lights = createLights(scene);
+  const controls = createControls(camera, renderer.domElement);
+  const vc = new ViewController(camera, controls, renderer);
+
+  // ground / streets / green / bridges
+  const ground = new THREE.Mesh(surfaces.terrain, surfMat); ground.receiveShadow = true; ground.name = 'ground';
+  const streets = new THREE.Mesh(surfaces.streets, surfMat); streets.receiveShadow = true; streets.name = 'streets';
+  const green = new THREE.Mesh(surfaces.green, surfMat); green.receiveShadow = true; green.name = 'green';
+  const bridges = new THREE.Mesh(surfaces.bridges, surfMat); bridges.receiveShadow = true; bridges.castShadow = true; bridges.name = 'bridges';
+  scene.add(ground, streets, green, bridges);
+  const water = createWater(surfaces.water); scene.add(water.mesh);
+
+  const treeLayer = createTrees(trees); scene.add(treeLayer.group);
+  const pilotLayer = createPilot(pilot); scene.add(pilotLayer.group);
+  const buildings = new BuildingLayer(scene, manifest, meta);
+  const life = new Life(scene, pilot);
+
+  const layers = {
+    buildings: buildings.group, water: water.mesh, trees: treeLayer.group,
+    green, bridges, pilot: pilotLayer.group, life: life.group,
+    facades: buildings.windows,
+  };
+
+  // UI: views
+  const viewBtns = $('views');
+  for (const [key, v] of Object.entries(VIEWS)) {
+    const b = document.createElement('button');
+    b.textContent = v.label; b.dataset.view = key;
+    b.onclick = () => { vc.setView(key); markView(key); };
+    viewBtns.appendChild(b);
+  }
+  function markView(key) { [...viewBtns.children].forEach(b => b.classList.toggle('active', b.dataset.view === key)); }
+  markView('overview');
+  $('reset').onclick = () => { vc.setView('overview'); markView('overview'); };
+
+  // Motion toggle + prefers-reduced-motion (figures freeze in place, water ripple stays ambient).
+  const motionBtn = $('motion');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  life.motion = !reduce;
+  const markMotion = () => { motionBtn.textContent = life.motion ? '⏸ Движение' : '▶ Движение'; motionBtn.classList.toggle('active', life.motion); };
+  motionBtn.onclick = () => { life.motion = !life.motion; markMotion(); };
+  markMotion();
+
+  // UI: layer toggles
+  const layerBox = $('layers');
+  const layerLabels = { buildings: 'Здания', facades: 'Окна/двери', water: 'Вода', trees: 'Деревья', green: 'Зелень', bridges: 'Мосты', pilot: 'Werf/Dom', life: 'Люди/лодки' };
+  for (const key of Object.keys(layers)) {
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = true;
+    cb.onchange = () => { layers[key].visible = cb.checked; if (key === 'life') life.enabled = cb.checked; };
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + layerLabels[key]));
+    layerBox.appendChild(lab);
+  }
+
+  // info panel
+  const c = manifest.counts;
+  $('info').innerHTML =
+    `<b>Зданий:</b> ${c.buildings.toLocaleString('ru')} (LoD2.2 ${c.lod['2.2']}, LoD1.3 ${c.lod['1.3']})<br>` +
+    `<b>Деревьев:</b> ${c.trees.toLocaleString('ru')} · <b>ячеек:</b> ${c.cells}<br>` +
+    `<b>Данные:</b> 3DBAG ${manifest.buildings_version || 'v2025.09.03'} · BGT · Bomenkaart<br>` +
+    `<span class="dim">3DBAG © CC BY 4.0 · BGT © CC0 · деревья © gemeente Utrecht</span>`;
+
+  setProgress(0.45, 'Загрузка зданий…');
+  await buildings.ensureAround(vc.target, 3000, 10);
+  buildings.update(vc.target);
+  setProgress(0.7, 'Подготовка сцены…');
+
+  // render loop
+  const clock = new THREE.Clock();
+  let loadAcc = 0, ready = false;
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.1);
+    const t = clock.elapsedTime;
+    vc.update(dt);
+    water.update(t);
+    life.setActivity(camera.zoom);
+    life.update(t);
+    buildings.update(vc.target);
+    loadAcc += dt;
+    if (loadAcc > 0.3) { loadAcc = 0; buildings.ensureAround(vc.target, 3000, 6); }
+    renderer.render(scene, camera);
+    if (!ready) {
+      ready = true;
+      window.__READY = true;
+      $('loading').classList.add('hidden');
+    }
+  }
+  window.addEventListener('resize', () => vc.resize());
+  setProgress(1, 'Готово');
+  frame();
+
+  // hooks for automated QA
+  window.__APP = {
+    scene, camera, renderer, vc, buildings, life, water, pilot: pilotLayer, trees: treeLayer, lights,
+    setView: (k) => { vc.setView(k); markView(k); },
+    snapView: (k) => { vc.snap(k); markView(k); renderer.render(scene, camera); },
+    renderOnce: () => renderer.render(scene, camera),
+    stats: () => ({
+      cellsLoaded: buildings.stats.cellsLoaded, windows: buildings.stats.windows,
+      trees: treeLayer.count, pilot: pilotLayer.stats,
+      buildings: c.buildings, lod: c.lod,
+      drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+    }),
+    target: () => vc.target.toArray(),
+    cameraZoom: () => camera.zoom,
+    layerVisible: (k) => layers[k] ? layers[k].visible : null,
+    hideUI: (v = true) => document.body.classList.toggle('clean', v),
+    samplePixels: (x, y, w, h) => new Promise((res) => {
+      requestAnimationFrame(() => {
+        renderer.render(scene, camera);
+        const gl = renderer.getContext();
+        const buf = new Uint8Array(w * h * 4);
+        gl.readPixels(x, gl.drawingBufferHeight - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        let r = 0, g = 0, b = 0, nonbg = 0;
+        for (let i = 0; i < buf.length; i += 4) {
+          r += buf[i]; g += buf[i + 1]; b += buf[i + 2];
+          if (Math.abs(buf[i] - 219) > 12 || Math.abs(buf[i + 1] - 227) > 12 || Math.abs(buf[i + 2] - 232) > 12) nonbg++;
+        }
+        const n = w * h;
+        res({ avg: [r / n, g / n, b / n], nonbg, n });
+      });
+    }),
+  };
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const el = $('loadlabel'); if (el) el.textContent = 'Ошибка: ' + e.message;
+  window.__ERROR = String(e && e.stack || e);
+});

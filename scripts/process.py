@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Process raw geodata -> compact Three.js assets. Reproducible: python scripts/process.py
+Transform (single, all layers): sceneX = rd_x - OX ; sceneZ = -(rd_y - OY) ; sceneY = nap_z - OZ.
+Origin OX=136680, OY=455680 (RD New), OZ=0 (NAP). Units: metres.
+"""
+import gzip, json, os, glob, math, hashlib
+import numpy as np
+import mapbox_earcut as earcut
+from shapely.geometry import shape, Polygon, MultiPolygon, Point, mapping, box
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW=os.path.join(ROOT,"data","raw"); PROC=os.path.join(ROOT,"data","processed")
+OUT=os.path.join(ROOT,"public","data"); os.makedirs(OUT,exist_ok=True)
+OX,OY,OZ=136680.0,455680.0,0.0
+CELL=250.0
+
+# ---------- palette (stable, warm architectural model) ----------
+WALLS=[(0.71,0.40,0.29),(0.66,0.35,0.26),(0.75,0.44,0.31),(0.61,0.34,0.22),
+       (0.91,0.86,0.78),(0.87,0.82,0.72),(0.94,0.90,0.83),(0.85,0.79,0.68)]  # brick x4, plaster x4
+ROOFS=[(0.35,0.42,0.47),(0.31,0.38,0.43),(0.40,0.46,0.50),  # slate x3
+       (0.72,0.42,0.29),(0.77,0.48,0.32),(0.66,0.37,0.25)]  # terracotta x3
+def hseed(s):
+    return int(hashlib.md5(s.encode()).hexdigest()[:8],16)
+def wall_color(seed,roof):
+    return WALLS[seed%len(WALLS)]
+def roof_color(seed,dak):
+    if dak=='flat': return ROOFS[seed%3]
+    return ROOFS[3+(seed%3)] if (seed//3)%2 else ROOFS[seed%3]
+
+# ---------- triangulation ----------
+def newell(pts):
+    n=np.zeros(3)
+    for i in range(len(pts)):
+        a=pts[i]; b=pts[(i+1)%len(pts)]
+        n[0]+=(a[1]-b[1])*(a[2]+b[2]); n[1]+=(a[2]-b[2])*(a[0]+b[0]); n[2]+=(a[0]-b[0])*(a[1]+b[1])
+    L=np.linalg.norm(n)
+    return n/L if L>1e-9 else np.array([0,0,1.0])
+def tri_ring(pts):
+    """pts Nx3 planar polygon -> (tris Nx3x3, normal)."""
+    if len(pts)<3: return None,None
+    n=newell(pts)
+    ax=int(np.argmax(np.abs(n)))
+    axes=[i for i in range(3) if i!=ax]
+    flat=pts[:,axes].astype(np.float64)
+    rings=np.array([len(pts)],dtype=np.uint32)
+    try:
+        idx=earcut.triangulate_float64(flat,rings)
+    except Exception:
+        return None,None
+    idx=np.array(idx,dtype=np.int32).reshape(-1,3)
+    if len(idx)==0: return None,None
+    tris=pts[idx]
+    # orient normal consistently
+    if np.dot(newell(tris[0]),n)<0: tris=tris[:,::-1,:]
+    return tris,n
+
+def rings_from_geom(g):
+    """yield (ring_vertex_indices, surface_type) for any CityJSON geometry type.
+    Recursively walks boundaries to leaf rings (lists of int), pairing with the
+    mirrored semantics.values surface index."""
+    b=g.get('boundaries',[]); sem=g.get('semantics',{})
+    surfs=sem.get('surfaces',[]); vals=sem.get('values',[])
+    def styp(i):
+        if isinstance(i,int) and 0<=i<len(surfs): return surfs[i].get('type','Unknown')
+        return 'Unknown'
+    def walk(node,v):
+        if isinstance(node,list) and len(node)>0 and isinstance(node[0],int):
+            yield node, styp(v)
+        elif isinstance(node,list):
+            if isinstance(v,list):
+                for i,sub in enumerate(node):
+                    yield from walk(sub, v[i] if i<len(v) else None)
+            else:
+                for sub in node:
+                    yield from walk(sub, v)
+    yield from walk(b, vals)
+
+# ---------- accumulators ----------
+class Mesh:
+    def __init__(self): self.v=[]
+    def add(self,tris,n,col):
+        for t in tris:
+            for p in t:
+                self.v.extend([float(p[0]),float(p[1]),float(p[2]),float(n[0]),float(n[1]),float(n[2]),col[0],col[1],col[2]])
+    def write(self,path):
+        a=np.array(self.v,dtype=np.float32)
+        a.tofile(path)
+        return len(a)//9
+
+def to_scene(pts_rd):
+    """pts Nx3 (rd_x,rd_y,nap_z) -> scene Nx3."""
+    out=np.empty_like(pts_rd)
+    out[:,0]=pts_rd[:,0]-OX; out[:,1]=pts_rd[:,2]-OZ; out[:,2]=-(pts_rd[:,1]-OY)
+    return out
+
+# ---------- boundary ----------
+B=shape(json.load(open(os.path.join(PROC,"boundary.geojson")))['geometry'])
+Bprep=B.buffer(2)  # keep whole buildings touching boundary
+
+# ---------- buildings ----------
+cells={}  # key -> {'wall':Mesh,'roof':Mesh}
+meta=[]
+lod_counts={'2.2':0,'1.3':0,'1.2':0,'none':0}
+def cellkey(lx,lz): return f"{int(math.floor(lx/CELL))}_{int(math.floor(lz/CELL))}"
+def getcell(k):
+    if k not in cells: cells[k]={'wall':Mesh(),'roof':Mesh()}
+    return cells[k]
+
+total_tiles=0
+for p in sorted(glob.glob(os.path.join(RAW,"3dbag","*.gz"))):
+    d=json.load(gzip.open(p,'rt')); total_tiles+=1
+    tr=d['transform']; sc=np.array(tr['scale']); tl=np.array(tr['translate'])
+    V=np.array(d['vertices'],dtype=np.float64)*sc+tl
+    cos=d['CityObjects']
+    # map building -> parts
+    for bid,obj in cos.items():
+        if obj.get('type')!='Building': continue
+        attrs=obj.get('attributes',{})
+        parts=obj.get('children',[]) or [bid]
+        # footprint bbox from all parts lod1.2
+        allpts=[]
+        chosen=[]  # (part_id, geom, lod)
+        for pid in parts:
+            po=cos.get(pid)
+            if not po: continue
+            geoms=po.get('geometry',[])
+            best=None
+            for lod in ('2.2','1.3','1.2'):
+                cand=[g for g in geoms if g.get('lod')==lod]
+                if cand:
+                    # validity check
+                    valid=attrs.get('b3_val3dity_lod'+lod.replace('.',''))=='[]' if lod!='1.2' else True
+                    if lod=='2.2' and attrs.get('b3_val3dity_lod22') not in ('[]',None):
+                        continue
+                    best=(cand[0],lod); break
+            if best: chosen.append((pid,best[0],best[1]))
+        if not chosen:
+            lod_counts['none']+=1; continue
+        # gather footprint (use first part lod1.2 ground ring or bbox of vertices)
+        fp_pts=[]
+        for pid,g,lod in chosen:
+            for ring,st in rings_from_geom(g):
+                if ring: fp_pts.extend(V[ring][:,:2].tolist())
+        if not fp_pts: continue
+        fp=np.asarray(fp_pts,dtype=np.float64).reshape(-1,2)
+        minx=float(fp[:,0].min()); miny=float(fp[:,1].min())
+        maxx=float(fp[:,0].max()); maxy=float(fp[:,1].max())
+        fb=box(minx,miny,maxx,maxy)
+        if not Bprep.intersects(fb): continue
+        # keep whole building
+        used_lod=chosen[0][2]
+        # prefer 2.2 if any part has it
+        if any(l=='2.2' for _,_,l in chosen): used_lod='2.2'
+        elif any(l=='1.3' for _,_,l in chosen): used_lod='1.3'
+        lod_counts[used_lod]+=1
+        seed=hseed(bid)
+        dak=attrs.get('b3_dak_type','slanted')
+        wcol=wall_color(seed,dak); rcol=roof_color(seed,dak)
+        base=attrs.get('b3_h_maaiveld'); top=attrs.get('b3_h_dak_70p') or attrs.get('b3_h_dak_max')
+        floors=attrs.get('b3_bouwlagen') or 3
+        zs=[]
+        cx=(minx+maxx)/2; cy=(miny+maxy)/2
+        lx=cx-OX; lz=-(cy-OY)
+        ck=cellkey(lx,lz); cell=getcell(ck)
+        bmin=[1e9,1e9,1e9]; bmax=[-1e9,-1e9,-1e9]
+        for pid,g,lod in chosen:
+            for ring,st in rings_from_geom(g):
+                if not ring or len(ring)<3: continue
+                pts=V[ring]
+                zs.extend(pts[:,2].tolist())
+                tris,n=tri_ring(pts)
+                if tris is None: continue
+                ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
+                ns=np.array([n[0],n[2],-n[1]])  # rotate normal same as coords
+                if st=='RoofSurface': cell['roof'].add(ts,ns,rcol)
+                elif st=='WallSurface': cell['wall'].add(ts,ns,wcol)
+                elif st=='GroundSurface': pass
+                else: cell['wall'].add(ts,ns,wcol)
+                for t in ts:
+                    for q in t:
+                        for a in range(3):
+                            bmin[a]=min(bmin[a],q[a]); bmax[a]=max(bmax[a],q[a])
+        if not zs: continue
+        basez=min(zs); topz=max(zs)
+        meta.append({"id":bid,"cx":round(lx,2),"cz":round(lz,2),
+          "minx":round(bmin[0],2),"maxx":round(bmax[0],2),"minz":round(bmin[2],2),"maxz":round(bmax[2],2),
+          "base":round(basez,2),"top":round(topz,2),"h":round(topz-basez,2),
+          "floors":int(floors),"roof":dak,"seed":seed,"lod":used_lod,
+          "jaar":attrs.get('oorspronkelijkbouwjaar'),"cell":ck})
+    print("tile",os.path.basename(p),"buildings so far",len(meta),flush=True)
+
+# write cells
+cellindex={}
+for ck,cm in cells.items():
+    nw=cm['wall'].write(os.path.join(OUT,f"cell_{ck}_w.bin"))
+    nr=cm['roof'].write(os.path.join(OUT,f"cell_{ck}_r.bin"))
+    cellindex[ck]={"w":nw,"r":nr}
+json.dump(meta,open(os.path.join(OUT,"buildings_meta.json"),"w"))
+print("BUILDINGS:",len(meta),"lod:",lod_counts,"cells:",len(cells))
+
+# ---------- BGT surfaces ----------
+def load_layer(name):
+    p=os.path.join(RAW,"bgt",name+".geojson")
+    if not os.path.exists(p): return []
+    gj=json.load(open(p)); out=[]
+    for f in gj['features']:
+        g=shape(f['geometry'])
+        if g.is_empty: continue
+        if not g.is_valid: g=g.buffer(0)
+        out.append((g,f.get('properties',{})))
+    return out
+
+def poly_tris(g):
+    """shapely polygon -> list of Nx3 rings at z=0 (rd coords)."""
+    rings=[]
+    polys=g.geoms if g.geom_type=='MultiPolygon' else [g]
+    for pg in polys:
+        if pg.geom_type!='Polygon': continue
+        ext=np.array(pg.exterior.coords)
+        rings.append((ext,[np.array(h.coords) for h in pg.interiors]))
+    return rings
+
+def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0):
+    m=Mesh()
+    for g,props in layers:
+        if clip:
+            try: g=g.intersection(B)
+            except Exception: pass
+        if g.is_empty: continue
+        if simp>0:
+            try: g=g.simplify(simp, preserve_topology=True)
+            except Exception: pass
+        if g.area<minarea: continue
+        for ext,holes in poly_tris(g):
+            pts=np.column_stack([ext[:,0],ext[:,1],np.full(len(ext),z)])
+            # earcut with holes
+            flat=ext[:,:2].astype(np.float64)
+            verts=[flat]
+            ringlens=[len(flat)]
+            for h in holes:
+                hh=h[:,:2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
+            allv2d=np.vstack(verts).astype(np.float64)
+            rings=np.array(ringlens,dtype=np.uint32)
+            try: idx=np.array(earcut.triangulate_float64(allv2d,rings),dtype=np.int32).reshape(-1,3)
+            except Exception: continue
+            allpts=np.column_stack([allv2d[:,0],allv2d[:,1],np.full(len(allv2d),z)])
+            tris=allpts[idx]
+            n=np.array([0,1,0])
+            ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
+            col=color
+            if color2 and (hseed(props.get('lokaal_id','x'))%5==0): col=color2
+            m.add(ts,n,col)
+    return m
+
+GROUND_Z=3.0; WATER_Z=0.5
+# water union (clipped to boundary) -> used to cut holes in the ground plane so water shows through
+_wlayers=load_layer("waterdeel")+load_layer("ondersteunendwaterdeel")
+_wpolys=[]
+for g,_p in _wlayers:
+    try: gg=g.intersection(B)
+    except Exception: gg=g
+    if not gg.is_empty and gg.area>5: _wpolys.append(gg)
+WATER_UNION=unary_union(_wpolys) if _wpolys else None
+# base ground plane = boundary MINUS water MINUS the Oudegracht wharf corridor (so the werf terrace is exposed)
+from shapely.geometry import LineString
+_oudegracht_rd=[(136778,455600),(136748,455720),(136714,455826),(136703,455881),(136659,455957),(136612,456050),(136560,456150)]
+_corridor=LineString(_oudegracht_rd).buffer(6.0+2.8, resolution=8)
+ground_poly=B.difference(WATER_UNION) if WATER_UNION else B
+ground_poly=ground_poly.difference(_corridor)
+gm=Mesh()
+for ext,holes in poly_tris(ground_poly):
+    flat=ext[:,:2].astype(np.float64); verts=[flat]; ringlens=[len(flat)]
+    for h in holes:
+        hh=h[:,:2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
+    allv2d=np.vstack(verts).astype(np.float64); rings=np.array(ringlens,dtype=np.uint32)
+    try: idx=np.array(earcut.triangulate_float64(allv2d,rings),dtype=np.int32).reshape(-1,3)
+    except Exception: continue
+    allpts=np.column_stack([allv2d[:,0],allv2d[:,1],np.full(len(allv2d),GROUND_Z-0.05)])
+    tris=allpts[idx]; ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
+    gm.add(ts,np.array([0,1,0]),(0.82,0.78,0.71))
+nt=gm.write(os.path.join(OUT,"terrain.bin"))
+water=surface_mesh(load_layer("waterdeel")+load_layer("ondersteunendwaterdeel"), WATER_Z, (0.29,0.48,0.55), clip=True, simp=0.25, minarea=5)
+streets=surface_mesh(load_layer("wegdeel")+load_layer("ondersteunendwegdeel"), GROUND_Z+0.02, (0.79,0.75,0.68),(0.74,0.70,0.63), simp=0.6, minarea=4)
+green=surface_mesh(load_layer("begroeidterreindeel"), GROUND_Z+0.01, (0.48,0.61,0.43),(0.42,0.56,0.38), simp=0.6, minarea=4)
+bridges=surface_mesh(load_layer("overbruggingsdeel"), GROUND_Z+0.35, (0.82,0.78,0.70), clip=False, simp=0.3, minarea=2)
+nw=water.write(os.path.join(OUT,"water.bin"))
+ns=streets.write(os.path.join(OUT,"streets.bin"))
+ng=green.write(os.path.join(OUT,"green.bin"))
+nb=bridges.write(os.path.join(OUT,"bridges.bin"))
+print("SURFACES verts water/streets/green/terrain/bridges:",nw,ns,ng,nt,nb)
+
+# ---------- trees ----------
+tj=json.load(open(os.path.join(RAW,"bomen","bomen.geojson")))
+trees=[]
+for f in tj['features']:
+    x,y=f['geometry']['coordinates']
+    if not B.contains(Point(x,y)): continue
+    p=f['properties']; sp=(p.get('Legenda') or p.get('Nederlands') or 'unknown')
+    lx=x-OX; lz=-(y-OY)
+    pj=p.get('Plantjaar')
+    try: age=2026-int(pj) if pj else 40
+    except Exception: age=40
+    scale=0.7+min(age,120)/120*0.9
+    trees.append({"x":round(lx,2),"z":round(lz,2),"sp":sp,"s":round(scale,2),"seed":hseed(str(p.get('Boomnummer','x')))})
+json.dump(trees,open(os.path.join(OUT,"trees.json"),"w"))
+print("TREES in boundary:",len(trees))
+
+# ---------- pilot (Oudegracht wharf) + landmarks ----------
+def sc(rd): return [round(rd[0]-OX,2), round(-(rd[1]-OY),2)]
+# Oudegracht centerline control points (RD), south->north, traced through real bridges
+oudegracht_rd=[(136778,455600),(136748,455720),(136714,455826),(136703,455881),(136659,455957),(136612,456050),(136560,456150)]
+pilot={"canal":"Oudegracht",
+  "centerline":[sc(p) for p in oudegracht_rd],
+  "canal_halfwidth":6.0,"wharf_width":2.8,
+  "levels":{"water":WATER_Z,"wharf":1.3,"street":GROUND_Z},
+  "pilot_segment":[2,4],
+  "bridges":[{"name":"Maartensbrug","rd":[136714,455826],"pos":sc((136714,455826))},
+             {"name":"Lijnmarktbrug","rd":[136703,455881],"pos":sc((136703,455881))},
+             {"name":"Stadhuisbrug","rd":[136659,455957],"pos":sc((136659,455957))}],
+  "domtoren":{"pos":sc((136797,455800)),"height":112.5,"base":GROUND_Z},
+  "domplein":sc((136797,455862)),
+  "stadhuis":sc((136648,455959)),
+  "boat_route":[sc(p) for p in oudegracht_rd],
+  "note":"Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Buildings, bridges and canal position are real data."}
+json.dump(pilot,open(os.path.join(OUT,"pilot.json"),"w"),indent=1)
+print("PILOT exported. Domtoren pos",pilot["domtoren"]["pos"])
+
+# ---------- manifest ----------
+manifest={"origin_rd":[OX,OY],"origin_nap":OZ,"crs_xy":"EPSG:28992","vertical":"NAP",
+  "transform":"sceneX=rd_x-OX; sceneY=nap_z-OZ; sceneZ=-(rd_y-OY)",
+  "cell_size":CELL,"ground_z":GROUND_Z,"water_z":WATER_Z,
+  "counts":{"buildings":len(meta),"lod":lod_counts,"cells":len(cells),"trees":len(trees),
+            "surface_verts":{"water":nw,"streets":ns,"green":ng,"terrain":nt,"bridges":nb}},
+  "cells":cellindex,"boundary_bbox":[round(v,1) for v in B.bounds],
+  "palette":{"walls":WALLS,"roofs":ROOFS}}
+json.dump(manifest,open(os.path.join(OUT,"manifest.json"),"w"),indent=1)
+print("MANIFEST written. done.")

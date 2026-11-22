@@ -1,0 +1,126 @@
+{
+ "canal": "Oudegracht",
+ "centerline": [
+  [
+   98.0,
+   80.0
+  ],
+  [
+   68.0,
+   -40.0
+  ],
+  [
+   34.0,
+   -146.0
+  ],
+  [
+   23.0,
+   -201.0
+  ],
+  [
+   -21.0,
+   -277.0
+  ],
+  [
+   -68.0,
+   -370.0
+  ],
+  [
+   -120.0,
+   -470.0
+  ]
+ ],
+ "canal_halfwidth": 6.0,
+ "wharf_width": 2.8,
+ "levels": {
+  "water": 0.5,
+  "wharf": 1.3,
+  "street": 3.0
+ },
+ "pilot_segment": [
+  2,
+  4
+ ],
+ "bridges": [
+  {
+   "name": "Maartensbrug",
+   "rd": [
+    136714,
+    455826
+   ],
+   "pos": [
+    34.0,
+    -146.0
+   ]
+  },
+  {
+   "name": "Lijnmarktbrug",
+   "rd": [
+    136703,
+    455881
+   ],
+   "pos": [
+    23.0,
+    -201.0
+   ]
+  },
+  {
+   "name": "Stadhuisbrug",
+   "rd": [
+    136659,
+    455957
+   ],
+   "pos": [
+    -21.0,
+    -277.0
+   ]
+  }
+ ],
+ "domtoren": {
+  "pos": [
+   117.0,
+   -120.0
+  ],
+  "height": 112.5,
+  "base": 3.0
+ },
+ "domplein": [
+  117.0,
+  -182.0
+ ],
+ "stadhuis": [
+  -32.0,
+  -279.0
+ ],
+ "boat_route": [
+  [
+   98.0,
+   80.0
+  ],
+  [
+   68.0,
+   -40.0
+  ],
+  [
+   34.0,
+   -146.0
+  ],
+  [
+   23.0,
+   -201.0
+  ],
+  [
+   -21.0,
+   -277.0
+  ],
+  [
+   -68.0,
+   -370.0
+  ],
+  [
+   -120.0,
+   -470.0
+  ]
+ ],
+ "note": "Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Buildings, bridges and canal position are real data."
+}

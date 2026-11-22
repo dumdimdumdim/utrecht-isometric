@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Utrecht · изометрическая карта исторического центра</title>
+<style>
+  :root { --accent:#e8622c; --ink:#26303a; --panel:rgba(255,255,255,.9); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:#dbe3e8; }
+  #scene { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .panel { position:fixed; background:var(--panel); backdrop-filter:blur(6px); border:1px solid rgba(0,0,0,.08); border-radius:12px; box-shadow:0 6px 24px rgba(20,30,40,.12); padding:12px 14px; }
+  #top { top:16px; left:16px; max-width:340px; }
+  #top h1 { margin:0 0 2px; font-size:17px; letter-spacing:.2px; }
+  #top .sub { font-size:12px; color:#5a6672; margin-bottom:10px; }
+  #views { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:12.5px; border:1px solid rgba(0,0,0,.14); background:#fff; color:var(--ink); border-radius:20px; padding:6px 12px; cursor:pointer; transition:.15s; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #viewActions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  #layersPanel { top:16px; right:16px; width:190px; }
+  #layersPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:#5a6672; }
+  #layers { display:flex; flex-direction:column; gap:5px; }
+  #layers label { font-size:13px; display:flex; align-items:center; gap:7px; cursor:pointer; }
+  #layers input { accent-color:var(--accent); width:15px; height:15px; }
+  #infoPanel { bottom:16px; left:16px; font-size:12px; line-height:1.55; max-width:360px; }
+  #info .dim { color:#7a8590; font-size:11px; }
+  #help { bottom:16px; right:16px; font-size:11.5px; color:#5a6672; max-width:230px; line-height:1.5; }
+  #help b { color:var(--ink); }
+  #loading { position:fixed; inset:0; background:#dbe3e8; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; z-index:50; transition:opacity .5s; }
+  #loading.hidden { opacity:0; pointer-events:none; }
+  #loading .logo { font-size:22px; font-weight:600; }
+  #loading .logo span { color:var(--accent); }
+  #track { width:280px; height:6px; background:rgba(0,0,0,.1); border-radius:3px; overflow:hidden; }
+  #bar { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  #loadlabel { font-size:12.5px; color:#5a6672; }
+  @media (max-width:720px){ #layersPanel,#help{ display:none; } #top{max-width:260px;} }
+  body.clean .panel { display:none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/examples/jsm/": "./vendor/three/examples/jsm/",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="top" class="panel">
+  <h1>Utrecht · исторический центр</h1>
+  <div class="sub">Изометрическая 3D-карта на реальных геоданных · сингели, Oudegracht, Dom</div>
+  <div id="views"></div>
+  <div id="viewActions"><button id="reset">↺ Сбросить вид</button><button id="motion">⏸ Движение</button></div>
+</div>
+
+<div id="layersPanel" class="panel">
+  <h2>Слои</h2>
+  <div id="layers"></div>
+</div>
+
+<div id="infoPanel" class="panel"><div id="info"></div></div>
+
+<div id="help" class="panel">
+  <b>Управление</b><br>
+  ЛКМ — панорама · ПКМ — поворот<br>
+  Колесо — масштаб · кнопки — виды
+</div>
+
+<div id="loading">
+  <div class="logo">Utrecht <span>isometrisch</span></div>
+  <div id="track"><div id="bar"></div></div>
+  <div id="loadlabel">Инициализация…</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
