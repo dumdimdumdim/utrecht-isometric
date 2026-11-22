@@ -28,7 +28,7 @@ npm run dev                 # Vite dev-сервер на http://localhost:8771
 npm run build && npm run preview   # прод-сборка в dist/ + preview на http://localhost:8772
 
 # 3) Тесты (чистая логика + целостность данных):
-npm test                    # node --test tests/*.mjs  → 18 тестов
+npm test                    # node --test tests/*.mjs  → 19 тестов
 ```
 
 Откройте указанный адрес в браузере. Главный экран — сама карта.
@@ -102,7 +102,7 @@ Google Maps/Earth/Street View в конвейере **не использова�
 src/            клиентские ESM-модули (config, geo, loader, scene, buildings, water, trees, pilot, life, main)
   geo.js        чистая логика без three (node-тестируема): кривые, фасады, трансформ
 scripts/        fetch_data.py, boundary.py, process.py, serve.py
-tests/          test_geo.mjs (9) + test_data.mjs (9)
+tests/          test_geo.mjs (10) + test_data.mjs (9)
 public/data/    готовые меши + manifest.json + pilot.json (~80 МБ)
 data/raw/       исходные выгрузки (BGT GeoJSON, Bomenkaart, тайлы 3DBAG)
 data/processed/ boundary.geojson + отладочные контуры
