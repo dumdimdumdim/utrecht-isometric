@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, lerp, hash01, catmullRom, sampleCurve, curveLength, smoothCurve, facadeUnits, rdToScene } from '../src/geo.js';
+import { clamp, lerp, hash01, catmullRom, sampleCurve, curveLength, smoothCurve, facadeUnits, facadeUnitsFromWalls, rdToScene } from '../src/geo.js';
 import { PALETTE, LEVELS, VIEWS } from '../src/config.js';
 
 test('clamp/lerp', () => {
@@ -62,6 +62,25 @@ test('facadeUnits within bbox footprint, floors respected', () => {
   // taller building -> more windows
   const tall = facadeUnits({ ...b, top:24, floors:7 });
   assert.ok(tall.length > u.length);
+});
+
+test('facadeUnitsFromWalls places windows on the real wall plane, ignores roofs', () => {
+  // vertical wall at x=10, normal +X, z in [0,12], y in [0,9] (two triangles)
+  const pos = new Float32Array([10,0,0, 10,0,12, 10,9,12, 10,0,0, 10,9,12, 10,9,0]);
+  const nor = new Float32Array([1,0,0, 1,0,0, 1,0,0, 1,0,0, 1,0,0, 1,0,0]);
+  const u = facadeUnitsFromWalls(pos, nor, null);
+  assert.ok(u.length > 0);
+  for (const w of u) {
+    assert.ok(w.x >= 10.0 && w.x <= 10.2, 'window sits on wall plane x=10 (+0.06 offset)');
+    assert.ok(w.z >= 0.7 && w.z <= 11.3);
+    assert.ok(w.y >= 0 && w.y <= 9);
+    assert.ok(['window','door'].includes(w.kind));
+  }
+  assert.ok(u.some(w => w.kind === 'door'));
+  // a horizontal roof triangle (normal +Y) must yield no windows
+  const roofPos = new Float32Array([0,9,0, 12,9,0, 12,9,12]);
+  const roofNor = new Float32Array([0,1,0, 0,1,0, 0,1,0]);
+  assert.equal(facadeUnitsFromWalls(roofPos, roofNor, null).length, 0);
 });
 
 test('rdToScene documented transform', () => {

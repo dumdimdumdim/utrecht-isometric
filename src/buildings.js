@@ -1,11 +1,26 @@
 import * as THREE from 'three';
 import { loadCell } from './loader.js';
-import { facadeUnits, hash01 } from './geo.js';
+import { facadeUnitsFromWalls, hash01 } from './geo.js';
 import { PALETTE, LOD, CELL } from './config.js';
 
 const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const winMat = new THREE.MeshLambertMaterial({});
 const WIN_CAP = 30000;
+
+// Extract a tight stride-3 Float32Array from a (possibly interleaved) buffer attribute.
+function tight3(attr) {
+  const src = attr.data ? attr.data.array : attr.array;
+  const stride = attr.data ? attr.data.stride : attr.itemSize;
+  const off = attr.offset || 0;
+  const n = attr.count;
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    out[i * 3] = src[i * stride + off];
+    out[i * 3 + 1] = src[i * stride + off + 1];
+    out[i * 3 + 2] = src[i * stride + off + 2];
+  }
+  return out;
+}
 
 export class BuildingLayer {
   constructor(scene, manifest, meta) {
@@ -87,12 +102,19 @@ export class BuildingLayer {
     if (this._lastFacadeTarget.distanceTo(target) < 25) return;
     this._lastFacadeTarget.copy(target);
     let n = 0;
-    const R = LOD.facadeRadius;
+    const R = LOD.facadeRadius + CELL;
     const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door;
-    for (const b of this.meta) {
-      const cx = (b.minx + b.maxx) / 2, cz = (b.minz + b.maxz) / 2;
-      if (Math.hypot(cx - target.x, cz - target.z) > R) continue;
-      const units = facadeUnits(b);
+    // Windows are placed on the ACTUAL wall geometry of loaded cells (not building
+    // bboxes), so they never float over courtyards / plazas where there is no wall.
+    for (const [, cell] of this.cells) {
+      if (Math.hypot(cell.center.x - target.x, cell.center.z - target.z) > R) continue;
+      const wallsMesh = cell.group.children.find((c) => c.name === 'walls');
+      if (!wallsMesh) continue;
+      const geo = wallsMesh.geometry;
+      const pos = tight3(geo.attributes.position);
+      const nor = tight3(geo.attributes.normal);
+      const idx = geo.index ? geo.index.array : null;
+      const units = facadeUnitsFromWalls(pos, nor, idx);
       for (const u of units) {
         if (n >= WIN_CAP) break;
         this._p.set(u.x, u.y, u.z);
