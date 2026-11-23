@@ -24,8 +24,8 @@ async function boot() {
   const surfaces = await loadSurfaces((p, name) => setProgress(0.1 + p * 0.3, 'Слой: ' + name));
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xdbe3e8);
-  scene.fog = new THREE.FogExp2(0xdbe3e8, 0.00016);
+  scene.background = new THREE.Color(0xe6ddc8);
+  scene.fog = new THREE.FogExp2(0xe6ddc8, 0.00016);
   const renderer = createRenderer(canvas);
   const camera = createCamera(window.innerWidth / window.innerHeight);
   const lights = createLights(scene);
@@ -147,7 +147,7 @@ async function boot() {
         let r = 0, g = 0, b = 0, nonbg = 0;
         for (let i = 0; i < buf.length; i += 4) {
           r += buf[i]; g += buf[i + 1]; b += buf[i + 2];
-          if (Math.abs(buf[i] - 219) > 12 || Math.abs(buf[i + 1] - 227) > 12 || Math.abs(buf[i + 2] - 232) > 12) nonbg++;
+          if (Math.abs(buf[i] - 230) > 12 || Math.abs(buf[i + 1] - 221) > 12 || Math.abs(buf[i + 2] - 200) > 12) nonbg++;
         }
         const n = w * h;
         res({ avg: [r / n, g / n, b / n], nonbg, n });

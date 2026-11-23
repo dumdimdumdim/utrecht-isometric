@@ -16,11 +16,13 @@ OUT=os.path.join(ROOT,"public","data"); os.makedirs(OUT,exist_ok=True)
 OX,OY,OZ=136680.0,455680.0,0.0
 CELL=250.0
 
-# ---------- palette (stable, warm architectural model) ----------
-WALLS=[(0.71,0.40,0.29),(0.66,0.35,0.26),(0.75,0.44,0.31),(0.61,0.34,0.22),
-       (0.91,0.86,0.78),(0.87,0.82,0.72),(0.94,0.90,0.83),(0.85,0.79,0.68)]  # brick x4, plaster x4
-ROOFS=[(0.35,0.42,0.47),(0.31,0.38,0.43),(0.40,0.46,0.50),  # slate x3
-       (0.72,0.42,0.29),(0.77,0.48,0.32),(0.66,0.37,0.25)]  # terracotta x3
+# ---------- palette (Pocket City: muted gouache-on-paper pastel) ----------
+# walls: muted brick/salmon x2, dusty mauve-pink x2, pale ochre x1, cream x3
+WALLS=[(0.659,0.424,0.329),(0.612,0.408,0.314),(0.706,0.659,0.659),(0.612,0.565,0.565),
+       (0.847,0.784,0.565),(0.910,0.863,0.753),(0.937,0.902,0.816),(0.847,0.784,0.659)]
+# roofs: dominant cool LIGHT blue-gray x3, terracotta x2, cream x1
+ROOFS=[(0.612,0.612,0.612),(0.565,0.565,0.533),(0.659,0.659,0.627),
+       (0.659,0.424,0.329),(0.690,0.471,0.345),(0.847,0.800,0.659)]
 def hseed(s):
     return int(hashlib.md5(s.encode()).hexdigest()[:8],16)
 def wall_color(seed,roof):
@@ -290,12 +292,12 @@ for ext,holes in poly_tris(ground_poly):
     except Exception: continue
     allpts=np.column_stack([allv2d[:,0],allv2d[:,1],np.full(len(allv2d),GROUND_Z-0.05)])
     tris=allpts[idx]; ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
-    gm.add(ts,np.array([0,1,0]),(0.82,0.78,0.71))
+    gm.add(ts,np.array([0,1,0]),(0.847,0.800,0.659))
 nt=gm.write(os.path.join(OUT,"terrain.bin"))
-water=surface_mesh(load_layer("waterdeel")+load_layer("ondersteunendwaterdeel"), WATER_Z, (0.29,0.48,0.55), clip=True, simp=0.25, minarea=5)
-streets=surface_mesh(load_layer("wegdeel")+load_layer("ondersteunendwegdeel"), GROUND_Z+0.02, (0.79,0.75,0.68),(0.74,0.70,0.63), simp=0.6, minarea=4)
-green=surface_mesh(load_layer("begroeidterreindeel"), GROUND_Z+0.01, (0.48,0.61,0.43),(0.42,0.56,0.38), simp=0.6, minarea=4)
-bridges=surface_mesh(load_layer("overbruggingsdeel"), GROUND_Z+0.35, (0.82,0.78,0.70), clip=False, simp=0.3, minarea=2)
+water=surface_mesh(load_layer("waterdeel")+load_layer("ondersteunendwaterdeel"), WATER_Z, (0.471,0.706,0.753), clip=True, simp=0.25, minarea=5)
+streets=surface_mesh(load_layer("wegdeel")+load_layer("ondersteunendwegdeel"), GROUND_Z+0.02, (0.702,0.663,0.651),(0.660,0.620,0.610), simp=0.6, minarea=4)
+green=surface_mesh(load_layer("begroeidterreindeel"), GROUND_Z+0.01, (0.659,0.753,0.565),(0.565,0.659,0.424), simp=0.6, minarea=4)
+bridges=surface_mesh(load_layer("overbruggingsdeel"), GROUND_Z+0.35, (0.800,0.769,0.702), clip=False, simp=0.3, minarea=2)
 nw=water.write(os.path.join(OUT,"water.bin"))
 ns=streets.write(os.path.join(OUT,"streets.bin"))
 ng=green.write(os.path.join(OUT,"green.bin"))

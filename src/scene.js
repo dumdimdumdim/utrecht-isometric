@@ -10,7 +10,7 @@ export function createRenderer(canvas) {
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.NeutralToneMapping;
+  r.toneMapping = THREE.NoToneMapping;
   r.toneMappingExposure = 1.0;
   return r;
 }
@@ -24,9 +24,9 @@ export function createCamera(aspect) {
 }
 
 export function createLights(scene) {
-  const hemi = new THREE.HemisphereLight(0xcfe0ea, 0x8a7a66, 0.7);
+  const hemi = new THREE.HemisphereLight(0xf2ead8, 0xb8a888, 1.15);
   scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xfff1dd, 1.6);
+  const dir = new THREE.DirectionalLight(0xfff4e0, 0.7);
   dir.position.set(380, 620, 260);
   dir.target.position.set(0, 0, -120);
   dir.castShadow = true;
@@ -37,7 +37,7 @@ export function createLights(scene) {
   dir.shadow.camera.near = 1; dir.shadow.camera.far = 1800;
   dir.shadow.bias = -0.0004; dir.shadow.normalBias = 0.6;
   scene.add(dir, dir.target);
-  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.25);
+  const fill = new THREE.DirectionalLight(0xe8e0f0, 0.35);
   fill.position.set(-300, 200, -300);
   scene.add(fill);
   return { hemi, dir, fill };

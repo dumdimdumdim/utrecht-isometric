@@ -1,0 +1,73 @@
+{
+  "reference": "Pocket City · Amsterdam (april-zhu.com/pocketcity?city=amsterdam)",
+  "evidence": {
+    "source_url": "https://april-zhu.com/pocketcity?city=amsterdam",
+    "rendered_frames": "review/reference/pocketcity.gif (6 frames, 240x300) from github.com/fengyiqicoder/awesome-fable-5.2 assets/gifs/369.gif",
+    "frames_used": ["review/reference/pc_frame_0.png", "review/reference/pc_frame_2.png"],
+    "palette_method": "objective PIL quantization (step 12) of rendered GIF frames + two-angle vision read",
+    "note": "Headless WebGL of the live site lost context; rendered GIF frames are the authoritative visual evidence. Sampled colors are SHADED screenshot values; lighting is set high-ambient/low-contrast so albedo ~= final."
+  },
+  "identity": "Hand-drawn gouache-on-paper miniature diorama. Muted faded watercolor pastel, low contrast, soft edges, faint paper grain. NO black ink outlines, NO PBR/specular, NO saturated primaries. Calm storybook toy-town mood.",
+  "camera": { "projection": "orthographic", "azimuth_deg": 45, "elevation_deg": 35, "note": "parallel edges, no perspective convergence; already matches app" },
+  "palette_roles": {
+    "background_paper": { "hex": "#e6ddc8", "rgb": [0.902, 0.867, 0.784], "coverage": "sky/fog behind diorama" },
+    "ground_plaza_quay": { "hex": "#d8cca8", "rgb": [0.847, 0.800, 0.659], "sampled": "8.8% frame0", "role": "warm sandy cream open ground" },
+    "ground_light": { "hex": "#ccc0a8", "rgb": [0.800, 0.753, 0.659], "sampled": "5.8%", "role": "wharf/quay lighter tan" },
+    "water": { "hex": "#78b4c0", "rgb": [0.471, 0.706, 0.753], "sampled": "8.6% frame0", "role": "flat opaque turquoise canal, no waves/reflection/gradient" },
+    "water_deep": { "hex": "#6ca8b4", "rgb": [0.424, 0.659, 0.706], "role": "slightly deeper teal" },
+    "street": { "hex": "#b3a9a6", "rgb": [0.702, 0.663, 0.651], "role": "thin cool blue-gray strips between blocks" },
+    "park_green": { "hex": "#a8c090", "rgb": [0.659, 0.753, 0.565], "role": "flat light yellow-green park ground" },
+    "walls": {
+      "role": "muted brick/salmon, dusty mauve-pink, pale yellow/ochre, cream/off-white; alternate per facade segment",
+      "hex": ["#a86c54", "#9c6850", "#b4a8a8", "#9c9090", "#d8c890", "#e8dcc0", "#efe6d0", "#d8c8a8"],
+      "rgb": [[0.659,0.424,0.329],[0.612,0.408,0.314],[0.706,0.659,0.659],[0.612,0.565,0.565],[0.847,0.784,0.565],[0.910,0.863,0.753],[0.937,0.902,0.816],[0.847,0.784,0.659]],
+      "sampled": "#9c9090 7%, #b4a8a8 3.5%, #a86c54 2.3%"
+    },
+    "roofs": {
+      "role": "dominant cool LIGHT blue-gray, secondary terracotta, occasional cream (lighter than current dark slate)",
+      "hex": ["#9c9c9c", "#909088", "#a8a8a0", "#a86c54", "#b07858", "#d8cca8"],
+      "rgb": [[0.612,0.612,0.612],[0.565,0.565,0.533],[0.659,0.659,0.627],[0.659,0.424,0.329],[0.690,0.471,0.345],[0.847,0.800,0.659]],
+      "sampled": "#9c9c9c 4.4%, #909084 3.8%"
+    },
+    "crown": {
+      "role": "two greens: yellow-green + medium green; organic blobby cloud canopies, soft not faceted",
+      "hex": ["#a8c090", "#90a86c", "#849c6c", "#789060"],
+      "rgb": [[0.659,0.753,0.565],[0.565,0.659,0.424],[0.518,0.612,0.424],[0.471,0.565,0.376]],
+      "sampled": "#849c6c 6.5%, #a8c090 3%, #90a86c 2.9%, #789060 3.1%"
+    },
+    "trunk": { "hex": "#7a5a3a", "rgb": [0.478, 0.353, 0.227] },
+    "window": { "hex": "#3a4440", "rgb": [0.227, 0.267, 0.251], "role": "hand-dabbed dark gray-green dashes in grid; occasional colored marks" },
+    "window_lit": { "hex": "#f0e0b0", "rgb": [0.941, 0.878, 0.690] },
+    "door": { "hex": "#5a4a3a", "rgb": [0.353, 0.290, 0.227] },
+    "boat": { "hex": ["#a85848", "#5878a0", "#78906c", "#d8c8a8"], "rgb": [[0.659,0.345,0.282],[0.345,0.471,0.627],[0.471,0.565,0.424],[0.847,0.784,0.659]], "role": "tiny oval/lozenge capsules moored in rows" },
+    "werfmuur": { "hex": "#9c8878", "rgb": [0.612, 0.533, 0.471] },
+    "stone": { "hex": "#ccc4b3", "rgb": [0.800, 0.769, 0.702] },
+    "dom": { "hex": "#c7b89e", "rgb": [0.780, 0.722, 0.620] },
+    "dom_roof": { "hex": "#6a7480", "rgb": [0.416, 0.455, 0.502] }
+  },
+  "lighting": { "model": "high ambient diffuse + one soft directional", "hemi_intensity": 1.15, "dir_intensity": 0.7, "fill_intensity": 0.35, "shadows": "soft short low-contrast cool purple-gray contact ovals (PCFSoft), no hard black cast", "tone_mapping": "NoToneMapping (preserve flat pastel albedo)" },
+  "materials_edges": { "shading": "MeshLambert flat fills", "outlines": "none", "texture": "faint uniform paper grain fullscreen overlay", "specular": "none" },
+  "water_treatment": "single flat opaque teal plane, hard bank edge against cream quay, ripple/glint removed",
+  "tree_treatment": "rounder subdivided blob canopies (icosahedron detail 1), slightly flattened, two greens",
+  "iteration_order": ["silhouette/coverage/camera (already iso)", "palette/light/material (this pass)", "detail (window dab variation, grain strength)"],
+  "ui": {
+    "chrome": "cream paper panels rgba(250,247,238,.92), ink #2a332e, accent dark-green #2f5d4a",
+    "typography": "serif wordmark/titles (Georgia), sans body; active view pill dark-green",
+    "grain": "fullscreen SVG fractalNoise overlay, opacity .05, mix-blend multiply, pointer-events none",
+    "loading": "cream #e6ddc8 backdrop, serif logo"
+  },
+  "motion": {
+    "water": "static (ripple/glint removed)",
+    "life": "gentle boat drift + pedestrian walk retained from life.js; calm toy-town pace",
+    "camera": "no auto-spin; eased view tweens overview/pilot/dom"
+  },
+  "verification": {
+    "tests": "node --test tests/*.mjs -> 19 pass / 0 fail",
+    "build": "vite build OK (dist/assets/index-BRDrIjF4.js)",
+    "rebake": ".venv/bin/python scripts/process.py -> 8306 buildings (8066 LoD2.2 / 240 LoD1.3), 69 cells, 4175 trees",
+    "captures": ["review/shot_pc_overview.png", "review/shot_pc_pilot.png", "review/shot_pc_dom.png"],
+    "objective": "PIL quantization: overview cream ground ~70%, muted brick/mauve walls, sage greens, teal canals; pilot/dom same warm-muted family",
+    "visual": "vision confirms muted gouache-on-cream miniature; single Domtoren (no duplicate); flat teal water",
+    "residual_not_style": "western-edge 3DBAG coverage gap (uncolored basin + orphaned slabs) is a data-coverage artifact, addressed by the separate geometry revision pass, not this restyle"
+  }
+}

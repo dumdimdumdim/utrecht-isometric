@@ -9,7 +9,7 @@ export function createTrees(treeData) {
   group.name = 'trees';
   const trunkGeo = new THREE.CylinderGeometry(0.16, 0.22, 1, 5);
   trunkGeo.translate(0, 0.5, 0);
-  const crownGeo = new THREE.IcosahedronGeometry(1, 0);
+  const crownGeo = new THREE.IcosahedronGeometry(1, 1);
   const trunkMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.trunk) });
   const crownMat = new THREE.MeshLambertMaterial({});
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, N);
