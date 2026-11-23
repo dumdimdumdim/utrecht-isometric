@@ -33,20 +33,22 @@ function ptInTri(px, pz, t) {
   return !(neg && pos);
 }
 function makeCover(tris) {
-  // bucket by 40 m grid for fast point queries
+  // bucket by every 40 m grid cell the triangle's BBOX overlaps (earcut can emit
+  // very long triangles; a centroid-only bucket misses points far from centroid)
   const grid = new Map();
   for (const t of tris) {
-    const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3;
-    const key = Math.floor(cx / 40) + ',' + Math.floor(cz / 40);
-    if (!grid.has(key)) grid.set(key, []);
-    grid.get(key).push(t);
+    const xs = [t[0], t[2], t[4]], zs = [t[1], t[3], t[5]];
+    const x0 = Math.floor(Math.min(...xs) / 40), x1 = Math.floor(Math.max(...xs) / 40);
+    const z0 = Math.floor(Math.min(...zs) / 40), z1 = Math.floor(Math.max(...zs) / 40);
+    for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+      const key = gx + ',' + gz;
+      if (!grid.has(key)) grid.set(key, []);
+      grid.get(key).push(t);
+    }
   }
   return (x, z) => {
-    const gx = Math.floor(x / 40), gz = Math.floor(z / 40);
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-      const cell = grid.get((gx + dx) + ',' + (gz + dz));
-      if (cell) for (const t of cell) if (ptInTri(x, z, t)) return true;
-    }
+    const cell = grid.get(Math.floor(x / 40) + ',' + Math.floor(z / 40));
+    if (cell) for (const t of cell) if (ptInTri(x, z, t)) return true;
     return false;
   };
 }
@@ -72,17 +74,19 @@ const WEST_BRIDGE = 'G0344.84731ed8338348ebbdb6b520dff4f50a';   // extra deck ov
 const WEST_GHOST = 'G0344.3b51cf1906a54db695a58cbfcb55bc06';    // terminated historical version of it
 const station = report.bridges.filter((b) => b.scene[0] >= -360 && b.scene[0] <= 130 && b.scene[1] >= -400 && b.scene[1] <= 100);
 
-test('extra west bridge near Hoog Catharijne is removed (BGT-verified)', () => {
-  assert.ok(!report.bridges.some((b) => b.id === WEST_BRIDGE), '84731ed not kept');
-  // no bridge geometry remains in the west box where the phantom deck sat
-  let area = 0;
-  for (const t of bridgeTris) {
-    const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3;
-    if (cx >= -360 && cx <= -310 && cz >= -60 && cz <= -10) {
-      area += Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2;
-    }
+test('station canal west of Hoog Catharijne restored; 84731ed is a real crossing over water', () => {
+  // r9: the formerly dry station-canal gap (x~-334) is continuous BGT water again,
+  // so the deck spanning it is a legitimate bridge — not the water2 "phantom over
+  // dry land" (that verdict assumed the canal was still rendered dry).
+  const b = report.bridges.find((x) => x.id === WEST_BRIDGE);
+  assert.ok(b, '84731ed kept as a valid crossing over the restored canal');
+  assert.ok(b.span_water_fraction >= 0.6, `84731ed over water (wet=${b.span_water_fraction})`);
+  assert.ok(b.end_gap_m <= 0.3, `84731ed meets banks (gap=${b.end_gap_m})`);
+  assert.equal(b.holes, 0, '84731ed solid');
+  const [e0, e1] = b.span_ends_scene;
+  for (const t of [0.3, 0.5, 0.7]) {
+    assert.ok(overWater(e0[0] + (e1[0] - e0[0]) * t, e0[1] + (e1[1] - e0[1]) * t), 'canal wet under 84731ed span');
   }
-  assert.ok(area < 1, `no bridge deck in west box (area=${area})`);
 });
 
 test('BGT bridge versions deduped; ended/ghost registrations dropped', () => {
@@ -156,7 +160,7 @@ test('floating quay/road decks misregistered as dek are removed city-wide', () =
 test('wide station deck 40207 trimmed to its water core (BGT landhoofd approaches)', () => {
   const b = report.bridges.find((x) => x.id.endsWith('40207a539f35'));
   assert.ok(b, '40207 still present (a real crossing, not removed)');
-  assert.ok(b.span_m <= 20, `span trimmed to water core (${b.span_m} m, was 25.9)`);
+  assert.ok(b.span_m <= 23, `span trimmed to water core (${b.span_m} m, was 25.9; real canal ~22 m)`);
   assert.ok(b.area_m2 < 300, `deck area trimmed (${b.area_m2} m2, was 328)`);
   assert.ok(b.span_water_fraction >= 0.85, `span mostly over water (${b.span_water_fraction})`);
 });
