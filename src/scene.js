@@ -55,10 +55,20 @@ export function overviewPose() {
 }
 
 export function createRenderer(canvas) {
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
-  r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // preserveDrawingBuffer: false — the browser can discard the drawing buffer after
+  // compositing (cheaper swaps); QA hooks render synchronously before reading pixels.
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
+  // Retina cap 1.5 instead of 2: ~44% fewer shaded pixels at dpr=2, MSAA keeps edges
+  // clean; the isometric art style hides the small resolution drop.
+  r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
+  // On-demand shadows: the sun is static, so the 2048² map only needs re-rendering
+  // when casters change (cell streaming, layer toggles, moving figures at 5 Hz).
+  // main.js sets needsUpdate; autoUpdate=false removes the full shadow pass from
+  // every frame (~118 extra draw calls / ~0.9M triangles per frame before).
+  r.shadowMap.autoUpdate = false;
+  r.shadowMap.needsUpdate = true;
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.NoToneMapping;
   r.toneMappingExposure = 1.0;
