@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { PALETTE, LEVELS } from './config.js';
 import { hash01, clamp } from './geo.js';
+import { buildCrownGeometry, makeContactTexture } from './crown.js';
 
 // Stylised instanced trees from real Bomenkaart points.
-// Reference look: small tidy low-poly crowns (flat-shaded icosahedra), mostly muted
-// greens with ~1/3 autumn orange, slight per-tree colour jitter for an organic canopy.
+// Reference look (Amsterdam illustrated canal map): HAND-DRAWN crowns — a cluster
+// of 5 overlapping rounded lobes with baked two-tone modelling (light top, dark
+// underside), thin warm contours from the outline post-pass. One merged crown
+// geometry shared by all instances → 1 draw call for every crown; per-tree shape
+// variation comes from seeded rotation + anisotropic scale jitter, colour from
+// seeded palette pick + jitter (~1/3 autumn orange).
 //
 // SIZE MODEL: Bomenkaart has species (Legenda/Nederlands) + Plantjaar but no height
 // or crown fields, so scripts/process.py bakes per-tree size from a species table of
@@ -37,13 +42,30 @@ export function createTrees(treeData) {
   group.name = 'trees';
   const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 1, 5);
   trunkGeo.translate(0, 0.5, 0);
-  const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+  // multi-lobe illustrated crown (src/crown.js), smooth-shaded with baked tone
+  const crownGeo = buildCrownGeometry();
   const trunkMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.trunk) });
-  const crownMat = new THREE.MeshLambertMaterial({ flatShading: true });
+  const crownMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, N);
   const crowns = new THREE.InstancedMesh(crownGeo, crownMat, N);
   trunks.castShadow = true; crowns.castShadow = true;
   crowns.receiveShadow = true;
+  // baked contact shadow: soft AO puddle at each trunk base (reference grounds
+  // every tree with a small grey ellipse). 1 instanced draw call, 2 tris/tree.
+  // Browser-only (canvas texture); node tests get trunks+crowns without it.
+  const hasDom = typeof document !== 'undefined';
+  let contacts = null;
+  if (hasDom) {
+    const contactGeo = new THREE.PlaneGeometry(1, 1);
+    contactGeo.rotateX(-Math.PI / 2);
+    const contactMat = new THREE.MeshBasicMaterial({
+      map: makeContactTexture(), color: 0x4a4034, transparent: true, opacity: 0.22,
+      depthWrite: false,
+    });
+    contacts = new THREE.InstancedMesh(contactGeo, contactMat, N);
+    contacts.frustumCulled = false;
+    contacts.renderOrder = 1;
+  }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
   const c = new THREE.Color();
   const base = LEVELS.street;
@@ -55,15 +77,26 @@ export function createTrees(treeData) {
     const F = TREE_FORMS[form];
     const trunkH = h * F.trunk;
     const trunkK = clamp(h / 10, 0.6, 1.15); // thinner trunks on small trees
-    const sx = r * F.sx;
+    // seeded shape variation: anisotropic jitter (≤ r, keeps the size cap) + random
+    // yaw so the asymmetric silhouette never repeats visibly
+    const jx = 0.88 + hash01(i * 3 + 11) * 0.12;
+    const jz = 0.88 + hash01(i * 5 + 17) * 0.12;
+    const sx = r * F.sx * jx;
+    const sz = r * F.sx * jz;
     const sy = r * F.sy * (0.92 + hash01(i) * 0.16); // ±8% organic jitter
-    const rot = hash01(i * 7 + 3) * Math.PI;
+    const rot = hash01(i * 7 + 3) * Math.PI * 2;
     q.setFromEuler(new THREE.Euler(0, rot, 0));
     p.set(t.x, base, t.z); s.set(trunkK, trunkH, trunkK);
     m.compose(p, q, s); trunks.setMatrixAt(i, m);
     p.set(t.x, base + trunkH + sy * 0.62, t.z);
-    s.set(sx, sy, sx);
+    s.set(sx, sy, sz);
     m.compose(p, q, s); crowns.setMatrixAt(i, m);
+    // contact puddle ≈ crown footprint, slightly wider
+    if (contacts) {
+      const cw = Math.max(sx, sz) * 2.6;
+      p.set(t.x, base + 0.05, t.z); s.set(cw, 1, cw);
+      m.compose(p, q, s); contacts.setMatrixAt(i, m);
+    }
     // ~1/3 autumn crowns (reference has a strong orange accent), rest greens;
     // jitter ±8% so the canopy is not uniform
     const autumn = hash01(i * 13 + 1) < 0.34;
@@ -76,7 +109,11 @@ export function createTrees(treeData) {
   }
   trunks.instanceMatrix.needsUpdate = true;
   crowns.instanceMatrix.needsUpdate = true;
-  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-  group.add(trunks, crowns);
+  if (contacts) {
+    contacts.instanceMatrix.needsUpdate = true;
+    group.add(trunks, crowns, contacts);
+  } else {
+    group.add(trunks, crowns);
+  }
   return { group, count: N };
 }

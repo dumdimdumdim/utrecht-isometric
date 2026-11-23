@@ -62,7 +62,9 @@ export function createRenderer(canvas) {
   // clean; the isometric art style hides the small resolution drop.
   r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   r.shadowMap.enabled = true;
-  r.shadowMap.type = THREE.PCFSoftShadowMap;
+  // r8: PCF (3x3) instead of PCFSoft — the illustrated reference has flat shadows
+  // with a fairly crisp edge; PCFSoft's wide blur diluted them into invisibility.
+  r.shadowMap.type = THREE.PCFShadowMap;
   // On-demand shadows: the sun is static, so the 2048² map only needs re-rendering
   // when casters change (cell streaming, layer toggles, moving figures at 5 Hz).
   // main.js sets needsUpdate; autoUpdate=false removes the full shadow pass from
@@ -88,23 +90,30 @@ function poseFor(name) {
 }
 
 export function createLights(scene) {
-  // r7 soft-paper rig: high warm ambient, gentler sun, cooler fill. Face contrast
-  // drops from h/vb≈1.51 to ≈1.26 and sunlit/shaded≈1.09 — soft flat shading like
-  // the illustrated Amsterdam reference (no hard chiaroscuro, pale shadows).
-  const hemi = new THREE.HemisphereLight(0xf7f1e4, 0xd8cdb8, 1.6);
+  // r8 soft-paper rig with READABLE shadows: r7's dir @0.6 vs hemi @1.6 produced
+  // only ~9 luma of cast-shadow contrast (measured) — perceptually invisible.
+  // Rebalanced to hemi @1.0 / dir @1.25 / fill @0.2: horizontal lit brightness is
+  // nearly unchanged (factor 0.831→0.820), shaded verticals deepen (0.725→0.588)
+  // and cast shadows reach ~17 luma avg / ~58 max — soft but clearly readable.
+  // PALETTE albedos were rescaled by the measured per-orientation factor ratios
+  // (see config.js) so lit surfaces keep their r7 pastel colour.
+  const hemi = new THREE.HemisphereLight(0xf7f1e4, 0xd8cdb8, 1.0);
   scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xfff6e8, 0.6);
+  const dir = new THREE.DirectionalLight(0xfff6e8, 1.25);
   dir.position.set(380, 620, 260);
   dir.target.position.set(0, 0, -120);
   dir.castShadow = true;
   dir.shadow.mapSize.set(2048, 2048);
-  const s = 520;
+  // ±620 m covers the centre (pilot/dom) and most of the overview mass; the outer
+  // overview is grounded by the baked contact-AO decals instead (static frustum =
+  // zero shadow cost at idle). 2048² → 0.61 m/texel, PCF edge ≈ 1 m.
+  const s = 620;
   dir.shadow.camera.left = -s; dir.shadow.camera.right = s;
   dir.shadow.camera.top = s; dir.shadow.camera.bottom = -s;
   dir.shadow.camera.near = 1; dir.shadow.camera.far = 1800;
-  dir.shadow.bias = -0.0004; dir.shadow.normalBias = 0.6;
+  dir.shadow.bias = -0.0003; dir.shadow.normalBias = 0.4;
   scene.add(dir, dir.target);
-  const fill = new THREE.DirectionalLight(0xece6f6, 0.3);
+  const fill = new THREE.DirectionalLight(0xece6f6, 0.2);
   fill.position.set(-300, 200, -300);
   scene.add(fill);
   return { hemi, dir, fill };

@@ -4,6 +4,7 @@ import { createRenderer, createCamera, createLights, createControls, ViewControl
 import { createOutlinePass } from './outline.js';
 import { createWater } from './water.js';
 import { createTrees } from './trees.js';
+import { makeContactTexture } from './crown.js';
 import { createPilot } from './pilot.js';
 import { BuildingLayer } from './buildings.js';
 import { Life } from './life.js';
@@ -136,6 +137,36 @@ async function boot() {
   setProgress(0.45, 'Загрузка зданий…');
   await buildings.ensureAround(vc.target, 3000, 10);
   buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
+
+  // Baked contact AO under buildings: soft warm puddles at each footprint base
+  // (reference grounds every block; also carries the overview where the static
+  // shadow frustum doesn't reach). ONE instanced draw call, 2 tris/building,
+  // rebuilt only when the streamed cell set changes.
+  const bContactGeo = new THREE.PlaneGeometry(1, 1);
+  bContactGeo.rotateX(-Math.PI / 2);
+  const bContactMat = new THREE.MeshBasicMaterial({
+    map: makeContactTexture(), color: 0x4a4034, transparent: true, opacity: 0.16, depthWrite: false,
+  });
+  const bContacts = new THREE.InstancedMesh(bContactGeo, bContactMat, meta.length);
+  bContacts.frustumCulled = false;
+  bContacts.renderOrder = 1;
+  scene.add(bContacts);
+  const _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _cp = new THREE.Vector3(), _cs = new THREE.Vector3();
+  function fillBuildingContacts() {
+    let n = 0;
+    for (const b of meta) {
+      if (!buildings.cells.has(b.cell)) continue;
+      // offset toward the shadow side (sun from +x/+z) so the puddle reads as a
+      // flat cast shadow, not just an AO rim — grounds blocks at overview scale
+      _cp.set((b.minx + b.maxx) / 2 - 1.0, b.base + 0.06, (b.minz + b.maxz) / 2 - 1.0);
+      _cs.set((b.maxx - b.minx) + 2.5, 1, (b.maxz - b.minz) + 2.5);
+      _cm.compose(_cp, _cq, _cs);
+      bContacts.setMatrixAt(n++, _cm);
+    }
+    bContacts.count = n;
+    bContacts.instanceMatrix.needsUpdate = true;
+  }
+  fillBuildingContacts();
   setProgress(0.7, 'Подготовка сцены…');
 
   // ---- render loop: on-demand, animation throttled to 30 fps ----
@@ -161,6 +192,10 @@ async function boot() {
     const halfH = (camera.top - camera.bottom) / (2 * camera.zoom);
     const fade = Math.min(1, Math.max(0, (350 - halfH) / 250));
     outline.uniforms.strength.value = 0.12 + 0.43 * fade;
+    // depth-edge threshold in metres: above the per-texel roof-slope step AND
+    // above small overhang jumps (tree crowns over ground ≈1–1.5 m) so the ink
+    // ring lands on object boundaries, not as blotches on the ground under trees.
+    outline.uniforms.depthThr.value = Math.min(3.0, Math.max(1.5, halfH * 0.006));
     outline.render();
     const ms = performance.now() - t0;
     perf.count++; perf.ms.push(ms);
@@ -190,6 +225,7 @@ async function boot() {
     if (buildings.cells.size !== lastCells) {
       lastCells = buildings.cells.size;
       markShadowDirty();                 // new casters
+      fillBuildingContacts();            // contact AO follows the streamed set
       lifeDirty = true;
       dirty = true;
       buildings.update(vc.target, vh);
@@ -271,7 +307,8 @@ async function boot() {
         m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
         cal.add(m); return m;
       };
-      const planes = { h: mk(new THREE.Vector3(0, 1, 0)), vb: mk(az), vd: mk(az.clone().negate()) };
+      const planes = { h: mk(new THREE.Vector3(0, 1, 0)), vb: mk(az), vd: mk(az.clone().negate()),
+        roof: mk(az.clone().add(new THREE.Vector3(0, 1, 0)).normalize()) };
       const cam = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
       const out = {};
       for (const [k, m] of Object.entries(planes)) {
@@ -285,6 +322,25 @@ async function boot() {
         gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         out[k] = [px[0] / 255, px[1] / 255, px[2] / 255];
       }
+      // sphere average = proxy for multi-lobe crowns (all normals, like a canopy)
+      for (const m of Object.values(planes)) m.visible = false;
+      const sph = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+      cal.add(sph);
+      const sc = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 100);
+      sc.position.set(0, 0, 20); sc.lookAt(0, 0, 0); sc.updateProjectionMatrix();
+      renderer.render(cal, sc);
+      {
+        const gl = renderer.getContext();
+        const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+        const buf = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < buf.length; i += 4) {
+          if (buf[i + 3] > 128) { r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; n++; }
+        }
+        out.sphere = n ? [r / n / 255, g / n / 255, b / n / 255] : [0, 0, 0];
+      }
+      sph.geometry.dispose();
       geo.dispose(); mat.dispose();
       invalidate();
       return out;

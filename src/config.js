@@ -1,55 +1,56 @@
 // Pure configuration: palette, levels, camera presets. No three imports (node-testable).
 // Visible build tag so a stale browser tab is immediately obvious to the user.
-export const BUILD = 'r7 · 2026-11-23';
-// r7 pastel-paper palette (Amsterdam illustrated-map reference): lighter, dustier
+export const BUILD = 'r8 · 2026-11-23';
+// r8 pastel-paper palette (Amsterdam illustrated-map reference): lighter, dustier
 // brick-pinks/creams/powder-blues, lavender-gray + soft terracotta roofs, calm mint
 // canals, warm sand streets, soft green + muted autumn crowns. Thin warm object
 // contours are drawn by src/outline.js (one fullscreen post-pass, +1 draw call).
-// IMPORTANT — these are LIGHT-CALIBRATED albedos, not display colours. The r7 soft rig
-// (hemi f7f1e4/d8cdb8 @1.6, dir fff6e8 @0.6 from (380,620,260), fill ece6f6 @0.3,
-// Lambert /PI, NoToneMapping, sRGB output) gives per-orientation light factors
-// (measured with white-plane QA, __APP.lightFactors()):
-//   horizontal L_h=(0.661,0.622,0.556), sunlit vertical L_vb=(0.526,0.484,0.412),
-//   shaded vertical L_vd=(0.483,0.447,0.398), vertical avg≈(0.505,0.466,0.405),
-//   crown avg≈(0.594,0.553,0.484). Face contrast h/vb≈1.26, vb/vd≈1.09 (soft).
-// albedo = linear(targetRGB) / L(orientation), so the RENDERED pixel matches the
-// reference hex below. Values >1 are intentional (vertical faces get ~76% light).
-// Rendered targets documented per entry: walls bright face / shaded face ≈ 92%.
+// IMPORTANT — these are LIGHT-CALIBRATED albedos, not display colours. The r8 rig
+// (hemi f7f1e4/d8cdb8 @1.0, dir fff6e8 @1.25 from (380,620,260), fill ece6f6 @0.2,
+// Lambert /PI, NoToneMapping, sRGB output) keeps the soft-paper lit look but lets
+// the sun carry readable soft shadows (r7's dir @0.6 gave only ~9 luma of shadow
+// contrast — invisible). Per-orientation factors measured with white-plane/sphere
+// QA (__APP.lightFactors()), r7→r8:
+//   horizontal 0.831→0.820, sunlit vertical 0.753→0.733, shaded vertical 0.725→0.588,
+//   roof45 0.824→0.843, sphere(crown) 0.718→0.648 (sRGB, red channel).
+// Every r7 albedo was rescaled by linear(oldFactor/newFactor) for its orientation
+// class (h / vertical-avg / roof45 / sphere), so LIT pixels keep their r7 colour
+// while shaded faces and cast shadows gain depth. Values >1 are intentional.
 export const PALETTE = {
   // baked order w0..w7, spare accents w8..w10
-  walls: [[1.098,0.668,0.569],[1.225,0.820,0.657],[0.805,1.002,1.309],[1.564,1.571,1.498],
-          [1.026,0.594,0.464],[1.347,1.027,0.963],[1.475,1.193,1.192],[1.579,1.525,1.340],
-          [1.252,0.831,0.773],[0.889,1.115,1.434],[1.319,1.002,1.135]],
+  walls: [[1.409,0.854,0.728],[1.572,1.048,0.841],[1.033,1.281,1.675],[2.007,2.008,1.916],
+          [1.317,0.759,0.594],[1.729,1.313,1.232],[1.893,1.525,1.525],[2.027,1.949,1.714],
+          [1.607,1.062,0.989],[1.141,1.425,1.835],[1.693,1.281,1.452]],
   //   w0 #C89A85 dusty brick  w1 #D2A98E pale terracotta  w2 #AEB9C2 powder blue  w3 #EAE2CE cream
   //   w4 #C29279 muted brick  w5 #DBBBA9 blush  w6 #E4C8BA pale pink  w7 #EBDFC4 warm sand
   //   w8 #D4AA99 rose  w9 #B6C2CA blue-gray  w10 #D9B9B6 mauve
-  roofs: [[0.600,0.621,0.801],[0.503,0.520,0.686],[0.699,0.716,0.904],
-          [0.924,0.565,0.457],[0.816,0.476,0.363],[0.569,0.589,0.761]],
+  roofs: [[0.569,0.594,0.765],[0.477,0.498,0.655],[0.663,0.685,0.863],
+          [0.876,0.541,0.436],[0.774,0.456,0.347],[0.540,0.564,0.727]],
   //   r0 #A9A7B2 lavender slate  r1 #9C9AA6 mid slate  r2 #B5B2BC light slate
   //   r3 #CDA08A soft terracotta  r4 #C2947C muted terracotta  r5 #A5A3AE slate
-  water: [0.503,1.058,1.050],     // renders #9CD4CC calm mint (blue lifted by waterEmissive)
+  water: [0.519,1.105,1.112],     // renders #9CD4CC calm mint (blue lifted by waterEmissive)
   waterEmissive: [0.0,0.0,0.02],  // added in water.js: teal without runaway albedo
-  waterDeep: [0.397,0.908,0.890], // renders #8CC6BE
-  street: [1.050,0.982,0.841],    // renders #D9CDB6 warm sand paving
-  street2: [0.924,0.847,0.723],   // renders #CDC0AA secondary paving (baked color2)
-  green: [0.788,1.047,0.632],     // renders #BFD3A0 soft park green
-  green2: [0.640,0.867,0.517],    // renders #AEC292 deeper park green (baked color2)
-  ground: [1.221,1.186,0.993],    // renders #E8DFC4 cream terrain
-  wharf: [0.854,0.613,0.472],     // renders #C6A68C brick werf terrace
-  werfmuur: [0.882,0.563,0.415],  // renders #B28C72 brick quay wall (vertical)
-  stone: [1.017,0.847,0.668],     // renders #D6C0A4 warm brick-stone coping/stairs/bridges
-  trunk: [0.536,0.335,0.188],     // renders #8E6E4E
-  crown: [[0.492,0.805,0.388],[0.601,0.931,0.431],[0.402,0.690,0.310],[0.713,1.056,0.525],
-          [1.133,0.618,0.275],[1.040,0.520,0.211]],
+  waterDeep: [0.410,0.949,0.943], // renders #8CC6BE
+  street: [1.084,1.026,0.891],    // renders #D9CDB6 warm sand paving
+  street2: [0.954,0.885,0.766],   // renders #CDC0AA secondary paving (baked color2)
+  green: [0.814,1.094,0.669],     // renders #BFD3A0 soft park green
+  green2: [0.661,0.906,0.548],    // renders #AEC292 deeper park green (baked color2)
+  ground: [1.261,1.239,1.052],    // renders #E8DFC4 cream terrain
+  wharf: [0.882,0.640,0.500],     // renders #C6A68C brick werf terrace
+  werfmuur: [1.132,0.720,0.531],  // renders #B28C72 brick quay wall (vertical)
+  stone: [1.050,0.885,0.708],     // renders #D6C0A4 warm brick-stone coping/stairs/bridges
+  trunk: [0.688,0.428,0.241],     // renders #8E6E4E
+  crown: [[0.618,1.012,0.485],[0.755,1.170,0.539],[0.505,0.867,0.388],[0.896,1.327,0.657],
+          [1.423,0.777,0.344],[1.306,0.654,0.264]],
   //   c0 #93B278  c1 #A1BE7E  c2 #86A66C  c3 #AEC98A  c4 #D69E66 autumn  c5 #CE925A autumn
-  window: [0.136,0.200,0.198],    // renders #4A5650 soft dark teal glass
-  windowLit: [1.760,1.700,1.332], // renders #F2E6C2 warm lit window
-  door: [0.309,0.230,0.169],      // renders #6E5C4A
-  boat: [[0.835,0.396,0.350],[0.397,0.597,0.993],[0.489,0.734,0.429],[1.083,1.014,0.801]],
+  window: [0.175,0.256,0.253],    // renders #4A5650 soft dark teal glass
+  windowLit: [2.259,2.173,1.704], // renders #F2E6C2 warm lit window
+  door: [0.397,0.294,0.216],      // renders #6E5C4A
+  boat: [[1.072,0.506,0.448],[0.510,0.763,1.270],[0.628,0.938,0.549],[1.390,1.296,1.025]],
   //   #C4887A muted red  #8CA4C4 powder blue  #9AB486 sage  #DCD0B2 cream
-  person: [[1.045,0.546,0.533],[0.504,0.798,1.426],[1.600,1.537,1.184],[0.659,1.080,0.689],[0.950,0.755,1.302]],
-  dom: [1.390,1.355,1.184],       // renders #DAD0B8 tower stone (vertical)
-  domRoof: [0.587,0.735,1.019],   // renders #949EAC pale slate spire
+  person: [[1.341,0.698,0.682],[0.647,1.020,1.824],[2.054,1.964,1.515],[0.846,1.380,0.881],[1.219,0.965,1.666]],
+  dom: [1.784,1.732,1.515],       // renders #DAD0B8 tower stone (vertical)
+  domRoof: [0.557,0.704,0.973],   // renders #949EAC pale slate spire
 };
 // Baked .bin colours were written with the previous beige palette; remap them to the
 // reference palette at load time (no reprocess needed). Keys = old rgb, values = new rgb.
