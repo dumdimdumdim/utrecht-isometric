@@ -24,6 +24,7 @@ npm install                 # three (r170) + vite
 
 # 2) Запуск (любой из трёх режимов):
 npm run serve               # без сборки: python-сервер на http://localhost:8770
+python3 scripts/serve.py 8791   # тот же сервер на любом порту: no-cache + HTTP Range
 npm run dev                 # Vite dev-сервер на http://localhost:8771
 npm run build && npm run preview   # прод-сборка в dist/ + preview на http://localhost:8772
 
