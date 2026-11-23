@@ -58,24 +58,49 @@ async function boot() {
     facades: buildings.windows,
   };
 
+  // ---- perf counters (QA hooks; cheap ring buffer, no per-frame allocations) ----
+  const perf = { count: 0, ms: [], rebuilds: 0, heavyRebuilds: 0, heavyMs: 0, ensures: 0, shadows: 0, t0: performance.now() };
+  const _rf = buildings.rebuildFacades.bind(buildings);
+  buildings.rebuildFacades = (t, v) => {
+    const t0 = performance.now();
+    const out = _rf(t, v);
+    const ms = performance.now() - t0;
+    perf.rebuilds++;
+    if (ms > 0.2) { perf.heavyRebuilds++; perf.heavyMs += ms; }
+    return out;
+  };
+  const _ea = buildings.ensureAround.bind(buildings);
+  buildings.ensureAround = (t, r, b) => { perf.ensures++; return _ea(t, r, b); };
+
+  // ---- on-demand rendering state ----
+  // The scene is static except for life figures; render only when something
+  // actually changed (controls/tween/animation tick/streaming/UI), never blindly
+  // every rAF. Shadows are on-demand too (static light): refreshed on caster
+  // changes and at 5 Hz while figures move.
+  let dirty = true;          // a redraw is pending
+  let lifeDirty = true;      // life poses need (re)upload
+  const invalidate = () => { dirty = true; };
+  const markShadowDirty = () => { renderer.shadowMap.needsUpdate = true; perf.shadows++; };
+  controls.addEventListener('change', invalidate);
+
   // UI: views
   const viewBtns = $('views');
   for (const [key, v] of Object.entries(VIEWS)) {
     const b = document.createElement('button');
     b.textContent = v.label; b.dataset.view = key;
-    b.onclick = () => { vc.setView(key); markView(key); };
+    b.onclick = () => { vc.setView(key); markView(key); invalidate(); };
     viewBtns.appendChild(b);
   }
   function markView(key) { [...viewBtns.children].forEach(b => b.classList.toggle('active', b.dataset.view === key)); }
   markView('overview');
-  $('reset').onclick = () => { vc.setView('overview'); markView('overview'); };
+  $('reset').onclick = () => { vc.setView('overview'); markView('overview'); invalidate(); };
 
   // Motion toggle + prefers-reduced-motion (figures freeze in place, water ripple stays ambient).
   const motionBtn = $('motion');
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   life.motion = !reduce;
   const markMotion = () => { motionBtn.textContent = life.motion ? '⏸ Движение' : '▶ Движение'; motionBtn.classList.toggle('active', life.motion); };
-  motionBtn.onclick = () => { life.motion = !life.motion; markMotion(); };
+  motionBtn.onclick = () => { life.motion = !life.motion; lifeDirty = true; invalidate(); markMotion(); };
   markMotion();
 
   // UI: layer toggles
@@ -85,7 +110,12 @@ async function boot() {
     const lab = document.createElement('label');
     const cb = document.createElement('input');
     cb.type = 'checkbox'; cb.checked = true;
-    cb.onchange = () => { layers[key].visible = cb.checked; if (key === 'life') life.enabled = cb.checked; };
+    cb.onchange = () => {
+      layers[key].visible = cb.checked;
+      if (key === 'life') { life.enabled = cb.checked; lifeDirty = true; }
+      markShadowDirty();   // caster set changed
+      invalidate();
+    };
     lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + layerLabels[key]));
     layerBox.appendChild(lab);
   }
@@ -103,50 +133,144 @@ async function boot() {
   buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
   setProgress(0.7, 'Подготовка сцены…');
 
-  // render loop
+  // ---- render loop: on-demand, animation throttled to 30 fps ----
   const clock = new THREE.Clock();
-  let loadAcc = 0, ready = false;
-  function frame() {
-    requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.1);
-    const t = clock.elapsedTime;
-    vc.update(dt);
-    water.update(t);
-    life.setActivity(camera.zoom);
-    life.update(t);
-    buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
-    // Pilot micro-detail (kelder arches, stairs) only reads at close range; hide at city
-    // scale so it never appears as detached dark dashes floating over the canal.
-    const vh = (camera.top - camera.bottom) / camera.zoom;
-    const pg = scene.getObjectByName('pilot');
-    if (pg) for (const nm of ['werfkelders', 'stairs']) {
-      const o = pg.getObjectByName(nm); if (o) o.visible = vh <= 210;
-    }
-    loadAcc += dt;
-    if (loadAcc > 0.3) { loadAcc = 0; buildings.ensureAround(vc.target, 3000, 6); }
+  let ready = false;
+  const ANIM_STEP = 1 / 30;   // life animation tick (30 fps)
+  const SHADOW_STEP = 0.2;    // moving-figure shadow refresh (5 Hz)
+  const BLD_STEP = 0.1;       // building LOD/facade check (10 Hz)
+  let animAcc = 0, loadAcc = 0, bldAcc = BLD_STEP, lastShadowT = -1;
+  let lastCells = -1, lastVh = -1, detailVisible = null;
+  const lastBldTarget = new THREE.Vector3(1e9, 0, 1e9);
+  // Cached pilot micro-detail refs: no per-frame getObjectByName/traverse.
+  const detailParts = ['werfkelders', 'stairs'].map(n => pilotLayer.group.getObjectByName(n)).filter(Boolean);
+  const viewHeight = () => (camera.top - camera.bottom) / camera.zoom;
+
+  function renderNow() {
+    const t0 = performance.now();
     renderer.render(scene, camera);
+    const ms = performance.now() - t0;
+    perf.count++; perf.ms.push(ms);
+    if (perf.ms.length > 240) perf.ms.shift();
     if (!ready) {
       ready = true;
       window.__READY = true;
       $('loading').classList.add('hidden');
     }
   }
-  window.addEventListener('resize', () => vc.resize());
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (document.hidden) { clock.getDelta(); return; }   // background tab: zero work
+    const dt = Math.min(clock.getDelta(), 0.1);
+    const t = clock.elapsedTime;
+    vc.update(dt);                       // damping/tween; fires 'change' → invalidate
+    if (vc.tween) dirty = true;
+
+    // stream cells (throttled; skipped entirely once the city is loaded)
+    loadAcc += dt;
+    if (loadAcc > 0.3 && buildings.cells.size < buildings.cellList.length) {
+      loadAcc = 0;
+      buildings.ensureAround(vc.target, 3000, 6);
+    }
+    const vh = viewHeight();
+    if (buildings.cells.size !== lastCells) {
+      lastCells = buildings.cells.size;
+      markShadowDirty();                 // new casters
+      lifeDirty = true;
+      dirty = true;
+      buildings.update(vc.target, vh);
+      lastBldTarget.copy(vc.target); lastVh = vh; bldAcc = 0;
+    }
+
+    // building LOD / facades: only on real camera change, at most 10 Hz
+    bldAcc += dt;
+    if (bldAcc >= BLD_STEP &&
+        (vc.target.distanceToSquared(lastBldTarget) > 1 || Math.abs(vh - lastVh) > 0.5)) {
+      bldAcc = 0;
+      lastBldTarget.copy(vc.target); lastVh = vh;
+      buildings.update(vc.target, vh);
+      if (!life.motion) lifeDirty = true;   // activity counts follow zoom
+    }
+
+    // Pilot micro-detail (kelder arches, stairs) only reads at close range; hide at
+    // city scale so it never appears as detached dark dashes floating over the canal.
+    // Toggle only when crossing the threshold, not every frame.
+    const dv = vh <= 210;
+    if (dv !== detailVisible) {
+      detailVisible = dv;
+      for (const o of detailParts) o.visible = dv;
+      markShadowDirty();
+      dirty = true;
+    }
+
+    // life: 30 fps animation while moving; frozen figures cost nothing
+    if (life.enabled && life.motion) {
+      animAcc += dt;
+      if (animAcc >= ANIM_STEP) {
+        animAcc %= ANIM_STEP;
+        life.setActivity(camera.zoom);
+        life.update(t);
+        dirty = true;
+        if (t - lastShadowT >= SHADOW_STEP) { lastShadowT = t; markShadowDirty(); }
+      }
+    } else if (lifeDirty) {
+      lifeDirty = false;
+      life.setActivity(camera.zoom);
+      life.update(t);
+      markShadowDirty();
+      dirty = true;
+    }
+
+    water.update(t);   // ambient hook (flat water: no-op)
+
+    if (dirty) { dirty = false; renderNow(); }
+  }
+  window.addEventListener('resize', () => { vc.resize(); invalidate(); });
   setProgress(1, 'Готово');
   frame();
 
   // hooks for automated QA
   window.__APP = {
     scene, camera, renderer, vc, buildings, life, water, pilot: pilotLayer, trees: treeLayer, lights,
-    setView: (k) => { vc.setView(k); markView(k); },
-    snapView: (k) => { vc.snap(k); markView(k); renderer.render(scene, camera); },
-    renderOnce: () => renderer.render(scene, camera),
+    invalidate,
+    setView: (k) => { vc.setView(k); markView(k); invalidate(); },
+    snapView: (k) => {
+      vc.snap(k); markView(k);
+      const vh = viewHeight();
+      buildings.update(vc.target, vh);
+      life.setActivity(camera.zoom); life.update(clock.elapsedTime);
+      const dv = vh <= 210;
+      for (const o of detailParts) o.visible = dv;
+      detailVisible = dv;
+      markShadowDirty();
+      renderNow();
+    },
+    renderOnce: () => renderNow(),
+    perf: () => {
+      const a = perf.ms;
+      const avg = a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+      const s = [...a].sort((x, y) => x - y);
+      const med = s.length ? s[s.length >> 1] : 0;
+      return {
+        renders: perf.count, avgFrameMs: +avg.toFixed(2), medFrameMs: +med.toFixed(2),
+        rebuildFacades: perf.rebuilds, heavyRebuilds: perf.heavyRebuilds,
+        heavyRebuildMs: +perf.heavyMs.toFixed(1), ensureAround: perf.ensures,
+        shadowUpdates: perf.shadows, seconds: +((performance.now() - perf.t0) / 1000).toFixed(1),
+      };
+    },
+    perfReset: () => { perf.count = 0; perf.ms.length = 0; perf.rebuilds = 0; perf.heavyRebuilds = 0; perf.heavyMs = 0; perf.ensures = 0; perf.shadows = 0; perf.t0 = performance.now(); },
     stats: () => ({
       cellsLoaded: buildings.stats.cellsLoaded, windows: buildings.stats.windows,
       trees: treeLayer.count, pilot: pilotLayer.stats,
       buildings: c.buildings, lod: c.lod,
       drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
+      pixelRatio: renderer.getPixelRatio(),
+      shadow: {
+        enabled: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate,
+        type: renderer.shadowMap.type, mapSize: lights.dir.shadow.mapSize.toArray(),
+      },
     }),
     target: () => vc.target.toArray(),
     cameraZoom: () => camera.zoom,
@@ -154,7 +278,7 @@ async function boot() {
     hideUI: (v = true) => document.body.classList.toggle('clean', v),
     samplePixels: (x, y, w, h) => new Promise((res) => {
       requestAnimationFrame(() => {
-        renderer.render(scene, camera);
+        renderNow();
         const gl = renderer.getContext();
         const buf = new Uint8Array(w * h * 4);
         gl.readPixels(x, gl.drawingBufferHeight - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);

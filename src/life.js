@@ -28,6 +28,7 @@ export class Life {
     this._e = new THREE.Euler(); this._c = new THREE.Color();
     this.enabled = true;
     this.motion = true;
+    this._posed = false;   // frozen-pose cache: skip matrix work when motion is off
     this._buildPeople();
     this._buildBikes();
     this._buildBoats();
@@ -86,30 +87,44 @@ export class Life {
   _buildBoats() {
     this.boats = [];
     const N = 5;
+    const cabinColor = new THREE.Color(0xd8d2c4);
     for (let i = 0; i < N; i++) {
-      const g = new THREE.Group();
+      // Hull + bow + cabin merged into ONE vertex-coloured mesh: 5 draw calls for
+      // all boats instead of 15 (and 5 shadow casters instead of 10). Same look.
       const cc = PALETTE.boat[i % PALETTE.boat.length];
-      const hullMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(cc[0], cc[1], cc[2]) });
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 6), hullMat);
-      hull.position.y = 0.25; hull.castShadow = true; g.add(hull);
-      const bow = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.6, 4), hullMat);
-      bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.25, 3.6); g.add(bow);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 2.4), new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }));
-      cabin.position.set(0, 0.85, -0.6); cabin.castShadow = true; g.add(cabin);
+      const hullColor = new THREE.Color(cc[0], cc[1], cc[2]);
+      const hull = new THREE.BoxGeometry(1.7, 0.5, 6); hull.translate(0, 0.25, 0);
+      const bow = new THREE.ConeGeometry(0.85, 1.6, 4);
+      // bake the original mesh Euler (x=π/2, y=π/4): Ry first, then Rx
+      bow.rotateY(Math.PI / 4); bow.rotateX(Math.PI / 2); bow.translate(0, 0.25, 3.6);
+      const cabin = new THREE.BoxGeometry(1.3, 0.7, 2.4); cabin.translate(0, 0.85, -0.6);
+      const geo = mergeGeos([hull, bow, cabin], [hullColor, hullColor, cabinColor]);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+      mesh.castShadow = true;
+      const g = new THREE.Group(); g.add(mesh);
       this.group.add(g);
       this.boats.push({ g, s0: hash01(i * 4) * this.routeTotal, speed: (1.8 + hash01(i * 6) * 1.4), dir: i % 2 ? 1 : -1, lane: (hash01(i * 8) - 0.5) * 2 * this.laneMax });
     }
   }
   // Fewer active figures when zoomed out (overview); full detail near the pilot.
+  // Guarded: only touch instance counts when they actually change (invalidates the
+  // frozen-pose cache so newly activated instances get matrices).
   setActivity(zoom) {
     const act = clamp((zoom - 1) / 20, 0.2, 1);
-    this.people.count = Math.round(this.peopleData.length * act);
-    this.bikes.count = Math.round(this.bikeData.length * act);
+    const np = Math.round(this.peopleData.length * act);
+    const nb = Math.round(this.bikeData.length * act);
+    if (np !== this.people.count || nb !== this.bikes.count) {
+      this.people.count = np;
+      this.bikes.count = nb;
+      this._posed = false;
+    }
   }
   update(t) {
     if (!this.enabled) { this.group.visible = false; return; }
     this.group.visible = true;
     const tt = this.motion ? t : 0; // motion off → freeze figures in place (still visible)
+    // Frozen and already posed: no matrix work, no buffer uploads.
+    if (!this.motion && this._posed) return;
     // people
     for (let i = 0; i < this.peopleData.length; i++) {
       const d = this.peopleData[i];
@@ -149,19 +164,31 @@ export class Life {
       this._q.setFromEuler(this._e);
       b.g.position.copy(this._p); b.g.quaternion.copy(this._q);
     }
+    this._posed = !this.motion;
   }
 }
 
-function mergeGeos(geos) {
+function mergeGeos(geos, colors) {
   // Expand indexed geometries (Box/Cylinder/Capsule in r170) before merging, else
   // the triangle list is lost and bikes/people render as broken black shards.
+  // Optional per-geometry colours bake into a vertex-colour attribute (boats).
   const flat = geos.map(g => g.index ? g.toNonIndexed() : g);
   let vc = 0; for (const g of flat) vc += g.attributes.position.count;
   const p = new Float32Array(vc * 3), n = new Float32Array(vc * 3);
+  const col = colors ? new Float32Array(vc * 3) : null;
   let o = 0;
-  for (const g of flat) { p.set(g.attributes.position.array, o * 3); n.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
+  flat.forEach((g, gi) => {
+    p.set(g.attributes.position.array, o * 3);
+    n.set(g.attributes.normal.array, o * 3);
+    if (col) {
+      const c = colors[gi], cnt = g.attributes.position.count;
+      for (let k = 0; k < cnt; k++) { col[(o + k) * 3] = c.r; col[(o + k) * 3 + 1] = c.g; col[(o + k) * 3 + 2] = c.b; }
+    }
+    o += g.attributes.position.count;
+  });
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(p, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  if (col) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return out;
 }
