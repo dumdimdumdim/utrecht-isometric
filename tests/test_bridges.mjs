@@ -1,0 +1,142 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const J = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
+const OX = 136680.0, OY = 455680.0;
+const report = J('public/data/bridge_report.json');
+const pilot = J('public/data/pilot.json');
+
+// ---- binary surface parsing (interleaved float32, stride 9: xyz nxyz rgb) ----
+function horizontalTris(path) {
+  const buf = readFileSync(join(root, path));
+  const a = new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 4));
+  const tris = [];
+  for (let i = 0; i + 27 <= a.length; i += 27) {
+    const y0 = a[i + 1], y1 = a[i + 10], y2 = a[i + 19];
+    if (Math.abs(y0 - y1) < 0.01 && Math.abs(y1 - y2) < 0.01) {
+      tris.push([a[i], a[i + 2], a[i + 9], a[i + 11], a[i + 18], a[i + 20]]); // x0,z0,x1,z1,x2,z2
+    }
+  }
+  return tris;
+}
+function ptInTri(px, pz, t) {
+  const [x0, z0, x1, z1, x2, z2] = t;
+  const d1 = (px - x1) * (z0 - z1) - (x0 - x1) * (pz - z1);
+  const d2 = (px - x2) * (z1 - z2) - (x1 - x2) * (pz - z2);
+  const d3 = (px - x0) * (z2 - z0) - (x2 - x0) * (pz - z0);
+  const neg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+  const pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+  return !(neg && pos);
+}
+function makeCover(tris) {
+  // bucket by 40 m grid for fast point queries
+  const grid = new Map();
+  for (const t of tris) {
+    const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3;
+    const key = Math.floor(cx / 40) + ',' + Math.floor(cz / 40);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(t);
+  }
+  return (x, z) => {
+    const gx = Math.floor(x / 40), gz = Math.floor(z / 40);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const cell = grid.get((gx + dx) + ',' + (gz + dz));
+      if (cell) for (const t of cell) if (ptInTri(x, z, t)) return true;
+    }
+    return false;
+  };
+}
+const waterTris = horizontalTris('public/data/water.bin');
+const bridgeTris = horizontalTris('public/data/bridges.bin');
+const overWater = makeCover(waterTris);
+
+// boundary polygon in scene coords (RD -> scene)
+const bgeo = J('data/processed/boundary.geojson');
+const bgeom = bgeo.type === 'FeatureCollection' ? bgeo.features[0].geometry
+  : bgeo.type === 'Feature' ? bgeo.geometry : bgeo;
+const ring = bgeom.coordinates[0].map(([x, y]) => [x - OX, -(y - OY)]);
+function inBoundary(x, z) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+const WEST_BRIDGE = 'G0344.84731ed8338348ebbdb6b520dff4f50a';   // extra deck over dry land, west of station
+const WEST_GHOST = 'G0344.3b51cf1906a54db695a58cbfcb55bc06';    // terminated historical version of it
+const station = report.bridges.filter((b) => b.scene[0] >= -360 && b.scene[0] <= 130 && b.scene[1] >= -400 && b.scene[1] <= 100);
+
+test('extra west bridge near Hoog Catharijne is removed (BGT-verified)', () => {
+  assert.ok(!report.bridges.some((b) => b.id === WEST_BRIDGE), '84731ed not kept');
+  // no bridge geometry remains in the west box where the phantom deck sat
+  let area = 0;
+  for (const t of bridgeTris) {
+    const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3;
+    if (cx >= -360 && cx <= -310 && cz >= -60 && cz <= -10) {
+      area += Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2;
+    }
+  }
+  assert.ok(area < 1, `no bridge deck in west box (area=${area})`);
+});
+
+test('BGT bridge versions deduped; ended/ghost registrations dropped', () => {
+  assert.ok(report.raw_bridge_features > report.alive_dedup_bridge_features, 'dedup reduced feature count');
+  assert.ok(report.kept_decks < report.alive_dedup_bridge_features, 'supports/viaducts filtered out');
+  assert.ok(!report.bridges.some((b) => b.id === WEST_GHOST), 'terminated ghost deck not rendered');
+  const ids = report.bridges.map((b) => b.id);
+  assert.equal(new Set(ids).size, ids.length, 'no duplicate bridge ids');
+});
+
+test('no bridge fragments outside the city boundary (outer islands cleaned)', () => {
+  let outside = 0;
+  for (const t of bridgeTris) {
+    const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3;
+    if (!inBoundary(cx, cz)) outside++;
+  }
+  assert.equal(outside, 0, `${outside} bridge triangles outside boundary`);
+});
+
+test('every station-area bridge has water under its span (no dry gap)', () => {
+  assert.ok(station.length >= 6, 'station bridges present');
+  for (const b of station) {
+    const [e0, e1] = b.span_ends_scene;
+    let wet = 0; const N = 19;
+    for (let i = 0; i < N; i++) {
+      const t = 0.05 + 0.9 * i / (N - 1);
+      if (overWater(e0[0] + (e1[0] - e0[0]) * t, e0[1] + (e1[1] - e0[1]) * t)) wet++;
+    }
+    assert.ok(wet / N > 0.3, `${b.id} span over water (wet=${(wet / N).toFixed(2)})`);
+  }
+});
+
+test('canal segment at Hoog Catharijne is continuous water between bridges', () => {
+  const chain = [[-168, -302], [-100.5, -290.2], [-20.7, -276.9], [22.7, -200.8], [34.6, -145.6], [87.1, -13.1], [107.3, 75.3]];
+  for (let i = 0; i < chain.length - 1; i++) {
+    const [ax, az] = chain[i], [bx, bz] = chain[i + 1];
+    for (const t of [0.25, 0.5, 0.75]) {
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      assert.ok(overWater(x, z), `canal wet at (${x.toFixed(0)},${z.toFixed(0)}) between bridges ${i}/${i + 1}`);
+    }
+  }
+});
+
+test('water polygon area grew after re-flooding the dry segment', () => {
+  assert.ok(report.water_area_after_m2 > report.water_area_before_m2, 'water area increased');
+  assert.ok(report.water_area_after_m2 - report.water_area_before_m2 > 5000, 'meaningful re-flood (>5000 m2)');
+  // the formerly dry NW bend crossing is now water
+  assert.ok(overWater(-100.5, -290.2), 'NW bend bridge crossing wet');
+  assert.ok(overWater(-150, -300), 'north singel approach wet');
+});
+
+test('Domtoren passage opening widened for the dom preset', () => {
+  assert.ok(pilot.domtoren.passage.width >= 6.5, `opening widened (width=${pilot.domtoren.passage.width})`);
+  assert.ok(pilot.domtoren.passage.width > 4.6, 'wider than the original 4.6 m');
+  const apex = pilot.domtoren.passage.spring + pilot.domtoren.passage.width / 2;
+  assert.ok(Math.abs(apex - pilot.domtoren.passage.apex) < 0.01, 'apex consistent with spring+width/2');
+});
