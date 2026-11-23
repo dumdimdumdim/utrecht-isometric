@@ -201,7 +201,7 @@ export function createPilot(pilot) {
   return { group, frames, stats: { arches: archPositions.length, stairs: stairPos.length, bollards: bolPos.length } };
 }
 
-function createBridge(b, frames, hw, sy) {
+export function createBridge(b, frames, hw, sy) {
   const g = new THREE.Group();
   g.name = 'bridge_' + b.name;
   // local tangent at bridge position
@@ -239,7 +239,39 @@ function createBridge(b, frames, hw, sy) {
   return g;
 }
 
-function createDomtoren(dom) {
+// Cross-section of the tower's lower block with a real through-arch hole
+// (extruded along local Z = passage axis). Outer rect w x h, arch opening of
+// width pw with vertical jambs up to `spring` and a semicircular vault above.
+function passageBlockGeometry(w, d, h, pw, spring) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.closePath();
+  const r = pw / 2;
+  const hole = new THREE.Path();
+  hole.moveTo(-r, 0); hole.lineTo(-r, spring);
+  hole.absarc(0, spring, r, Math.PI, 0, true);
+  hole.lineTo(r, 0); hole.closePath();
+  s.holes.push(hole);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 12 });
+  geo.translate(0, 0, -d / 2);
+  return geo;
+}
+// Archivolt ring (outer arch minus the opening) proud of the face, so the arch
+// reads in isometric and top views.
+function archivoltGeometry(pw, spring, t) {
+  const r = pw / 2, R = r + t;
+  const s = new THREE.Shape();
+  s.moveTo(-R, 0); s.lineTo(-R, spring);
+  s.absarc(0, spring, R, Math.PI, 0, true);
+  s.lineTo(R, 0); s.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(-r, 0); hole.lineTo(-r, spring);
+  hole.absarc(0, spring, r, Math.PI, 0, true);
+  hole.lineTo(r, 0); hole.closePath();
+  s.holes.push(hole);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false, curveSegments: 12 });
+}
+
+export function createDomtoren(dom) {
   const g = new THREE.Group();
   g.name = 'domtoren';
   const stone = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.dom) });
@@ -247,11 +279,34 @@ function createDomtoren(dom) {
   const roof = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.domRoof) });
   const dark = new THREE.MeshLambertMaterial({ color: 0x2c2a26 });
   const H = dom.height, base = dom.base;
+  // Passage axis Domplein -> Pandhof (scene XZ unit vector). Local +Z is aligned to
+  // it, so the tower faces are parallel/perpendicular to the nearest bridge deck and
+  // the wharf street (axis is perpendicular to the canal tangent at that bridge).
+  const ax = dom.axis ? dom.axis[0] : 1, az = dom.axis ? dom.axis[1] : 0;
+  const ry = Math.atan2(ax, az);
+  const P = Object.assign({ width: 4.6, spring: 4.1, apex: 6.4, block_h: 12 }, dom.passage || {});
   const add = (mesh, y) => { mesh.position.y = base + y; mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
-  // square shaft (lower ~62m), slightly tapered via two blocks
-  add(new THREE.Mesh(new THREE.BoxGeometry(11, 40, 11), stone), 20);
+  // lower block (0..block_h) with the THROUGH-ARCH: Domplein side -> Pandhof side.
+  // DoubleSide guards the vault faces against winding surprises; the hole is open at
+  // both ends (no caps), so the passage is genuinely walkable/visible through.
+  const passageMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.dom), side: THREE.DoubleSide });
+  const block = add(new THREE.Mesh(passageBlockGeometry(11, 11, P.block_h, P.width, P.spring), passageMat), 0);
+  block.name = 'domtoren_passage';
+  // paved floor inside the passage
+  const floor = add(new THREE.Mesh(new THREE.BoxGeometry(P.width - 0.04, 0.12, 11), stoneDark), 0.06);
+  floor.name = 'domtoren_passage_floor';
+  // archivolt rings on both faces
+  const ringGeo = archivoltGeometry(P.width, P.spring, 0.45);
+  for (const side of [1, -1]) {
+    const ring = new THREE.Mesh(ringGeo, stoneDark);
+    ring.position.set(0, base, side > 0 ? 5.5 - 0.1 : -5.5 - 0.15);
+    ring.castShadow = true; ring.name = 'domtoren_archivolt';
+    g.add(ring);
+  }
+  // upper shaft (block_h..40), slightly tapered via two blocks
+  add(new THREE.Mesh(new THREE.BoxGeometry(11, 40 - P.block_h, 11), stone), P.block_h + (40 - P.block_h) / 2);
   add(new THREE.Mesh(new THREE.BoxGeometry(10, 24, 10), stone), 40 + 12);
-  // corner buttresses
+  // corner buttresses (flank the passage, never block it: |x| >= 4.4 > opening r)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 64, 1.6), stoneDark), 32).position.set(sx * 5.2, base + 32, sz * 5.2);
   }
@@ -281,5 +336,7 @@ function createDomtoren(dom) {
   add(new THREE.Mesh(new THREE.ConeGeometry(3.4, 7, 8), roof), 106 + 3.5);
   add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), roof), 112);
   g.position.set(dom.pos[0], 0, dom.pos[1]);
+  g.rotation.y = ry;
+  g.userData.passage = { axis: [ax, az], ry, width: P.width, spring: P.spring, apex: P.spring + P.width / 2, blockH: P.block_h };
   return g;
 }

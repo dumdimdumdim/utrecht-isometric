@@ -400,20 +400,60 @@ print("TREES in boundary:",len(trees))
 def sc(rd): return [round(rd[0]-OX,2), round(-(rd[1]-OY),2)]
 # Oudegracht centerline control points (RD), south->north, traced through real bridges
 oudegracht_rd=[(136778,455600),(136748,455720),(136714,455826),(136703,455881),(136659,455957),(136612,456050),(136560,456150)]
+pilot_bridges=[{"name":"Maartensbrug","rd":[136714,455826],"pos":sc((136714,455826))},
+               {"name":"Lijnmarktbrug","rd":[136703,455881],"pos":sc((136703,455881))},
+               {"name":"Stadhuisbrug","rd":[136659,455957],"pos":sc((136659,455957))}]
+# ---- Domtoren axis + under-tower passage (Domplein -> Pandhof) ----
+# Real orientation, measured from the raw 3DBAG footprint of pand 039864 (tile
+# 10-492-594): the footprint is elongated along RD bearing 18.3 deg (long edges
+# 19.4 m / 16.4 m at 18.29 deg, cross edges at 108.5 deg). The vaulted passage runs
+# through the WSW/ENE faces along that long axis: Domplein (west) -> Pandhof (east).
+# The Oudegracht tangent at the nearest bridge (Maartensbrug) is ~99.4 deg RD, so in
+# reality the passage crosses the canal direction (~81 deg) and is roughly parallel
+# to the bridge deck span (~7.3 deg RD per BGT overbruggingsdeel).
+# For the stylized scene we snap the passage axis EXACTLY perpendicular to the pilot
+# tangent at the nearest bridge (= parallel to the rendered bridge deck and the
+# wharf street), an 8.9 deg snap from the raw footprint bearing. This keeps the tower
+# parallel to the bridge/street instead of standing at an angle to them.
+DOM_POS_RD=(136777.5,455855)
+DOM_REAL_AXIS_RD_DEG=18.3
+def _dom_axis():
+    pos=sc(DOM_POS_RD)
+    br=min(pilot_bridges,key=lambda b:math.hypot(b["pos"][0]-pos[0],b["pos"][1]-pos[1]))
+    frs=PILOT_FRAMES
+    if not frs:
+        frs,_=_sample(_smooth([sc(p) for p in oudegracht_rd],12),1.6)
+    fr=min(frs,key=lambda f:math.hypot(f["x"]-br["pos"][0],f["z"]-br["pos"][1]))
+    tx,tz=fr["tx"],fr["tz"]
+    ax,az=-tz,tx                     # perpendicular to canal tangent = bridge deck span axis
+    if ax<0: ax,az=-ax,-az           # orient Domplein -> Pandhof (eastward, +sceneX)
+    L=math.hypot(ax,az); ax,az=ax/L,az/L
+    tangent_rd=math.degrees(math.atan2(-tz,tx))   # scene->RD bearing
+    axis_rd=math.degrees(math.atan2(-az,ax))
+    return pos,br["name"],[round(ax,4),round(az,4)],round(tangent_rd,2),round(axis_rd,2)
+DOM_POS,DOM_BRIDGE,DOM_AXIS,DOM_TAN_RD,DOM_AXIS_RD=_dom_axis()
+DOM_PASSAGE={"width":4.6,"spring":4.1,"apex":6.4,"block_h":12.0}
+print(f"DOMToren axis: nearest bridge {DOM_BRIDGE}, canal tangent {DOM_TAN_RD} deg RD, "
+      f"passage axis {DOM_AXIS_RD} deg RD (real footprint {DOM_REAL_AXIS_RD_DEG} deg, "
+      f"snap {round(DOM_REAL_AXIS_RD_DEG-DOM_AXIS_RD,2)} deg)")
 pilot={"canal":"Oudegracht",
   "centerline":([NEW_CL[round(k/6*(len(NEW_CL)-1))] for k in range(7)] if NEW_CL else [sc(p) for p in oudegracht_rd]),
   "canal_halfwidth":6.0,"wharf_width":2.8,
   "levels":{"water":WATER_Z,"wharf":1.3,"street":GROUND_Z},
   "pilot_segment":[2,4],
-  "bridges":[{"name":"Maartensbrug","rd":[136714,455826],"pos":sc((136714,455826))},
-             {"name":"Lijnmarktbrug","rd":[136703,455881],"pos":sc((136703,455881))},
-             {"name":"Stadhuisbrug","rd":[136659,455957],"pos":sc((136659,455957))}],
-  "domtoren":{"pos":sc((136777.5,455855)),"height":112.5,"base":GROUND_Z},
-  "domplein":sc((136777.5,455862)),
+  "bridges":pilot_bridges,
+  "domtoren":{"pos":DOM_POS,"height":112.5,"base":GROUND_Z,
+    "axis":DOM_AXIS,
+    "axis_ref":{"bridge":DOM_BRIDGE,"tangent_rd_deg":DOM_TAN_RD,"axis_rd_deg":DOM_AXIS_RD,
+                "real_footprint_rd_deg":DOM_REAL_AXIS_RD_DEG,
+                "real_pand":"NL.IMBAG.Pand.0344100000039864"},
+    "passage":DOM_PASSAGE},
+  "domplein":[round(DOM_POS[0]-DOM_AXIS[0]*14,2),round(DOM_POS[1]-DOM_AXIS[1]*14,2)],
+  "pandhof":[round(DOM_POS[0]+DOM_AXIS[0]*18,2),round(DOM_POS[1]+DOM_AXIS[1]*18,2)],
   "stadhuis":sc((136648,455959)),
   "boat_route":(NEW_CL if NEW_CL else [sc(p) for p in oudegracht_rd]),
   "frames":PILOT_FRAMES,"banks":PILOT_BANKS,
-  "note":"Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Buildings, bridges and canal position are real data."}
+  "note":"Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Domtoren passage axis is snapped perpendicular to the canal tangent at the nearest bridge (real 3DBAG footprint bearing 18.3 deg RD, Domplein->Pandhof); the under-tower arch is a procedural reconstruction. Buildings, bridges and canal position are real data."}
 json.dump(pilot,open(os.path.join(OUT,"pilot.json"),"w"),indent=1)
 print("PILOT exported. Domtoren pos",pilot["domtoren"]["pos"])
 

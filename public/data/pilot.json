@@ -82,11 +82,32 @@
    -175.0
   ],
   "height": 112.5,
-  "base": 3.0
+  "base": 3.0,
+  "axis": [
+   0.9867,
+   -0.1624
+  ],
+  "axis_ref": {
+   "bridge": "Maartensbrug",
+   "tangent_rd_deg": 99.35,
+   "axis_rd_deg": 9.35,
+   "real_footprint_rd_deg": 18.3,
+   "real_pand": "NL.IMBAG.Pand.0344100000039864"
+  },
+  "passage": {
+   "width": 4.6,
+   "spring": 4.1,
+   "apex": 6.4,
+   "block_h": 12.0
+  }
  },
  "domplein": [
-  97.5,
-  -182.0
+  83.69,
+  -172.73
+ ],
+ "pandhof": [
+  115.26,
+  -177.92
  ],
  "stadhuis": [
   -32.0,
@@ -1645,5 +1666,5 @@
    5.5
   ]
  ],
- "note": "Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Buildings, bridges and canal position are real data."
+ "note": "Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Domtoren passage axis is snapped perpendicular to the canal tangent at the nearest bridge (real 3DBAG footprint bearing 18.3 deg RD, Domplein->Pandhof); the under-tower arch is a procedural reconstruction. Buildings, bridges and canal position are real data."
 }
