@@ -48,6 +48,8 @@ const before = { slanted: 0, noRoof: 0, flatOnly: 0, lod13: 0, defects: [] };
 const after = { violations: [], repaired: 0, repairTris: 0, repairArea: 0 };
 const allRepairs = [];               // every per-cell repair
 const repAgg = new Map();            // id -> aggregated {area,maxY} (cross-cell buildings)
+const bakedAgg = new Map();          // id -> aggregated baked roof {area,maxY} for landmark targets
+const targetSuf = new Set(['069167', '139916', '139914', '012587', '139912', '139910', '011708']);
 const overhang = [];
 
 for (const key of cells) {
@@ -58,6 +60,11 @@ for (const key of cells) {
     if (b.roof !== 'slanted') continue;
     before.slanted++;
     const s = stats.get(b.id);
+    if (targetSuf.has(b.id.slice(-6)) && s && s.n) {
+      const g = bakedAgg.get(b.id) || { area: 0, maxY: -1e9 };
+      g.area += s.area; g.maxY = Math.max(g.maxY, s.maxY);
+      bakedAgg.set(b.id, g);
+    }
     const noRoof = !s || s.n === 0 || s.area < 1e-6;
     const flatOnly = !noRoof && (s.maxY - s.minY) < 0.5;
     if (noRoof) before.noRoof++;
@@ -110,12 +117,13 @@ for (const key of cells) {
 test('audit BEFORE: all 64 cells scanned; defective slanted roofs enumerated', () => {
   assert.equal(cells.length, 64);
   assert.equal(before.slanted, 6671);
-  // Known baked-data baseline (frozen public/data): 40 slanted without any roof,
-  // 270 flat-only slanted, 235 lod1.3 simplified (shattered/stepped) models.
-  assert.equal(before.noRoof, 40);
-  assert.equal(before.flatOnly, 270);
-  assert.equal(before.lod13, 235);
-  assert.equal(before.defects.length, 525);
+  // Known baked-data baseline (val3dity minor-code gate, rings healed at bake):
+  // 39 slanted without any roof, 250 flat-only slanted, 0 lod1.3 fallbacks
+  // (the 235 formerly-flagged lod2.2 models now bake their real pitched roofs).
+  assert.equal(before.noRoof, 39);
+  assert.equal(before.flatOnly, 250);
+  assert.equal(before.lod13, 0);
+  assert.equal(before.defects.length, 289);
   console.log(`BEFORE: ${before.defects.length} defective slanted roofs ` +
     `(noRoof=${before.noRoof}, flatOnly=${before.flatOnly}, lod1.3=${before.lod13})`);
 });
@@ -143,7 +151,9 @@ test('reconstructed roofs are closed pitched shells over the real footprint', ()
 });
 
 test('Domkerk and the station / Hoog Catharijne massing get solid roofs', () => {
-  // minArea = lower bound on reconstructed roof area (aggregated over cells).
+  // With the val3dity minor-code gate these massings bake their REAL lod2.2 roofs
+  // (healed rings), so accept either a baked pitched roof or a runtime repair.
+  // minArea = lower bound on roof area (aggregated over cells).
   const targets = {
     '069167': { minArea: 1500 },            // Domkerk (nave+transept cruciform)
     '139916': { minArea: 5000 },            // station / HC west massing
@@ -151,16 +161,20 @@ test('Domkerk and the station / Hoog Catharijne massing get solid roofs', () => 
     '012587': { minArea: 5000 },
     '139912': { minArea: 3000 },
     '139910': { minArea: 2000 },
-    '011708': { minArea: 300 },             // small baked roof (246 m2), real footprint is small
+    '011708': { minArea: 100 },             // real lod2.2 roof ~148 m2; footprint is small
   };
   for (const [suf, { minArea }] of Object.entries(targets)) {
     const b = meta.find((x) => x.id.endsWith(suf));
     assert.ok(b, `meta has ${suf}`);
-    const agg = repAgg.get(b.id);
-    assert.ok(agg, `${suf} repaired`);
-    assert.ok(agg.area >= minArea, `${suf}: roof area ${agg.area.toFixed(0)} >= ${minArea}`);
-    assert.ok(agg.maxY > b.top + 1, `${suf}: apex above wall top`);
-    console.log(`${suf}: area=${agg.area.toFixed(0)} m2, apex=${agg.maxY.toFixed(2)} (top=${b.top})`);
+    const rep = repAgg.get(b.id);
+    const baked = bakedAgg.get(b.id);
+    const area = rep ? rep.area : (baked ? baked.area : 0);
+    const maxY = rep ? rep.maxY : (baked ? baked.maxY : -1e9);
+    assert.ok(area >= minArea, `${suf}: roof area ${area.toFixed(0)} >= ${minArea}`);
+    if (rep) assert.ok(maxY > b.top + 1, `${suf}: repair apex above wall top`);
+    // proper lod2.2: gable walls reach the ridge, so baked apex == top (±0.6 m)
+    else assert.ok(maxY > b.top - 0.6, `${suf}: baked apex at ridge (top=${b.top})`);
+    console.log(`${suf}: ${rep ? 'repaired' : 'baked'} area=${area.toFixed(0)} m2, apex=${maxY.toFixed(2)} (top=${b.top})`);
   }
 });
 
@@ -240,4 +254,51 @@ test('perf regression: repairs merge into ONE cell geometry (zero extra draw cal
   for (let i = start; i < g.attributes.position.count; i += 3) {
     assert.ok(n.getY(i) >= -1e-6, 'shell normal not downward');
   }
+});
+
+// ---- root-fix regressions (fix/roofs2): the pipeline now bakes healthy roofs ----
+const roofCache = new Map();
+const roofF32 = (key) => {
+  if (!roofCache.has(key)) roofCache.set(key, loadRoofF32(key));
+  return roofCache.get(key);
+};
+
+test('root fix: baked roof slopes never face down (per-facet up orientation)', () => {
+  // process.py flips every down-facing roof facet (winding + normal together) so warped /
+  // self-intersecting lod2.2 rings (203/204/104/307) bake consistently lit-from-above
+  // slopes instead of inverted dark patches. Locks that fix across all 64 cells.
+  let tris = 0, down = 0, minNy = 1e9;
+  for (const key of cells) {
+    const f32 = roofF32(key);
+    for (let i = 0; i < f32.length / 27; i++) {
+      const ny = f32[i * 27 + 4]; tris++;
+      if (ny < minNy) minNy = ny;
+      if (ny < -1e-6) down++;
+    }
+  }
+  assert.ok(tris > 100000, 'full roof scan');
+  assert.equal(down, 0, `no downward roof-slope normals (minNy=${minNy})`);
+});
+
+test('root fix: every slanted building bakes a nonzero roof (exact ranges, no bare walls)', () => {
+  // With the val3dity minor-code gate relaxed + rings healed, no slanted building is
+  // roofless. Uses the exact per-building triangle ranges (r0/rn) baked into meta,
+  // not bbox attribution (which mis-assigns neighbouring roofs).
+  let slanted = 0, roofless = 0;
+  for (const b of meta) {
+    if (b.roof !== 'slanted') continue;
+    slanted++;
+    const f32 = roofF32(b.cell);
+    let area = 0;
+    for (let i = 0; i < (b.rn || 0); i++) {
+      const o = (b.r0 + i) * 27;
+      const e1 = [f32[o + 9] - f32[o], f32[o + 10] - f32[o + 1], f32[o + 11] - f32[o + 2]];
+      const e2 = [f32[o + 18] - f32[o], f32[o + 19] - f32[o + 1], f32[o + 20] - f32[o + 2]];
+      const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      area += 0.5 * Math.hypot(...cr);
+    }
+    if (!(area > 1e-6)) roofless++;
+  }
+  assert.equal(slanted, 6671);
+  assert.equal(roofless, 0, 'no slanted building without a roof');
 });

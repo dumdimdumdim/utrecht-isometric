@@ -6,7 +6,7 @@ Origin OX=136680, OY=455680 (RD New), OZ=0 (NAP). Units: metres.
 import gzip, json, os, glob, math, hashlib, sys
 import numpy as np
 import mapbox_earcut as earcut
-from shapely.geometry import shape, Polygon, MultiPolygon, Point, mapping, box
+from shapely.geometry import shape, Polygon, MultiPolygon, Point, LineString, mapping, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -15,6 +15,10 @@ RAW=os.path.join(ROOT,"data","raw"); PROC=os.path.join(ROOT,"data","processed")
 OUT=os.path.join(ROOT,"public","data"); os.makedirs(OUT,exist_ok=True)
 OX,OY,OZ=136680.0,455680.0,0.0
 CELL=250.0
+GROUND_Z=3.0; WATER_Z=0.5
+# --buildings-only: rebake ONLY cell_*_w/r.bin + buildings_meta.json + manifest.json.
+# trees/water/terrain/bridges/pilot belong to sibling branches and stay untouched.
+BUILDINGS_ONLY="--buildings-only" in sys.argv
 
 # ---------- palette (Pocket City: muted gouache-on-paper pastel) ----------
 # walls: muted brick/salmon x2, dusty mauve-pink x2, pale ochre x1, cream x3
@@ -40,8 +44,8 @@ def newell(pts):
     L=np.linalg.norm(n)
     return n/L if L>1e-9 else np.array([0,0,1.0])
 def tri_ring(pts):
-    """pts Nx3 planar polygon -> (tris Nx3x3, normal)."""
-    if len(pts)<3: return None,None
+    """pts Nx3 planar polygon -> (tris Nx3x3, ring normal, per-face normals Nx3)."""
+    if len(pts)<3: return None,None,None
     n=newell(pts)
     ax=int(np.argmax(np.abs(n)))
     axes=[i for i in range(3) if i!=ax]
@@ -50,13 +54,65 @@ def tri_ring(pts):
     try:
         idx=earcut.triangulate_float64(flat,rings)
     except Exception:
-        return None,None
+        return None,None,None
     idx=np.array(idx,dtype=np.int32).reshape(-1,3)
-    if len(idx)==0: return None,None
+    if len(idx)==0: return None,None,None
     tris=pts[idx]
-    # orient normal consistently
-    if np.dot(newell(tris[0]),n)<0: tris=tris[:,::-1,:]
-    return tris,n
+    # drop degenerate slivers (zero-area tris from duplicate/collinear ring points)
+    cr=np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0])
+    keep=np.linalg.norm(cr,axis=1)>1e-8
+    tris=tris[keep]; cr=cr[keep]
+    if len(tris)==0: return None,None,None
+    # orient winding consistently with the ring normal
+    if np.dot(newell(tris[0]),n)<0: tris=tris[:,::-1,:]; cr=-cr
+    fn=cr/np.linalg.norm(cr,axis=1)[:,None]
+    return tris,n,fn
+
+def clean_ring(pts):
+    """Heal a raw CityJSON ring (Nx3 RD/NAP) for triangulation; returns a list of
+    rings (usually one). Fixes the minor val3dity ring defects at bake time:
+      * 102 CONSECUTIVE_POINTS_SAME: drop consecutive duplicates (tol 0.1 mm);
+      * 104 RING_SELF_INTERSECTION: project to the dominant plane, shapely
+        buffer(0), keep every resulting lobe and re-interpolate the lost
+        coordinate along the ORIGINAL ring so slopes keep their true heights.
+    Non-planarity (203/204) needs no repair: tri_ring earcuts the projection."""
+    if len(pts)<3: return []
+    keep=[pts[0]]
+    for p in pts[1:]:
+        if np.linalg.norm(p-keep[-1])>1e-4: keep.append(p)
+    if len(keep)>1 and np.linalg.norm(keep[0]-keep[-1])<=1e-4: keep.pop()
+    pts=np.asarray(keep,dtype=np.float64)
+    if len(pts)<3: return []
+    n=newell(pts)
+    ax=int(np.argmax(np.abs(n)))
+    axes=[i for i in range(3) if i!=ax]
+    flat=pts[:,axes]
+    try:
+        poly=Polygon(flat)
+        if poly.is_valid: return [pts]
+        fixed=poly.buffer(0)
+        lobes=list(fixed.geoms) if fixed.geom_type=='MultiPolygon' else ([fixed] if fixed.geom_type=='Polygon' else [])
+        closed=np.vstack([flat,flat[:1]])
+        line=LineString(closed)
+        cum=np.concatenate([[0.0],np.cumsum(np.linalg.norm(np.diff(closed,axis=0),axis=1))])
+        out=[]
+        for pg in lobes:
+            if pg.area<1e-6: continue
+            ext=np.array(pg.exterior.coords)[:-1]
+            if len(ext)<3: continue
+            rec=np.empty((len(ext),3))
+            for i,q in enumerate(ext):
+                d=line.project(Point(q))
+                j=int(np.searchsorted(cum,d,side='right')-1)
+                j=max(0,min(j,len(pts)-1))
+                seg=cum[j+1]-cum[j]
+                t=(d-cum[j])/seg if seg>1e-12 else 0.0
+                rec[i,axes]=q
+                rec[i,ax]=pts[j,ax]+t*(pts[(j+1)%len(pts),ax]-pts[j,ax])
+            out.append(rec)
+        return out if out else [pts]
+    except Exception:
+        return [pts]
 
 def rings_from_geom(g):
     """yield (ring_vertex_indices, surface_type) for any CityJSON geometry type.
@@ -86,6 +142,12 @@ class Mesh:
         for t in tris:
             for p in t:
                 self.v.extend([float(p[0]),float(p[1]),float(p[2]),float(n[0]),float(n[1]),float(n[2]),col[0],col[1],col[2]])
+    def add_fn(self,tris,fn,col):
+        # per-triangle face normals (fn Nx3): honest shading of non-planar roof
+        # surfaces (val3dity 203/204) instead of one averaged ring normal.
+        for t,f in zip(tris,fn):
+            for p in t:
+                self.v.extend([float(p[0]),float(p[1]),float(p[2]),float(f[0]),float(f[1]),float(f[2]),col[0],col[1],col[2]])
     def write(self,path):
         a=np.array(self.v,dtype=np.float32)
         a.tofile(path)
@@ -206,6 +268,30 @@ if "--trees-only" in sys.argv:
     raise SystemExit(0)
 
 # ---------- buildings ----------
+# lod2.2 validation gate. 3DBAG ships a val3dity report per building
+# (b3_val3dity_lod22). The OLD gate rejected EVERY non-empty report, throwing
+# away geometrically usable pitched lod2.2 models (Domkerk [102,104,203], the
+# station massing [104,203], ...) and baking the inferior lod1.3 fallback as
+# shattered stepped plates. Every code observed in this dataset is minor for
+# surface rendering and is handled at bake time:
+#   102 CONSECUTIVE_POINTS_SAME          -> deduplicated in clean_ring
+#   104 RING_SELF_INTERSECTION           -> ring healed in clean_ring (shapely)
+#   203 NON_PLANAR_POLYGON_DISTANCE_PLANE-> projection earcut tolerates cm warp
+#   204 NON_PLANAR_POLYGON_NORMALS_DEV   -> same (Newell normal per ring)
+#   302 SHELL_NOT_CLOSED                 -> surfaces render without watertightness
+#   303 NON_MANIFOLD_CASE                -> topology flag, shape is fine
+#   306 SHELL_SELF_INTERSECTION          -> mm-scale surface overlaps, invisible
+#   307 POLYGON_WRONG_ORIENTATION        -> roof normals re-oriented up at bake
+# Unknown/severe codes (101 too few points, 201 intersecting rings, 4xx solid
+# errors, unparseable reports) still fall back to lod1.3.
+VAL3DITY_MINOR={102,104,203,204,302,303,306,307}
+def val3dity_minor(report):
+    if report in (None,'','[]'): return True
+    try: codes=json.loads(report)
+    except Exception: return False
+    if not isinstance(codes,list): return False
+    return all(isinstance(c,int) and c in VAL3DITY_MINOR for c in codes)
+
 cells={}  # key -> {'wall':Mesh,'roof':Mesh}
 meta=[]
 lod_counts={'2.2':0,'1.3':0,'1.2':0,'none':0}
@@ -247,9 +333,9 @@ for p in sorted(glob.glob(os.path.join(RAW,"3dbag","*.gz"))):
             for lod in ('2.2','1.3','1.2'):
                 cand=[g for g in geoms if g.get('lod')==lod]
                 if cand:
-                    # validity check
-                    valid=attrs.get('b3_val3dity_lod'+lod.replace('.',''))=='[]' if lod!='1.2' else True
-                    if lod=='2.2' and attrs.get('b3_val3dity_lod22') not in ('[]',None):
+                    # lod2.2 gate: only MINOR val3dity codes pass (see VAL3DITY_MINOR);
+                    # their geometry is healed at bake time by clean_ring/tri_ring.
+                    if lod=='2.2' and not val3dity_minor(attrs.get('b3_val3dity_lod22')):
                         continue
                     best=(cand[0],lod); break
             if best: chosen.append((pid,best[0],best[1]))
@@ -281,31 +367,50 @@ for p in sorted(glob.glob(os.path.join(RAW,"3dbag","*.gz"))):
         cx=(minx+maxx)/2; cy=(miny+maxy)/2
         lx=cx-OX; lz=-(cy-OY)
         ck=cellkey(lx,lz); cell=getcell(ck)
+        # exact per-building triangle ranges in the cell bins (audit/repair use these
+        # instead of bbox-centroid attribution, which mixes neighbours in dense rows)
+        w0=len(cell['wall'].v)//27; r0=len(cell['roof'].v)//27
         bmin=[1e9,1e9,1e9]; bmax=[-1e9,-1e9,-1e9]
         for pid,g,lod in chosen:
             for ring,st in rings_from_geom(g):
                 if not ring or len(ring)<3: continue
-                pts=V[ring]
-                zs.extend(pts[:,2].tolist())
-                tris,n=tri_ring(pts)
-                if tris is None: continue
-                ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
-                ns=np.array([n[0],n[2],-n[1]])  # rotate normal same as coords
-                if st=='RoofSurface': cell['roof'].add(ts,ns,rcol)
-                elif st=='WallSurface': cell['wall'].add(ts,ns,wcol)
-                elif st=='GroundSurface': pass
-                else: cell['wall'].add(ts,ns,wcol)
-                for t in ts:
-                    for q in t:
-                        for a in range(3):
-                            bmin[a]=min(bmin[a],q[a]); bmax[a]=max(bmax[a],q[a])
+                for pts in clean_ring(V[ring]):
+                    zs.extend(pts[:,2].tolist())
+                    tris,n,fn=tri_ring(pts)
+                    if tris is None or n is None or fn is None: continue
+                    if st=='RoofSurface':
+                        # Per-facet UP orientation: warped / self-intersecting lod2.2
+                        # rings (203/204/104/307) can contain individual slopes facing
+                        # down even when the ring Newell points up (e.g. 079564 baked 75%
+                        # inverted). Flip each down facet — winding AND normal together —
+                        # so every roof slope is lit from above and the baked normal still
+                        # matches its true facet orientation (no normal/slope contradiction).
+                        down=fn[:,2]<0
+                        if down.any():
+                            tris[down]=tris[down][:,::-1,:]; fn[down]=-fn[down]
+                        ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
+                        # per-face normals: warped slopes shade by their true orientation,
+                        # not one averaged ring normal.
+                        fns=np.column_stack([fn[:,0],fn[:,2],-fn[:,1]])
+                        cell['roof'].add_fn(ts,fns,rcol)
+                    else:
+                        # walls/other keep their baked winding (DoubleSide renders both faces)
+                        ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
+                        ns=np.array([n[0],n[2],-n[1]])  # rotate normal same as coords
+                        if st=='GroundSurface': pass
+                        else: cell['wall'].add(ts,ns,wcol)
+                    for t in ts:
+                        for q in t:
+                            for a in range(3):
+                                bmin[a]=min(bmin[a],q[a]); bmax[a]=max(bmax[a],q[a])
         if not zs: continue
         basez=min(zs); topz=max(zs)
         meta.append({"id":bid,"cx":round(lx,2),"cz":round(lz,2),
           "minx":round(bmin[0],2),"maxx":round(bmax[0],2),"minz":round(bmin[2],2),"maxz":round(bmax[2],2),
           "base":round(basez,2),"top":round(topz,2),"h":round(topz-basez,2),
           "floors":int(floors),"roof":dak,"seed":seed,"lod":used_lod,
-          "jaar":attrs.get('oorspronkelijkbouwjaar'),"cell":ck})
+          "jaar":attrs.get('oorspronkelijkbouwjaar'),"cell":ck,
+          "w0":w0,"wn":len(cell['wall'].v)//27-w0,"r0":r0,"rn":len(cell['roof'].v)//27-r0})
     print("tile",os.path.basename(p),"buildings so far",len(meta),flush=True)
 
 # write cells
@@ -316,6 +421,24 @@ for ck,cm in cells.items():
     cellindex[ck]={"w":nw,"r":nr}
 json.dump(meta,open(os.path.join(OUT,"buildings_meta.json"),"w"))
 print("BUILDINGS:",len(meta),"lod:",lod_counts,"cells:",len(cells))
+
+if BUILDINGS_ONLY:
+    # Rebake ONLY building assets. trees.json/water.bin/terrain.bin/bridges.bin/
+    # pilot.json belong to sibling branches and stay byte-identical; their counts
+    # are carried over from the existing manifest unchanged.
+    mp=os.path.join(OUT,"manifest.json")
+    old=json.load(open(mp)) if os.path.exists(mp) else {}
+    oc=old.get('counts',{})
+    manifest={"origin_rd":[OX,OY],"origin_nap":OZ,"crs_xy":"EPSG:28992","vertical":"NAP",
+      "transform":"sceneX=rd_x-OX; sceneY=nap_z-OZ; sceneZ=-(rd_y-OY)",
+      "cell_size":CELL,"ground_z":GROUND_Z,"water_z":WATER_Z,
+      "counts":{"buildings":len(meta),"lod":lod_counts,"cells":len(cells),
+                "trees":oc.get('trees',0),"surface_verts":oc.get('surface_verts',{})},
+      "cells":cellindex,"boundary_bbox":[round(v,1) for v in B.bounds],
+      "palette":{"walls":WALLS,"roofs":ROOFS}}
+    json.dump(manifest,open(mp,"w"),indent=1)
+    print("BUILDINGS-ONLY rebake done. MANIFEST written (other assets untouched).")
+    raise SystemExit(0)
 
 # ---------- BGT surfaces ----------
 def load_layer(name):
