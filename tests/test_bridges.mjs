@@ -140,3 +140,46 @@ test('Domtoren passage opening widened for the dom preset', () => {
   const apex = pilot.domtoren.passage.spring + pilot.domtoren.passage.width / 2;
   assert.ok(Math.abs(apex - pilot.domtoren.passage.apex) < 0.01, 'apex consistent with spring+width/2');
 });
+
+// ---- water2 regression: floating decks, wide deck trim, terrain/water separation ----
+const ids = new Set(report.bridges.map((b) => b.id));
+
+test('floating quay/road decks misregistered as dek are removed city-wide', () => {
+  // e537 (NW station bend), 6401 (west singel), da6c (east) all lay 100% over open
+  // water with no pier/abutment and reached neither bank -> not spanning bridges.
+  for (const tail of ['e537d9a6a126', '6401c9c4a20d', 'da6caeb7c56c']) {
+    assert.ok(![...ids].some((id) => id.endsWith(tail)), `floating deck ${tail} removed`);
+  }
+  assert.ok(report.kept_decks <= 102, `kept decks reduced (${report.kept_decks})`);
+});
+
+test('wide station deck 40207 trimmed to its water core (BGT landhoofd approaches)', () => {
+  const b = report.bridges.find((x) => x.id.endsWith('40207a539f35'));
+  assert.ok(b, '40207 still present (a real crossing, not removed)');
+  assert.ok(b.span_m <= 20, `span trimmed to water core (${b.span_m} m, was 25.9)`);
+  assert.ok(b.area_m2 < 300, `deck area trimmed (${b.area_m2} m2, was 328)`);
+  assert.ok(b.span_water_fraction >= 0.85, `span mostly over water (${b.span_water_fraction})`);
+});
+
+test('terrain does not overlap water (ground receded from rendered water edge)', () => {
+  const overTerrain = makeCover(horizontalTris('public/data/terrain.bin'));
+  // every canal-axis sample that is water must NOT also be ground
+  const chain = [[-168, -302], [-100.5, -290.2], [-20.7, -276.9], [22.7, -200.8], [34.6, -145.6], [87.1, -13.1], [107.3, 75.3]];
+  let checked = 0;
+  for (let i = 0; i < chain.length - 1; i++) {
+    const [ax, az] = chain[i], [bx, bz] = chain[i + 1];
+    for (const t of [0.25, 0.5, 0.75]) {
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      if (overWater(x, z)) { checked++; assert.ok(!overTerrain(x, z), `ground overlaps water at (${x.toFixed(0)},${z.toFixed(0)})`); }
+    }
+  }
+  const ol = pilot.centerline;
+  for (let i = 0; i < ol.length - 1; i++) {
+    const [ax, az] = ol[i], [bx, bz] = ol[i + 1];
+    for (const t of [0.25, 0.5, 0.75]) {
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      if (overWater(x, z)) { checked++; assert.ok(!overTerrain(x, z), `ground overlaps Oudegracht at (${x.toFixed(0)},${z.toFixed(0)})`); }
+    }
+  }
+  assert.ok(checked >= 20, `enough water axis samples checked (${checked})`);
+});
