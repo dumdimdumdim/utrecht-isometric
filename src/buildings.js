@@ -3,10 +3,12 @@ import { loadCell } from './loader.js';
 import { facadeUnitsFromWalls, hash01 } from './geo.js';
 import { PALETTE, LOD, CELL } from './config.js';
 
-// Wall shells are baked with inward winding; DoubleSide renders both faces and lets
-// three flip the shading normal for back faces, so facades are visible and correctly lit.
+// Wall shells have MIXED baked winding (most outward, ~20% inward); DoubleSide renders
+// both faces so every facade is visible and correctly lit regardless of winding.
 const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const winMat = new THREE.MeshLambertMaterial({});
+// DoubleSide as well: facade units are oriented outward by wallFaceNormals, but this
+// keeps any residual open-patch unit visible instead of silently back-face culled.
+const winMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
 // Windows are spread across the WHOLE visible city, not concentrated near the camera.
 // Each loaded cell caches an evenly-sampled subset of its facade units; rebuildFacades
 // gives every visible cell a guaranteed base quota plus a distance boost (dense up close,
@@ -55,6 +57,7 @@ export class BuildingLayer {
     this._lastFacadeTarget = new THREE.Vector3(1e9, 0, 1e9);
     this._lastFacadeZoom = 0;
     this._lastFacadeCells = 0;
+    this._lastFacadeVisible = 0;
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._s = new THREE.Vector3();
@@ -119,13 +122,16 @@ export class BuildingLayer {
   }
 
   rebuildFacades(target, viewHeight = 300) {
+    let visibleCells = 0;
+    for (const [, cell] of this.cells) if (cell.group.visible) visibleCells++;
     const moved = this._lastFacadeTarget.distanceTo(target) >= 25;
     const zoomed = Math.abs(viewHeight - this._lastFacadeZoom) > this._lastFacadeZoom * 0.15 + 1;
-    const cellsChanged = this.cells.size !== this._lastFacadeCells;
+    const cellsChanged = this.cells.size !== this._lastFacadeCells || visibleCells !== this._lastFacadeVisible;
     if (!moved && !zoomed && !cellsChanged) return;
     this._lastFacadeTarget.copy(target);
     this._lastFacadeZoom = viewHeight;
     this._lastFacadeCells = this.cells.size;
+    this._lastFacadeVisible = visibleCells;
     const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door;
     // Physical window size is CONSTANT (no zoom scaling). Beyond this visible-world
     // height the facade detail is hidden entirely — overview shows massing + roofs only,
@@ -143,6 +149,9 @@ export class BuildingLayer {
     for (const [, cell] of this.cells) {
       const units = cell.units;
       if (!units || !units.length) continue;
+      // Windows must never outlive their walls: a cell whose wall group is hidden
+      // (LOD distance) contributes no facade instances.
+      if (!cell.group.visible) continue;
       const d = Math.hypot(cell.center.x - target.x, cell.center.z - target.z);
       if (d > LOD.farCellRadius) continue;
       const quota = Math.min(units.length, UNIFORM_QUOTA);
