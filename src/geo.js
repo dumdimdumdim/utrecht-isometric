@@ -100,69 +100,201 @@ export function facadeUnits(b, opts = {}) {
   return units;
 }
 
+// Outward-facing unit normal per wall triangle.
+// The baked shells have MIXED winding (~20% of buildings are wound inward), so neither
+// the baked normals nor the raw cross product can be trusted alone. Closed (or nearly
+// closed, e.g. cell-clipped) components are oriented by signed volume: positive volume
+// means outward winding, negative means every face normal must be flipped. Open patches
+// (single quads such as retaining walls) have no meaningful volume — there we keep the
+// baked normal. Returns a stride-3 Float32Array, one normal per triangle.
+export function wallFaceNormals(pos, nor, idx) {
+  const triCount = idx ? idx.length / 3 : pos.length / 9;
+  const vi = (t, k) => (idx ? idx[t * 3 + k] : t * 3 + k) * 3;
+  const keyOf = (o) => Math.round(pos[o] * 1000) + ',' + Math.round(pos[o + 1] * 1000) + ',' + Math.round(pos[o + 2] * 1000);
+  const parent = new Map();
+  const find = (k) => {
+    let r = k; while (parent.get(r) !== r) r = parent.get(r);
+    let c = k; while (parent.get(c) !== c) { const n = parent.get(c); parent.set(c, r); c = n; }
+    return r;
+  };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+  const triKeys = new Array(triCount);
+  for (let t = 0; t < triCount; t++) {
+    const ks = [keyOf(vi(t, 0)), keyOf(vi(t, 1)), keyOf(vi(t, 2))];
+    triKeys[t] = ks;
+    for (const k of ks) if (!parent.has(k)) parent.set(k, k);
+    union(ks[0], ks[1]); union(ks[1], ks[2]);
+  }
+  const comp = new Map();
+  for (let t = 0; t < triCount; t++) {
+    const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2);
+    const root = find(triKeys[t][0]);
+    let cm = comp.get(root);
+    if (!cm) { cm = { vol: 0, edges: new Map(), total: 0 }; comp.set(root, cm); }
+    const ax = pos[a], ay = pos[a + 1], az = pos[a + 2];
+    const bx = pos[b], by = pos[b + 1], bz = pos[b + 2];
+    const cx = pos[c], cy = pos[c + 1], cz = pos[c + 2];
+    cm.vol += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+    const ks = triKeys[t];
+    for (const [p, q] of [[0, 1], [1, 2], [2, 0]]) {
+      const ek = ks[p] < ks[q] ? ks[p] + '|' + ks[q] : ks[q] + '|' + ks[p];
+      cm.edges.set(ek, (cm.edges.get(ek) || 0) + 1);
+      cm.total++;
+    }
+  }
+  const compSign = new Map();
+  for (const [root, cm] of comp) {
+    let boundary = 0;
+    for (const cnt of cm.edges.values()) if (cnt === 1) boundary++;
+    // <20% boundary edges: a closed shell, possibly clipped by the cell border.
+    const closedish = cm.total > 0 && boundary / cm.total < 0.2 && Math.abs(cm.vol) > 1e-6;
+    compSign.set(root, closedish ? (cm.vol > 0 ? 1 : -1) : 0);
+  }
+  const out = new Float32Array(triCount * 3);
+  for (let t = 0; t < triCount; t++) {
+    const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2);
+    const e1x = pos[b] - pos[a], e1y = pos[b + 1] - pos[a + 1], e1z = pos[b + 2] - pos[a + 2];
+    const e2x = pos[c] - pos[a], e2y = pos[c + 1] - pos[a + 1], e2z = pos[c + 2] - pos[a + 2];
+    let gx = e1y * e2z - e1z * e2y, gy = e1z * e2x - e1x * e2z, gz = e1x * e2y - e1y * e2x;
+    const gl = Math.hypot(gx, gy, gz) || 1; gx /= gl; gy /= gl; gz /= gl;
+    const sign = compSign.get(find(triKeys[t][0]));
+    let nx, ny, nz;
+    if (sign !== 0) { nx = gx * sign; ny = gy * sign; nz = gz * sign; }
+    else {
+      nx = (nor[a] + nor[b] + nor[c]) / 3; ny = (nor[a + 1] + nor[b + 1] + nor[c + 1]) / 3; nz = (nor[a + 2] + nor[b + 2] + nor[c + 2]) / 3;
+      const nl = Math.hypot(nx, ny, nz);
+      if (nl < 1e-6) { nx = gx; ny = gy; nz = gz; } else { nx /= nl; ny /= nl; nz /= nl; }
+    }
+    out[t * 3] = nx; out[t * 3 + 1] = ny; out[t * 3 + 2] = nz;
+  }
+  return out;
+}
+
 // Window/door placements derived from ACTUAL vertical wall triangles (not a bbox).
 // pos/nor: interleaved vertex arrays (stride 3); idx: optional index array.
-// Groups coplanar wall triangles into plane buckets, then lays a window grid on each
-// real wall face. Windows therefore sit on walls only — never float over courtyards.
+// Invariants (regression-tested):
+//  - every unit's full rectangle is supported by real wall surface (centre + corners
+//    lie inside the union of wall triangles at bottom/mid/top height) — no windows
+//    over gaps between buildings, courtyards, water or above a lower roofline;
+//  - units face OUTWARD (mixed baked winding is corrected per connected component);
+//  - tight plane buckets (1.15 deg / 5 cm) never merge distinct parallel walls;
+//  - nothing is glazed below street level (minY, default 3.0).
 export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
   const floorH = opts.floorH || 2.9, winW = opts.winW || 1.1, winH = opts.winH || 1.5;
   const spacing = opts.spacing || 2.4;
+  const minY = opts.minY !== undefined ? opts.minY : 3.0;
   const triCount = idx ? idx.length / 3 : pos.length / 9;
-  const buckets = new Map();
+  if (!triCount) return [];
   const vi = (t, k) => (idx ? idx[t * 3 + k] : t * 3 + k) * 3;
+  const fn = wallFaceNormals(pos, nor, idx);
+  const buckets = new Map();
   for (let t = 0; t < triCount; t++) {
-    const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2);
-    let nx = (nor[a] + nor[b] + nor[c]) / 3;
-    const ny = (nor[a + 1] + nor[b + 1] + nor[c + 1]) / 3;
-    let nz = (nor[a + 2] + nor[b + 2] + nor[c + 2]) / 3;
+    let nx = fn[t * 3], ny = fn[t * 3 + 1], nz = fn[t * 3 + 2];
     if (Math.abs(ny) > 0.35) continue;            // skip roofs / ground
     const nl = Math.hypot(nx, nz);
     if (nl < 0.5) continue;
     nx /= nl; nz /= nl;
+    const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2);
     const px = (pos[a] + pos[b] + pos[c]) / 3, pz = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
     const off = nx * px + nz * pz;
-    const key = Math.round(Math.atan2(nx, nz) / 0.0873) + '_' + Math.round(off / 0.4);
+    const key = Math.round(Math.atan2(nx, nz) / 0.02) + '_' + Math.round(off / 0.05);
     let bk = buckets.get(key);
-    if (!bk) { bk = { nxS: 0, nzS: 0, offS: 0, n: 0, smin: 1e9, smax: -1e9, ymin: 1e9, ymax: -1e9 }; buckets.set(key, bk); }
-    bk.nxS += nx; bk.nzS += nz; bk.offS += off; bk.n++;
-    const dx = -nz, dz = nx;
-    for (const v of [a, b, c]) {
-      const s = pos[v] * dx + pos[v + 2] * dz;
-      if (s < bk.smin) bk.smin = s; if (s > bk.smax) bk.smax = s;
-      const y = pos[v + 1];
-      if (y < bk.ymin) bk.ymin = y; if (y > bk.ymax) bk.ymax = y;
-    }
+    if (!bk) { bk = { nxS: 0, nzS: 0, n: 0, tris: [] }; buckets.set(key, bk); }
+    bk.nxS += nx; bk.nzS += nz; bk.n++;
+    bk.tris.push({ a, b, c, px, pz });
   }
   const units = [];
   for (const bk of buckets.values()) {
     let nx = bk.nxS / bk.n, nz = bk.nzS / bk.n;
     const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
-    const off = bk.offS / bk.n, dx = -nz, dz = nx;
-    const len = bk.smax - bk.smin, height = bk.ymax - bk.ymin;
-    if (len < 3 || height < 2) continue;
-    // Never place glazing below street level: retaining walls (werfmuur) run down to the
-    // water, and windows there project onto the canal surface ("windows in the river").
-    const minY = opts.minY !== undefined ? opts.minY : 3.0;
-    const base = Math.max(bk.ymin, minY);
-    const usable = bk.ymax - base;
-    if (usable < 2) continue;
-    const count = Math.max(1, Math.floor((len - 1.5) / spacing));
-    const floors = clamp(Math.round(usable / floorH), 1, 8);
-    const ry = Math.atan2(nx, nz);
-    for (let f = 0; f < floors; f++) {
-      const y = base + 1.0 + f * floorH + winH * 0.5;
-      if (y + winH * 0.5 > bk.ymax - 0.3) continue;
-      for (let c = 0; c < count; c++) {
-        const s = lerp(bk.smin + 0.8, bk.smax - 0.8, (c + 0.5) / count);
-        const x = nx * off + dx * s + nx * 0.06;
-        const z = nz * off + dz * s + nz * 0.06;
-        const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0);
-        units.push({
-          x, y: isDoor ? base + 1.1 : y, z, ry,
-          w: isDoor ? 1.2 : winW, h: isDoor ? 2.2 : winH,
-          kind: isDoor ? 'door' : 'window',
-          seed: Math.round((x * 73 + z * 131 + y * 17) * 100),
-        });
+    // Plane offset MUST be projected on the averaged normal, not averaged from each
+    // triangle's own n·p: for slightly non-coplanar groups n·p drifts by δ·s with the
+    // absolute along-wall coordinate s (hundreds of metres here), shifting the "average"
+    // plane metres away from the real wall. N·centroid is translation-invariant.
+    let off = 0;
+    for (const tr of bk.tris) off += nx * tr.px + nz * tr.pz;
+    off /= bk.tris.length;
+    // Drop key-collision members that are not actually on this plane (>15 cm away).
+    let kept = bk.tris.filter((tr) => Math.abs(nx * tr.px + nz * tr.pz - off) <= 0.15);
+    if (!kept.length) continue;
+    off = 0;
+    for (const tr of kept) off += nx * tr.px + nz * tr.pz;
+    off /= kept.length;
+    const dx = -nz, dz = nx;
+    const tris = kept.map((tr) => {
+      const s = [pos[tr.a] * dx + pos[tr.a + 2] * dz, pos[tr.b] * dx + pos[tr.b + 2] * dz, pos[tr.c] * dx + pos[tr.c + 2] * dz];
+      const y = [pos[tr.a + 1], pos[tr.b + 1], pos[tr.c + 1]];
+      return { s, y, smin: Math.min(s[0], s[1], s[2]), smax: Math.max(s[0], s[1], s[2]), ymin: Math.min(y[0], y[1], y[2]), ymax: Math.max(y[0], y[1], y[2]) };
+    });
+    // Split into contiguous wall runs; a gap between buildings ends a run. Windows are
+    // still coverage-tested, so even inside a run nothing is placed where wall is absent.
+    tris.sort((p, q) => p.smin - q.smin);
+    const runs = [];
+    for (const tr of tris) {
+      const last = runs[runs.length - 1];
+      if (last && tr.smin <= last.smax + 2.0) {
+        last.tris.push(tr);
+        last.smax = Math.max(last.smax, tr.smax);
+        last.ymin = Math.min(last.ymin, tr.ymin);
+        last.ymax = Math.max(last.ymax, tr.ymax);
+      } else runs.push({ tris: [tr], smin: tr.smin, smax: tr.smax, ymin: tr.ymin, ymax: tr.ymax });
+    }
+    for (const run of runs) {
+      const len = run.smax - run.smin;
+      // Never glaze below street level: werfmuren run down to the water, and windows
+      // there would project onto the canal surface ("windows in the river").
+      const base = Math.max(run.ymin, minY);
+      const usable = run.ymax - base;
+      if (len < 3 || usable < 2) continue;
+      const count = Math.max(1, Math.floor((len - 1.5) / spacing));
+      const floors = clamp(Math.round(usable / floorH), 1, 8);
+      const ry = Math.atan2(nx, nz);
+      // Union of s-intervals where the run's wall surface exists at height h.
+      const coverage = (h) => {
+        const ivs = [];
+        for (const tr of run.tris) {
+          const s = tr.s, y = tr.y, xs = [];
+          for (let e = 0; e < 3; e++) {
+            const i = e, j = (e + 1) % 3;
+            if ((y[i] <= h && y[j] > h) || (y[j] <= h && y[i] > h)) {
+              const tt = (h - y[i]) / (y[j] - y[i]);
+              xs.push(s[i] + (s[j] - s[i]) * tt);
+            }
+          }
+          if (xs.length >= 2) ivs.push([Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1])]);
+        }
+        ivs.sort((p, q) => p[0] - q[0]);
+        const merged = [];
+        for (const iv of ivs) {
+          const last = merged[merged.length - 1];
+          if (last && iv[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], iv[1]);
+          else merged.push([iv[0], iv[1]]);
+        }
+        return merged;
+      };
+      const covered = (cov, s0, s1) => {
+        for (const iv of cov) if (iv[0] <= s0 + 1e-6 && iv[1] >= s1 - 1e-6) return true;
+        return false;
+      };
+      for (let f = 0; f < floors; f++) {
+        const y = base + 1.0 + f * floorH + winH * 0.5;
+        if (y + winH * 0.5 > run.ymax - 0.3) continue;
+        const covB = coverage(y - winH * 0.5 + 0.02), covM = coverage(y), covT = coverage(y + winH * 0.5 - 0.02);
+        for (let c = 0; c < count; c++) {
+          const s = lerp(run.smin + 0.8, run.smax - 0.8, (c + 0.5) / count);
+          const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0);
+          const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : winH;
+          const yc = isDoor ? base + 1.1 : y;
+          const cb = coverage(yc - h / 2 + 0.02), cm = coverage(yc), ct = coverage(yc + h / 2 - 0.02);
+          if (!covered(cb, s - w / 2, s + w / 2) || !covered(cm, s - w / 2, s + w / 2) || !covered(ct, s - w / 2, s + w / 2)) continue;
+          const x = nx * off + dx * s + nx * 0.06;
+          const z = nz * off + dz * s + nz * 0.06;
+          units.push({
+            x, y: yc, z, ry, w, h,
+            kind: isDoor ? 'door' : 'window',
+            seed: Math.round((x * 73 + z * 131 + yc * 17) * 100),
+          });
+        }
       }
     }
   }
