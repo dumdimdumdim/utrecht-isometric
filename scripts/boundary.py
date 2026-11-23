@@ -17,19 +17,20 @@ for f in wj['features']:
     seen.add(key)
     dist=C.distance(g.centroid)
     allw.append((g,dist,g.area))
-    if dist<1250 and g.area<60000:
+    if dist<960 and g.area<60000:
         near.append(g)
 print("deduped:",len(allw),"near:",len(near),"near area sum:",round(sum(p.area for p in near)))
 U=unary_union(near)
 print("union type:",U.geom_type,"area:",round(U.area))
-buf=U.buffer(85, resolution=10)
+buf=U.buffer(34, resolution=12)
 if buf.geom_type=='MultiPolygon':
     parts=[p for p in buf.geoms if p.contains(C)]
     B=parts[0] if parts else max(buf.geoms,key=lambda p:p.area)
 else:
     B=buf
 B=Polygon(B.exterior)
-B=B.simplify(6)
+# smooth outer edge: convex hull of the buffered water ring removes outlet spikes/islands
+B=B.convex_hull.buffer(6, resolution=8).simplify(8)
 print("boundary bbox:",tuple(round(v) for v in B.bounds),"area:",round(B.area))
 landmarks={"Domplein":(136797.557,455862.387),"Ledig Erf":(136972.535,454797.188),
  "Weerdsingel":(136704.343,456571.658),"Maliesingel":(137316.241,455600.393),

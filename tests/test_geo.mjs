@@ -91,8 +91,9 @@ test('rdToScene documented transform', () => {
 });
 
 test('config palette + views sane', () => {
-  assert.equal(PALETTE.walls.length, 8);
+  assert.ok(PALETTE.walls.length >= 8);
   assert.equal(PALETTE.roofs.length, 6);
+  assert.ok(PALETTE.crown.length >= 6, 'autumn crowns present');
   assert.ok(LEVELS.water < LEVELS.wharf && LEVELS.wharf < LEVELS.street);
   for (const v of Object.values(VIEWS)) {
     assert.equal(v.position.length,3); assert.equal(v.target.length,3); assert.ok(v.zoom>0);

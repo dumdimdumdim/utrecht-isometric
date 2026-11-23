@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { loadManifest, loadPilot, loadTrees, loadBuildingsMeta, loadSurfaces } from './loader.js';
-import { createRenderer, createCamera, createLights, createControls, ViewController } from './scene.js';
+import { createRenderer, createCamera, createLights, createControls, ViewController, setCityBox } from './scene.js';
 import { createWater } from './water.js';
 import { createTrees } from './trees.js';
 import { createPilot } from './pilot.js';
@@ -19,13 +19,20 @@ async function boot() {
   };
   setProgress(0.02, 'Загрузка манифеста…');
   const manifest = await loadManifest();
+  if (manifest.boundary_bbox && manifest.origin_rd) {
+    setCityBox(manifest.boundary_bbox, manifest.origin_rd);
+    const b = manifest.boundary_bbox, o = manifest.origin_rd;
+    const cx = (b[0] + b[2]) / 2 - o[0], cz = -((b[1] + b[3]) / 2 - o[1]);
+    VIEWS.overview.target = [cx, 0, cz];
+    VIEWS.overview.position = [cx + 620, 640, cz + 620];
+  }
   const [pilot, trees, meta] = await Promise.all([loadPilot(), loadTrees(), loadBuildingsMeta()]);
   setProgress(0.1, 'Загрузка поверхностей…');
   const surfaces = await loadSurfaces((p, name) => setProgress(0.1 + p * 0.3, 'Слой: ' + name));
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe6ddc8);
-  scene.fog = new THREE.FogExp2(0xe6ddc8, 0.00016);
+  scene.background = null;   // transparent: dotted cream paper shows around the city (reference style)
+  scene.fog = new THREE.FogExp2(0xf2ead8, 0.00016);
   const renderer = createRenderer(canvas);
   const camera = createCamera(window.innerWidth / window.innerHeight);
   const lights = createLights(scene);

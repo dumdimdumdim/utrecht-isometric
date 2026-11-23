@@ -16,8 +16,11 @@ export class Life {
     // stand on open water. Boats stay on the full boat_route (they belong on the water).
     const seg = pilot.pilot_segment || [0, pilot.centerline.length - 1];
     const pilotLine = pilot.centerline.slice(seg[0], seg[1] + 1);
-    this.frames = sampleCurve(smoothCurve(pilotLine, 10), 1.6);
+    this.frames = (pilot.frames && pilot.frames.length) ? pilot.frames : sampleCurve(smoothCurve(pilotLine, 10), 1.6);
+    if (!this.frames.total) this.frames.total = this.frames[this.frames.length - 1].s;
     this.total = this.frames.total;
+    this.banks = pilot.banks || null;   // per-frame [left,right] real water-edge distance
+    this.laneMax = this.banks ? Math.max(0, Math.min(...this.banks.flat()) - 1.1) : this.hw * 0.45;
     this.route = sampleCurve(smoothCurve(pilot.boat_route, 10), 2);
     this.routeTotal = this.route.total;
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion();
@@ -34,6 +37,15 @@ export class Life {
     const i = clamp(Math.round(s / total * (frames.length - 1)), 0, frames.length - 1);
     return frames[i];
   }
+  frameIdx(s, frames, total) {
+    s = ((s % total) + total) % total;
+    return clamp(Math.round(s / total * (frames.length - 1)), 0, frames.length - 1);
+  }
+  // lateral offset that stays OUTSIDE the real water on the chosen side
+  bankOff(i, side, margin) {
+    const bank = this.banks ? this.banks[i][side > 0 ? 0 : 1] : this.hw;
+    return side * (bank + margin);
+  }
   _buildPeople() {
     const N = 56;
     const geo = new THREE.CapsuleGeometry(0.22, 1.0, 3, 6);
@@ -47,8 +59,7 @@ export class Life {
       const onWharf = hash01(i * 3 + 1) < 0.55;
       const side = hash01(i * 5 + 2) < 0.5 ? 1 : -1;
       const level = onWharf ? this.wy : this.sy;
-      const offset = side * (onWharf ? this.hw + this.ww * 0.5 : this.hw + this.ww + 1.6);
-      this.peopleData.push({ s0: hash01(i) * this.total, speed: (0.7 + hash01(i * 7) * 0.9) * (hash01(i * 11) < 0.5 ? 1 : -1), offset, level, bob: hash01(i * 13) * 6 });
+      this.peopleData.push({ s0: hash01(i) * this.total, speed: (0.7 + hash01(i * 7) * 0.9) * (hash01(i * 11) < 0.5 ? 1 : -1), side, onWharf, level, bob: hash01(i * 13) * 6 });
       const cc = PALETTE.person[Math.floor(hash01(i * 17) * PALETTE.person.length)];
       this._c.setRGB(cc[0], cc[1], cc[2]); this.people.setColorAt(i, this._c);
     }
@@ -68,7 +79,7 @@ export class Life {
     this.bikeData = [];
     for (let i = 0; i < N; i++) {
       const side = hash01(i * 5 + 9) < 0.5 ? 1 : -1;
-      this.bikeData.push({ s0: hash01(i * 2) * this.total, speed: (3 + hash01(i * 3) * 2) * (side > 0 ? 1 : -1), offset: side * (this.hw + this.ww + 2.4), level: this.sy });
+      this.bikeData.push({ s0: hash01(i * 2) * this.total, speed: (3 + hash01(i * 3) * 2) * (side > 0 ? 1 : -1), side, level: this.sy });
     }
     this.group.add(this.bikes);
   }
@@ -86,7 +97,7 @@ export class Life {
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 2.4), new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }));
       cabin.position.set(0, 0.85, -0.6); cabin.castShadow = true; g.add(cabin);
       this.group.add(g);
-      this.boats.push({ g, s0: hash01(i * 4) * this.routeTotal, speed: (1.8 + hash01(i * 6) * 1.4), dir: i % 2 ? 1 : -1, lane: (hash01(i * 8) - 0.5) * (this.hw * 0.9) });
+      this.boats.push({ g, s0: hash01(i * 4) * this.routeTotal, speed: (1.8 + hash01(i * 6) * 1.4), dir: i % 2 ? 1 : -1, lane: (hash01(i * 8) - 0.5) * 2 * this.laneMax });
     }
   }
   // Fewer active figures when zoomed out (overview); full detail near the pilot.
@@ -102,9 +113,11 @@ export class Life {
     // people
     for (let i = 0; i < this.peopleData.length; i++) {
       const d = this.peopleData[i];
-      const f = this.frameAt(d.s0 + d.speed * tt, this.frames, this.total);
+      const s = d.s0 + d.speed * tt;
+      const f = this.frameAt(s, this.frames, this.total);
+      const off = this.bankOff(this.frameIdx(s, this.frames, this.total), d.side, d.onWharf ? this.ww * 0.5 : this.ww + 1.6);
       const bob = Math.sin(tt * 6 + d.bob) * 0.04;
-      this._p.set(f.x + f.nx * d.offset, d.level + bob, f.z + f.nz * d.offset);
+      this._p.set(f.x + f.nx * off, d.level + bob, f.z + f.nz * off);
       this._e.set(0, Math.atan2(f.tx * Math.sign(d.speed), f.tz * Math.sign(d.speed)), 0);
       this._q.setFromEuler(this._e);
       this._m.compose(this._p, this._q, this._s); this.people.setMatrixAt(i, this._m);
@@ -113,8 +126,10 @@ export class Life {
     // bikes
     for (let i = 0; i < this.bikeData.length; i++) {
       const d = this.bikeData[i];
-      const f = this.frameAt(d.s0 + d.speed * tt, this.frames, this.total);
-      this._p.set(f.x + f.nx * d.offset, d.level, f.z + f.nz * d.offset);
+      const s = d.s0 + d.speed * tt;
+      const f = this.frameAt(s, this.frames, this.total);
+      const off = this.bankOff(this.frameIdx(s, this.frames, this.total), d.side, this.ww + 2.4);
+      this._p.set(f.x + f.nx * off, d.level, f.z + f.nz * off);
       this._e.set(0, Math.atan2(f.tx * Math.sign(d.speed), f.tz * Math.sign(d.speed)), 0);
       this._q.setFromEuler(this._e);
       this._m.compose(this._p, this._q, this._s); this.bikes.setMatrixAt(i, this._m);
@@ -138,10 +153,13 @@ export class Life {
 }
 
 function mergeGeos(geos) {
-  let vc = 0; for (const g of geos) vc += g.attributes.position.count;
+  // Expand indexed geometries (Box/Cylinder/Capsule in r170) before merging, else
+  // the triangle list is lost and bikes/people render as broken black shards.
+  const flat = geos.map(g => g.index ? g.toNonIndexed() : g);
+  let vc = 0; for (const g of flat) vc += g.attributes.position.count;
   const p = new Float32Array(vc * 3), n = new Float32Array(vc * 3);
   let o = 0;
-  for (const g of geos) { p.set(g.attributes.position.array, o * 3); n.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
+  for (const g of flat) { p.set(g.attributes.position.array, o * 3); n.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(p, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(n, 3));

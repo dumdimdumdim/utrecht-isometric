@@ -39,6 +39,28 @@ function wall(acc, frames, o, y0, y1, col, sign) {
   }
 }
 
+// per-frame-offset ribbon/wall (real BGT banks): offsets may be arrays indexed by frame
+function ribbonVar(acc, frames, o0, o1, y, col) {
+  const n = [0, 1, 0];
+  const A = Array.isArray(o0) ? o0 : null, B = Array.isArray(o1) ? o1 : null;
+  for (let i = 0; i < frames.length - 1; i++) {
+    const a = frames[i], b = frames[i + 1];
+    const a0 = A ? o0[i] : o0, b0 = A ? o0[i + 1] : o0, a1 = B ? o1[i] : o1, b1 = B ? o1[i + 1] : o1;
+    acc.quad(pt(a, a0, y), pt(b, b0, y), pt(b, b1, y), pt(a, a1, y), n, col);
+  }
+}
+function wallVar(acc, frames, o, y0, y1, col, sign) {
+  const Arr = Array.isArray(o);
+  for (let i = 0; i < frames.length - 1; i++) {
+    const a = frames[i], b = frames[i + 1];
+    const oa = Arr ? o[i] : o, ob = Arr ? o[i + 1] : o;
+    const n = [a.nx * sign, 0, a.nz * sign];
+    const p0 = pt(a, oa, y0), p1 = pt(b, ob, y0), p2 = pt(b, ob, y1), p3 = pt(a, oa, y1);
+    if (sign > 0) acc.quad(p0, p1, p2, p3, n, col);
+    else acc.quad(p1, p0, p3, p2, [-n[0], 0, -n[2]], col);
+  }
+}
+
 function archGeometry(w, h) {
   const s = new THREE.Shape();
   const r = w / 2, straight = h - r;
@@ -58,11 +80,15 @@ function stairGeometry(width, rise, run, steps) {
   }
   return mergeGeos(geos);
 }
-function mergeGeos(geos) {
-  let vc = 0; for (const g of geos) vc += g.attributes.position.count;
+export function mergeGeos(geos) {
+  // BoxGeometry/CylinderGeometry are INDEXED in three r170; reading position.array
+  // directly yields only unique verts and destroys the triangle list (black shards).
+  // Expand to non-indexed first so every triangle's 3 verts are present in order.
+  const flat = geos.map(g => g.index ? g.toNonIndexed() : g);
+  let vc = 0; for (const g of flat) vc += g.attributes.position.count;
   const p = new Float32Array(vc * 3), n = new Float32Array(vc * 3);
   let o = 0;
-  for (const g of geos) {
+  for (const g of flat) {
     p.set(g.attributes.position.array, o * 3);
     n.set(g.attributes.normal.array, o * 3);
     o += g.attributes.position.count;
@@ -83,17 +109,22 @@ export function createPilot(pilot) {
   // full-length wharf would float on open water. People/bikes (life.js) use the same range.
   const seg = pilot.pilot_segment || [0, pilot.centerline.length - 1];
   const pilotLine = pilot.centerline.slice(seg[0], seg[1] + 1);
-  const frames = sampleCurve(smoothCurve(pilotLine, 10), 1.6);
+  const frames = (pilot.frames && pilot.frames.length) ? pilot.frames : sampleCurve(smoothCurve(pilotLine, 10), 1.6);
+  if (!frames.total) frames.total = frames[frames.length - 1].s;
+  const banks = pilot.banks || null;   // per-frame [left,right] distance to REAL water edge
+  const innerAt = (i, sign) => sign * (banks ? banks[i][sign > 0 ? 0 : 1] : hw);
+  const outerAt = (i, sign) => innerAt(i, sign) + sign * ww;
   const acc = new Acc();
   const wharfCol = PALETTE.wharf, muurCol = PALETTE.werfmuur, stone = PALETTE.stone;
   for (const sign of [1, -1]) {
-    const inner = sign * hw, outer = sign * (hw + ww);
-    const o0 = Math.min(inner, outer), o1 = Math.max(inner, outer);
-    ribbon(acc, frames, o0, o1, wy, wharfCol);                 // werf terrace
-    ribbon(acc, frames, inner - sign * 0.35, inner, wy + 0.06, stone); // canal-edge coping
-    wall(acc, frames, outer, wy, sy, muurCol, -sign);          // werfmuur facing canal
-    ribbon(acc, frames, outer, outer + sign * 0.7, sy, stone); // quay cap at street level
-    wall(acc, frames, outer + sign * 0.7, sy - 0.5, sy, stone, sign); // quay edge face
+    const inner = frames.map((_, i) => innerAt(i, sign));
+    const outer = frames.map((_, i) => outerAt(i, sign));
+    const o0 = inner.map((v, i) => Math.min(v, outer[i])), o1 = inner.map((v, i) => Math.max(v, outer[i]));
+    ribbonVar(acc, frames, o0, o1, wy, wharfCol);                       // werf terrace (follows real bank)
+    ribbonVar(acc, frames, inner.map(v => v - sign * 0.35), inner, wy + 0.06, stone); // canal-edge coping
+    wallVar(acc, frames, outer, wy, sy, muurCol, -sign);                // werfmuur facing canal
+    ribbonVar(acc, frames, outer, outer.map(v => v + sign * 0.7), sy, stone); // quay cap
+    wallVar(acc, frames, outer.map(v => v + sign * 0.7), sy - 0.5, sy, stone, sign); // quay edge face
   }
   const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const terrMesh = new THREE.Mesh(acc.build(), terrMat);
@@ -106,10 +137,10 @@ export function createPilot(pilot) {
   const archMat = new THREE.MeshLambertMaterial({ color: 0x2a2622, side: THREE.DoubleSide });
   const archPositions = [];
   for (const sign of [1, -1]) {
-    const outer = sign * (hw + ww);
     for (let s = 4; s < frames.total - 4; s += 6.5) {
-      const f = frames[Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)))];
-      archPositions.push({ f, sign, outer });
+      const idx = Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)));
+      const f = frames[idx];
+      archPositions.push({ f, sign, outer: outerAt(idx, sign) });
     }
   }
   const arches = new THREE.InstancedMesh(archGeo, archMat, archPositions.length);
@@ -130,10 +161,10 @@ export function createPilot(pilot) {
   const stairMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(...stone) });
   const stairPos = [];
   for (const sign of [1, -1]) {
-    const outer = sign * (hw + ww);
     for (let s = 12; s < frames.total - 8; s += 34) {
-      const f = frames[Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)))];
-      stairPos.push({ f, sign, outer });
+      const idx = Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)));
+      const f = frames[idx];
+      stairPos.push({ f, sign, outer: outerAt(idx, sign) });
     }
   }
   const stairs = new THREE.InstancedMesh(stairGeo, stairMat, stairPos.length);
@@ -153,10 +184,10 @@ export function createPilot(pilot) {
   const bolMat = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
   const bolPos = [];
   for (const sign of [1, -1]) {
-    const outer = sign * (hw + ww + 0.5);
     for (let s = 3; s < frames.total - 3; s += 7) {
-      const f = frames[Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)))];
-      bolPos.push(pt(f, outer, sy));
+      const idx = Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)));
+      const f = frames[idx];
+      bolPos.push(pt(f, outerAt(idx, sign) + sign * 0.5, sy));
     }
   }
   const bollards = new THREE.InstancedMesh(bolGeo, bolMat, bolPos.length);
@@ -178,24 +209,28 @@ function createBridge(b, frames, hw, sy) {
   for (const f of frames) { const d = Math.hypot(f.x - b.pos[0], f.z - b.pos[1]); if (d < bd) { bd = d; best = f; } }
   const ry = Math.atan2(best.tx, best.tz);
   const stone = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.stone) });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x4a443c });
+  const brick = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.werfmuur), side: THREE.DoubleSide });
+  // local +Z = canal tangent, +X = across canal. Deck long axis = X (span), width = Z.
   const span = hw * 2 + 3, deckW = 7;
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(deckW, 0.5, span), stone);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(span, 0.5, deckW), stone);
   deck.position.set(0, sy + 0.25, 0); deck.castShadow = true; deck.receiveShadow = true;
   g.add(deck);
-  // arch under deck
-  const arch = new THREE.Mesh(new THREE.CylinderGeometry(hw * 0.8, hw * 0.8, deckW, 16, 1, false, 0, Math.PI), dark);
-  arch.rotation.z = Math.PI / 2; arch.rotation.y = Math.PI / 2;
-  arch.position.set(0, sy - 0.2, 0); arch.scale.set(1, 1, 0.5);
+  // shallow brick arch shell under the deck, opening downward at water level
+  const archGeo = new THREE.CylinderGeometry(hw * 0.92, hw * 0.92, deckW, 24, 1, true, 0, Math.PI);
+  archGeo.rotateX(Math.PI / 2);   // axis Y -> Z (along canal)
+  archGeo.rotateZ(Math.PI / 2);   // half-shell -> upper semicircle in XY
+  archGeo.scale(1, 0.5, 1);       // flatten rise to fit under deck
+  const arch = new THREE.Mesh(archGeo, brick);
+  arch.position.set(0, 0.6, 0); arch.castShadow = true;
   g.add(arch);
-  // railings
+  // railings run across the canal (X) at the two along-canal edges (z = ±deckW/2)
   for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, span), stone);
-    rail.position.set(side * (deckW / 2 - 0.2), sy + 0.95, 0); rail.castShadow = true;
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(span, 0.9, 0.25), stone);
+    rail.position.set(0, sy + 0.95, side * (deckW / 2 - 0.2)); rail.castShadow = true;
     g.add(rail);
-    for (let z = -span / 2 + 0.6; z < span / 2; z += 1.4) {
+    for (let x = -span / 2 + 0.6; x < span / 2; x += 1.4) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.8, 0.18), stone);
-      post.position.set(side * (deckW / 2 - 0.2), sy + 0.85, z);
+      post.position.set(x, sy + 0.85, side * (deckW / 2 - 0.2));
       g.add(post);
     }
   }

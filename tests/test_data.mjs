@@ -17,11 +17,15 @@ test('pilot levels ordered water < wharf < street', () => {
   assert.equal(street, 3.0);
 });
 
-test('pilot canal geometry sane; boat route follows centerline', () => {
+test('pilot canal geometry sane; boat route stays in the pilot corridor', () => {
   assert.ok(pilot.canal_halfwidth > 0);
   assert.ok(pilot.wharf_width > 0);
   assert.ok(pilot.centerline.length >= 2);
-  assert.deepEqual(pilot.boat_route, pilot.centerline);
+  assert.ok(pilot.boat_route.length >= 2);
+  const xs = pilot.centerline.map((p) => p[0]), zs = pilot.centerline.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 15, x1 = Math.max(...xs) + 15;
+  const z0 = Math.min(...zs) - 15, z1 = Math.max(...zs) + 15;
+  for (const p of pilot.boat_route) assert.ok(p[0] >= x0 && p[0] <= x1 && p[1] >= z0 && p[1] <= z1);
 });
 
 test('pilot bridges span Maartensbrug..Stadhuisbrug', () => {
@@ -39,17 +43,22 @@ test('pilot documents procedural wharf reconstruction (not raw data)', () => {
   assert.match(pilot.note, /procedural reconstruction/i);
 });
 
-test('manifest building count equals LoD sum (8306; Domtoren box + 3 height artifacts suppressed)', () => {
+test('manifest building count equals LoD sum and emitted building records (source-derived)', () => {
   const sum = Object.values(manifest.counts.lod).reduce((a, b) => a + b, 0);
   assert.equal(manifest.counts.buildings, sum);
-  assert.equal(sum, 8306);
-  assert.equal(manifest.counts.lod['2.2'], 8066);
-  assert.equal(manifest.counts.lod['1.3'], 240);
+  const meta = J('public/data/buildings_meta.json');
+  assert.equal(manifest.counts.buildings, meta.length);
+  assert.ok(manifest.counts.lod['2.2'] > 0 && manifest.counts.lod['1.3'] > 0);
 });
 
-test('manifest cell count matches cells dict (69)', () => {
+test('manifest cell count matches cells dict and every cell file exists (source-derived)', () => {
   assert.equal(manifest.counts.cells, Object.keys(manifest.cells).length);
-  assert.equal(manifest.counts.cells, 69);
+  for (const key of Object.keys(manifest.cells)) {
+    for (const s of ['w', 'r']) {
+      const p = join(root, 'public', 'data', `cell_${key}_${s}.bin`);
+      assert.ok(readFileSync(p).length > 0, `cell ${key}_${s} present`);
+    }
+  }
 });
 
 test('manifest records RD origin, NAP datum and axis transform', () => {

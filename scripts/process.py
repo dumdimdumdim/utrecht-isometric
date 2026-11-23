@@ -272,15 +272,91 @@ GROUND_Z=3.0; WATER_Z=0.5
 _wlayers=load_layer("waterdeel")+load_layer("ondersteunendwaterdeel")
 _wpolys=[]
 for g,_p in _wlayers:
-    try: gg=g.intersection(B)
-    except Exception: gg=g
-    if not gg.is_empty and gg.area>5: _wpolys.append(gg)
-WATER_UNION=unary_union(_wpolys) if _wpolys else None
+    # unclipped: the heuristic boundary B must not chop the canal into pinches
+    if not g.is_empty and g.area>5: _wpolys.append(g)
+WATER_UNION = unary_union(_wpolys) if _wpolys else None
+# Navigable under-bridge corridor: BGT waterdeel is interrupted by bridge decks.
+# Union a canal-width corridor along the pilot axis so water (and the boat route)
+# continues under Maartensbrug / Stadhuisbrug instead of pinching to zero.
+from shapely.geometry import LineString as _LS2, mapping as _map2
+_pilot_axis_rd = _LS2([(136714, 455826), (136703, 455881), (136659, 455957)])
+_pilot_corridor_rd = _pilot_axis_rd.buffer(5.5, resolution=8)
+PILOT_WATER = WATER_UNION.union(_pilot_corridor_rd) if WATER_UNION is not None else _pilot_corridor_rd
+
+# ---- reconcile the Oudegracht pilot with the REAL BGT water polygon ----
+# The stylized centerline is not centered on the real canal (one bank can be 1 m,
+# the other side has no water at all). Recenter it onto the water medial axis and
+# measure per-frame left/right bank distances so the wharf terrace, people and the
+# ground cut all sit OUTSIDE the real water. Exported as authoritative frames+banks.
+OUDE_RD = [
+    (136778, 455600), (136748, 455720), (136714, 455826), (136703, 455881),
+    (136659, 455957), (136612, 456050), (136560, 456150),
+]
+def _cr(p0, p1, p2, p3, t):
+    t2, t3 = t * t, t * t * t
+    return [0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3) for k in range(2)]
+def _smooth(pts, per=10):
+    if len(pts) < 3: return [list(p) for p in pts]
+    e = [pts[0]] + list(pts) + [pts[-1]]; out = []
+    for i in range(len(pts) - 1):
+        for j in range(per): out.append(_cr(e[i], e[i + 1], e[i + 2], e[i + 3], j / per))
+    out.append(list(pts[-1])); return out
+def _sample(pts, sp=1.6):
+    cum = [0.0]
+    for i in range(1, len(pts)): cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    total = cum[-1]; n = max(2, int(total / sp)); out = []; j = 0
+    for i in range(n + 1):
+        s = total * i / n
+        while j < len(cum) - 2 and cum[j + 1] < s: j += 1
+        seg = cum[j + 1] - cum[j] or 1.0; t = (s - cum[j]) / seg
+        a, b = pts[j], pts[j + 1]
+        x = a[0] + (b[0] - a[0]) * t; z = a[1] + (b[1] - a[1]) * t
+        dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz) or 1.0
+        tx, tz = dx / L, dz / L
+        out.append({"x": round(x, 2), "z": round(z, 2), "tx": round(tx, 4), "tz": round(tz, 4), "nx": round(-tz, 4), "nz": round(tx, 4), "s": round(s, 2)})
+    return out, total
+def _bank(rd, nrd, sgn):
+    from shapely.geometry import LineString as _LS, Point as _Pt
+    ray = _LS([rd, (rd[0] + nrd[0] * sgn * 20, rd[1] + nrd[1] * sgn * 20)])
+    it = PILOT_WATER.boundary.intersection(ray)
+    if it.is_empty: return None, None
+    pts = list(it.geoms) if it.geom_type == 'MultiPoint' else ([it] if it.geom_type == 'Point' else [])
+    if not pts: return None, None
+    q = max(pts, key=lambda g: _Pt(rd).distance(g))   # outer bank, not an island/hole edge
+    return _Pt(rd).distance(q), (q.x, q.y)
+PILOT_FRAMES = None; PILOT_BANKS = None; PILOT_CORRIDOR = None; NEW_CL = None
+try:
+    if PILOT_WATER is not None:
+        line = [[p[0] - OX, -(p[1] - OY)] for p in OUDE_RD[2:5]]
+        # Keep the smoothed cartographic axis as centerline (it lies inside
+        # PILOT_WATER on both sides). Banks = ray distances to the TRUE water edge
+        # (under-bridge gaps filled by the corridor), so wharves / people / boats
+        # sit relative to the real bank, not a fixed ±hw.
+        fr2, tot2 = _sample(_smooth(line, 12), 1.6)
+        NEW_CL = [[round(f["x"], 2), round(f["z"], 2)] for f in fr2]
+        banks = []
+        for f in fr2:
+            rd = (f["x"] + OX, -f["z"] + OY); nrd = (f["nx"], -f["nz"])
+            dl, _ = _bank(rd, nrd, 1); dr, _ = _bank(rd, nrd, -1)
+            banks.append([round(dl if dl else 6.0, 2), round(dr if dr else 6.0, 2)])
+        PILOT_FRAMES = fr2; PILOT_BANKS = banks
+        xs = [f["x"] for f in fr2]; zs = [f["z"] for f in fr2]
+        from shapely.geometry import box as _box
+        pb = _box(min(xs) - 12, min(zs) - 12, max(xs) + 12, max(zs) + 12)
+        # corridor in RD coords, limited to the span the wharf terraces cover (no end gaps)
+        _span_rd = _LS2([(f["x"] + OX, -f["z"] + OY) for f in fr2]).buffer(3.6, resolution=8)
+        PILOT_CORRIDOR = PILOT_WATER.buffer(2.8 + 0.6).intersection(_span_rd)
+        print("pilot reconciled: frames", len(fr2), "banks L/R sample", banks[::max(1,len(banks)//6)])
+except Exception as e:
+    print("pilot reconciliation skipped:", e)
+
 # base ground plane = boundary MINUS water MINUS the Oudegracht wharf corridor (so the werf terrace is exposed)
 from shapely.geometry import LineString
 _oudegracht_rd=[(136778,455600),(136748,455720),(136714,455826),(136703,455881),(136659,455957),(136612,456050),(136560,456150)]
 _corridor=LineString(_oudegracht_rd).buffer(6.0+2.8, resolution=8)
-ground_poly=B.difference(WATER_UNION) if WATER_UNION else B
+if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty:
+    _corridor=PILOT_CORRIDOR   # wharf corridor derived from REAL BGT water edge (pilot region)
+ground_poly=B.difference(PILOT_WATER) if PILOT_WATER is not None else B
 ground_poly=ground_poly.difference(_corridor)
 gm=Mesh()
 for ext,holes in poly_tris(ground_poly):
@@ -292,10 +368,10 @@ for ext,holes in poly_tris(ground_poly):
     except Exception: continue
     allpts=np.column_stack([allv2d[:,0],allv2d[:,1],np.full(len(allv2d),GROUND_Z-0.05)])
     tris=allpts[idx]; ts=to_scene(tris.reshape(-1,3)).reshape(-1,3,3)
-    gm.add(ts,np.array([0,1,0]),(0.847,0.800,0.659))
+    gm.add(ts,np.array([0,1,0]),(0.930,0.890,0.800))
 nt=gm.write(os.path.join(OUT,"terrain.bin"))
-water=surface_mesh(load_layer("waterdeel")+load_layer("ondersteunendwaterdeel"), WATER_Z, (0.471,0.706,0.753), clip=True, simp=0.25, minarea=5)
-streets=surface_mesh(load_layer("wegdeel")+load_layer("ondersteunendwegdeel"), GROUND_Z+0.02, (0.702,0.663,0.651),(0.660,0.620,0.610), simp=0.6, minarea=4)
+water=surface_mesh(load_layer("waterdeel")+load_layer("ondersteunendwaterdeel")+[(_pilot_corridor_rd, {})], WATER_Z, (0.420,0.720,0.720), clip=True, simp=0.25, minarea=5)
+streets=surface_mesh(load_layer("wegdeel")+load_layer("ondersteunendwegdeel"), GROUND_Z+0.02, (0.800,0.700,0.620),(0.740,0.640,0.560), simp=0.6, minarea=4)
 green=surface_mesh(load_layer("begroeidterreindeel"), GROUND_Z+0.01, (0.659,0.753,0.565),(0.565,0.659,0.424), simp=0.6, minarea=4)
 bridges=surface_mesh(load_layer("overbruggingsdeel"), GROUND_Z+0.35, (0.800,0.769,0.702), clip=False, simp=0.3, minarea=2)
 nw=water.write(os.path.join(OUT,"water.bin"))
@@ -325,7 +401,7 @@ def sc(rd): return [round(rd[0]-OX,2), round(-(rd[1]-OY),2)]
 # Oudegracht centerline control points (RD), south->north, traced through real bridges
 oudegracht_rd=[(136778,455600),(136748,455720),(136714,455826),(136703,455881),(136659,455957),(136612,456050),(136560,456150)]
 pilot={"canal":"Oudegracht",
-  "centerline":[sc(p) for p in oudegracht_rd],
+  "centerline":([NEW_CL[round(k/6*(len(NEW_CL)-1))] for k in range(7)] if NEW_CL else [sc(p) for p in oudegracht_rd]),
   "canal_halfwidth":6.0,"wharf_width":2.8,
   "levels":{"water":WATER_Z,"wharf":1.3,"street":GROUND_Z},
   "pilot_segment":[2,4],
@@ -335,7 +411,8 @@ pilot={"canal":"Oudegracht",
   "domtoren":{"pos":sc((136777.5,455855)),"height":112.5,"base":GROUND_Z},
   "domplein":sc((136777.5,455862)),
   "stadhuis":sc((136648,455959)),
-  "boat_route":[sc(p) for p in oudegracht_rd],
+  "boat_route":(NEW_CL if NEW_CL else [sc(p) for p in oudegracht_rd]),
+  "frames":PILOT_FRAMES,"banks":PILOT_BANKS,
   "note":"Wharf two-level split (street/wharf/water), werfmuur arches and stairs are a procedural reconstruction placed on the real BGT Oudegracht centerline; 3DBAG/BGT do not encode the werf level split. Buildings, bridges and canal position are real data."}
 json.dump(pilot,open(os.path.join(OUT,"pilot.json"),"w"),indent=1)
 print("PILOT exported. Domtoren pos",pilot["domtoren"]["pos"])
