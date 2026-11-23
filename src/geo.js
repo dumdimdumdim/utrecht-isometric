@@ -197,7 +197,7 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2);
     const px = (pos[a] + pos[b] + pos[c]) / 3, pz = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
     const off = nx * px + nz * pz;
-    const key = Math.round(Math.atan2(nx, nz) / 0.02) + '_' + Math.round(off / 0.05);
+    const key = Math.round(Math.atan2(nx, nz) / 0.03) + '_' + Math.round(off / 0.08);
     let bk = buckets.get(key);
     if (!bk) { bk = { nxS: 0, nzS: 0, n: 0, tris: [] }; buckets.set(key, bk); }
     bk.nxS += nx; bk.nzS += nz; bk.n++;
@@ -216,7 +216,8 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     off /= bk.tris.length;
     // Drop key-collision members that are not actually on this plane (>15 cm away).
     let kept = bk.tris.filter((tr) => Math.abs(nx * tr.px + nz * tr.pz - off) <= 0.15);
-    if (!kept.length) continue;
+    if (opts.audit) opts.audit.triDropped += bk.tris.length - kept.length;
+    if (!kept.length) { if (opts.audit) opts.audit.emptyBuckets++; continue; }
     off = 0;
     for (const tr of kept) off += nx * tr.px + nz * tr.pz;
     off /= kept.length;
@@ -245,9 +246,20 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       // there would project onto the canal surface ("windows in the river").
       const base = Math.max(run.ymin, minY);
       const usable = run.ymax - base;
-      if (len < 3 || usable < 2) continue;
+      const rec = opts.audit ? {
+        nx, nz, off, smin: run.smin, smax: run.smax, ymin: run.ymin, ymax: run.ymax,
+        len, usable, base, killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0,
+      } : null;
+      if (opts.audit) opts.audit.runs.push(rec);
+      if (len < 1.5 || usable < 1.8) {
+        if (rec) { rec.killed = len < 1.5 ? 'shortRun' : 'lowUsable'; opts.audit.kills[rec.killed]++; }
+        continue;
+      }
       const count = Math.max(1, Math.floor((len - 1.5) / spacing));
       const floors = clamp(Math.round(usable / floorH), 1, 8);
+      // Low walls get a shorter window instead of none: first row 0.9 m above base,
+      // roofline margin 0.12 m; tall walls keep the full winH.
+      const wh = Math.min(winH, usable - 1.02);
       const ry = Math.atan2(nx, nz);
       // Union of s-intervals where the run's wall surface exists at height h.
       const coverage = (h) => {
@@ -272,23 +284,39 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
         }
         return merged;
       };
-      const covered = (cov, s0, s1) => {
-        for (const iv of cov) if (iv[0] <= s0 + 1e-6 && iv[1] >= s1 - 1e-6) return true;
+      const pointCov = (cov, p) => {
+        for (const iv of cov) if (iv[0] <= p + 1e-6 && iv[1] >= p - 1e-6) return true;
         return false;
       };
+      const margin = Math.min(0.8, len * 0.25);
       for (let f = 0; f < floors; f++) {
-        const y = base + 1.0 + f * floorH + winH * 0.5;
-        if (y + winH * 0.5 > run.ymax - 0.3) continue;
-        const covB = coverage(y - winH * 0.5 + 0.02), covM = coverage(y), covT = coverage(y + winH * 0.5 - 0.02);
+        const y = base + 0.9 + f * floorH + wh * 0.5;
+        if (y + wh * 0.5 > run.ymax - 0.12) { if (rec) { rec.rejRoofline++; opts.audit.kills.rooflineSlots++; } continue; }
         for (let c = 0; c < count; c++) {
-          const s = lerp(run.smin + 0.8, run.smax - 0.8, (c + 0.5) / count);
-          const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0);
-          const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : winH;
+          const s = lerp(run.smin + margin, run.smax - margin, (c + 0.5) / count);
+          const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
+          const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : wh;
           const yc = isDoor ? base + 1.1 : y;
-          const cb = coverage(yc - h / 2 + 0.02), cm = coverage(yc), ct = coverage(yc + h / 2 - 0.02);
-          if (!covered(cb, s - w / 2, s + w / 2) || !covered(cm, s - w / 2, s + w / 2) || !covered(ct, s - w / 2, s + w / 2)) continue;
+          // Centre + both corners on the wall at bottom & top heights (2 heights,
+          // 3 points): pilasters/stepped walls no longer kill whole facades, but a
+          // slot spanning a gap or notch still fails (centre or corner in the void).
+          const covLo = coverage(yc - h / 2 + 0.02), covHi = coverage(yc + h / 2 - 0.02);
+          let okLo = true, okHi = true;
+          for (const p of [s - w / 2 + 0.02, s, s + w / 2 - 0.02]) {
+            if (!pointCov(covLo, p)) okLo = false;
+            if (!pointCov(covHi, p)) okHi = false;
+          }
+          if (rec) rec.candidates++;
+          if (!okLo || !okHi) {
+            if (rec) {
+              rec.rejCoverage++; opts.audit.kills.coverageSlots++;
+              if (!okLo) opts.audit.coverageFail.b++; if (!okHi) opts.audit.coverageFail.t++;
+            }
+            continue;
+          }
           const x = nx * off + dx * s + nx * 0.06;
           const z = nz * off + dz * s + nz * 0.06;
+          if (rec) { rec.placed++; opts.audit.placed++; }
           units.push({
             x, y: yc, z, ry, w, h,
             kind: isDoor ? 'door' : 'window',
