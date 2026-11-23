@@ -10,12 +10,41 @@ const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.
 // keeps any residual open-patch unit visible instead of silently back-face culled.
 const winMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
 // Windows are spread across the WHOLE visible city, not concentrated near the camera.
-// Each loaded cell caches an evenly-sampled subset of its facade units; rebuildFacades
-// gives every visible cell a guaranteed base quota plus a distance boost (dense up close,
-// a light sprinkle far away) so there is no bare outer ring and no center-only blob.
+// r10: three LOD tiers so no eligible building reads as blank at district zoom:
+//   street  (vh <= 210): near cells (< facadeRadius) show FULL detail, far cells decimated;
+//   district(210 < vh <= 600): every cell shows a DECIMATED set (>= 1 window per facade);
+//   overview(vh > 600): massing + roofs only, no windows.
+// All tiers share ONE InstancedMesh -> +0 draw calls. Idle renders stay 0 (on-demand).
 const WIN_CAP = 110000;
-const MAX_PER_CELL = 2800;   // cached facade units per cell (evenly sampled)
-const UNIFORM_QUOTA = 1300;  // windows per visible cell — uniform density city-wide
+const MAX_PER_CELL = 8000;    // cached full-detail facade units per cell
+const DECIM_SPACING = 8;      // decimated tier: ~1 window per 8 m of facade (>= 1 per facade)
+const DECIM_QUOTA = 1500;     // district tier: decimated windows per visible cell
+const FAR_DECIM_QUOTA = 1200; // street tier: decimated windows per FAR cell
+const STREET_VH = 210;        // <= street full detail; above -> decimated
+const OVERVIEW_VH = 600;      // above -> no windows
+
+// Decimated facade subset: group units by coarse facade plane (angle 0.06 rad / offset
+// 1 m) and keep >= 1 evenly-spaced window per facade, ~1 per DECIM_SPACING metres. This
+// guarantees every facade run >= 4 m keeps a window at district zoom (no blank buildings).
+export function decimateFacadeUnits(all) {
+  const groups = new Map();
+  for (const u of all) {
+    const nx = Math.sin(u.ry), nz = Math.cos(u.ry);
+    const off = nx * u.x + nz * u.z;
+    const s = -nz * u.x + nx * u.z;
+    const k = Math.round(u.ry / 0.06) + '_' + Math.round(off / 1.0);
+    let g = groups.get(k); if (!g) { g = []; groups.set(k, g); }
+    g.push({ u, s });
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    g.sort((a, b) => a.s - b.s);
+    const span = g[g.length - 1].s - g[0].s;
+    const keep = Math.max(1, Math.min(g.length, Math.ceil(span / DECIM_SPACING)));
+    for (let j = 0; j < keep; j++) out.push(g[Math.floor(j * g.length / keep)].u);
+  }
+  return out;
+}
 
 // Extract a tight stride-3 Float32Array from a (possibly interleaved) buffer attribute.
 function tight3(attr) {
@@ -412,6 +441,7 @@ export class BuildingLayer {
     this._lastFacadeZoom = 0;
     this._lastFacadeCells = 0;
     this._lastFacadeVisible = 0;
+    this._lastFacadeTier = -1;
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._s = new THREE.Vector3();
@@ -472,7 +502,7 @@ export class BuildingLayer {
       }
       this.group.add(g);
       const units = this._cellFacadeUnits(wm.geometry);
-      this.cells.set(c.key, { group: g, center: this.cellCenter(c), units });
+      this.cells.set(c.key, { group: g, center: this.cellCenter(c), units: units.full, unitsDecim: units.decim });
       this.stats.cellsLoaded++;
     } catch (e) {
       console.warn('cell load failed', c.key, e);
@@ -481,13 +511,17 @@ export class BuildingLayer {
     }
   }
 
-  // Evenly-sampled, bounded subset of a cell's facade units (cached at load time).
+  // Full-detail facade units (bounded) plus a decimated subset that keeps >= 1 window
+  // per facade plane, cached at load time. The decimated set drives the district tier so
+  // every building reads as glazed at medium zoom; the full set drives street-level detail.
   _cellFacadeUnits(g) {
     const all = facadeUnitsFromWalls(tight3(g.attributes.position), tight3(g.attributes.normal), g.index ? g.index.array : null);
-    if (all.length <= MAX_PER_CELL) return all;
-    const out = new Array(MAX_PER_CELL);
-    for (let j = 0; j < MAX_PER_CELL; j++) out[j] = all[Math.floor(j * all.length / MAX_PER_CELL)];
-    return out;
+    let full = all;
+    if (all.length > MAX_PER_CELL) {
+      full = new Array(MAX_PER_CELL);
+      for (let j = 0; j < MAX_PER_CELL; j++) full[j] = all[Math.floor(j * all.length / MAX_PER_CELL)];
+    }
+    return { full, decim: decimateFacadeUnits(all) };
   }
 
   updateVisibility(target) {
@@ -500,53 +534,64 @@ export class BuildingLayer {
   rebuildFacades(target, viewHeight = 300) {
     let visibleCells = 0;
     for (const [, cell] of this.cells) if (cell.group.visible) visibleCells++;
+    // LOD tier: 0 street (full near / decimated far), 1 district (decimated), 2 overview (none).
+    const tier = viewHeight > OVERVIEW_VH ? 2 : viewHeight > STREET_VH ? 1 : 0;
     const moved = this._lastFacadeTarget.distanceTo(target) >= 25;
     const zoomed = Math.abs(viewHeight - this._lastFacadeZoom) > this._lastFacadeZoom * 0.15 + 1;
     const cellsChanged = this.cells.size !== this._lastFacadeCells || visibleCells !== this._lastFacadeVisible;
-    if (!moved && !zoomed && !cellsChanged) return;
+    const tierChanged = tier !== this._lastFacadeTier;
+    if (!moved && !zoomed && !cellsChanged && !tierChanged) return;
     this._lastFacadeTarget.copy(target);
     this._lastFacadeZoom = viewHeight;
     this._lastFacadeCells = this.cells.size;
     this._lastFacadeVisible = visibleCells;
+    this._lastFacadeTier = tier;
     const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door;
-    // Physical window size is CONSTANT (no zoom scaling). Beyond this visible-world
-    // height the facade detail is hidden entirely — overview shows massing + roofs only,
-    // so no window dashes float over roofs / courtyards at city scale.
-    if (viewHeight > 210) {
+    // Overview: massing + roofs only — no window dashes float over roofs at city scale.
+    if (tier === 2) {
       this.windows.count = 0;
       this.windows.instanceMatrix.needsUpdate = true;
       this.stats.windows = 0;
       return;
     }
-    let n = 0;
-    // Uniform quota per visible cell -> even window density city-wide (no center blob,
-    // no bare outer ring). Units are each cell's cached, evenly-sampled facade subset,
-    // placed on real wall geometry so they never float over courtyards / plazas.
+    // Visible cells, nearest first, so full street detail wins under the instance cap.
+    const list = [];
     for (const [, cell] of this.cells) {
-      const units = cell.units;
-      if (!units || !units.length) continue;
-      // Windows must never outlive their walls: a cell whose wall group is hidden
-      // (LOD distance) contributes no facade instances.
       if (!cell.group.visible) continue;
       const d = Math.hypot(cell.center.x - target.x, cell.center.z - target.z);
       if (d > LOD.farCellRadius) continue;
-      const quota = Math.min(units.length, UNIFORM_QUOTA);
+      list.push({ cell, d });
+    }
+    list.sort((a, b) => a.d - b.d);
+    let n = 0;
+    const emit = (u) => {
+      this._p.set(u.x, u.y, u.z);
+      this._euler.set(0, u.ry, 0);
+      this._q.setFromEuler(this._euler);
+      this._s.set(u.w, u.h, 1);
+      this._m.compose(this._p, this._q, this._s);
+      this.windows.setMatrixAt(n, this._m);
+      const col = u.kind === 'door' ? door : (hash01(u.seed) < 0.14 ? lit : win);
+      this._c.setRGB(col[0], col[1], col[2]);
+      this.windows.setColorAt(n, this._c);
+      n++;
+    };
+    for (const { cell, d } of list) {
+      let units, quota;
+      if (tier === 1) {
+        // District: decimated set guarantees >= 1 window per facade -> no blank buildings.
+        units = cell.unitsDecim; quota = Math.min(units.length, DECIM_QUOTA);
+      } else if (d < LOD.facadeRadius) {
+        // Street, near: FULL detail so focused buildings never read as a "couple" of windows.
+        units = cell.units; quota = units.length;
+      } else {
+        // Street, far: decimated sprinkle to bound instance count.
+        units = cell.unitsDecim; quota = Math.min(units.length, FAR_DECIM_QUOTA);
+      }
+      if (!units || !units.length) continue;
       for (let j = 0; j < quota; j++) {
         if (n >= WIN_CAP) break;
-        const u = units[Math.floor(j * units.length / quota)];
-        this._p.set(u.x, u.y, u.z);
-        this._euler.set(0, u.ry, 0);
-        this._q.setFromEuler(this._euler);
-        this._s.set(u.w, u.h, 1);
-        this._m.compose(this._p, this._q, this._s);
-        this.windows.setMatrixAt(n, this._m);
-        let col;
-        if (u.kind === 'door') col = door;
-        else if (hash01(u.seed) < 0.14) col = lit;
-        else col = win;
-        this._c.setRGB(col[0], col[1], col[2]);
-        this.windows.setColorAt(n, this._c);
-        n++;
+        emit(units[Math.floor(j * units.length / quota)]);
       }
       if (n >= WIN_CAP) break;
     }
