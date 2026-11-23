@@ -3,7 +3,7 @@
 Transform (single, all layers): sceneX = rd_x - OX ; sceneZ = -(rd_y - OY) ; sceneY = nap_z - OZ.
 Origin OX=136680, OY=455680 (RD New), OZ=0 (NAP). Units: metres.
 """
-import gzip, json, os, glob, math, hashlib
+import gzip, json, os, glob, math, hashlib, sys
 import numpy as np
 import mapbox_earcut as earcut
 from shapely.geometry import shape, Polygon, MultiPolygon, Point, mapping, box
@@ -100,6 +100,110 @@ def to_scene(pts_rd):
 # ---------- boundary ----------
 B=shape(json.load(open(os.path.join(PROC,"boundary.geojson")))['geometry'])
 Bprep=B.buffer(2)  # keep whole buildings touching boundary
+
+# ---------- trees: species+age size model ----------
+# Bomenkaart (data/raw/bomen/bomen.geojson) carries species (Legenda=genus,
+# Nederlands=cultivar/species NL, Wetenschap=latin) and Plantjaar, but NO height
+# or crown fields (Boomhoogte/Kroondiameter are absent). Size is therefore derived:
+#   scene_h = clamp(typical_mature_height * STYLIZE_H * age_factor, H_MIN, H_MAX)
+#   scene_r = clamp(typical_mature_crown_radius * STYLIZE_R * age_factor, R_MIN, R_MAX)
+# age_factor = 0.30 + 0.70*min(age,50)/50  (young trees smaller; mature at 50 y;
+# Plantjaar blank -> assume 40 y). STYLIZE keeps the reference look of small tidy
+# crowns: real 25 m plane trees would dwarf the stylized streets. Rendered total
+# height ~= 0.38*h + 1.5*r (see src/trees.js). KEEP IN SYNC with tests/test_trees.mjs.
+TREE_GENUS={  # genus -> (typical mature height m, typical mature crown radius m)
+ "Tilia":(20,5.5),"Platanus":(25,7.0),"Ulmus":(20,6.0),"Acer":(18,5.5),
+ "Fraxinus":(22,6.0),"Aesculus":(20,6.0),"Quercus":(22,7.0),"Prunus":(8,3.0),
+ "Pyrus":(9,2.5),"Robinia":(15,5.0),"Salix":(18,5.5),"Malus":(7,3.0),
+ "Carpinus":(15,4.5),"Gleditsia":(15,5.0),"Sorbus":(10,3.5),"Liquidambar":(18,5.0),
+ "Populus":(25,6.0),"Fagus":(20,6.0),"Alnus":(18,5.0),"Crataegus":(8,3.0),
+ "Ginkgo":(15,4.0),"Parrotia":(10,4.0),"Catalpa":(12,5.0),"Styphnolobium":(12,4.5),
+ "Magnolia":(8,3.0),"Taxus":(8,2.5),"Juglans":(20,6.0),"Ailanthus":(18,5.0),
+ "Pterocarya":(18,6.0),"Metasequoia":(20,4.0),"Corylus":(6,3.0),"Betula":(15,4.0),
+ "Taxodium":(18,4.0),"Cornus":(6,3.0),"Castanea":(20,6.0),"Morus":(12,5.0),
+ "Paulownia":(15,5.0),"Pinus":(15,4.0),"Amelanchier":(6,2.5),"Zelkova":(15,5.0),
+ "Laburnum":(6,2.5),"Broussonetia":(10,4.0),"Liriodendron":(20,5.0),"Cedrus":(18,5.0),
+ "Cercis":(6,3.0),"Ostrya":(10,3.5),"Davidia":(12,4.0),"Koelreuteria":(8,3.5),
+ "Juniperus":(6,1.5),"Ilex":(8,2.5),"Sequoiadendron":(25,5.0),"Larix":(20,4.0),
+ "Sambucus":(5,2.5),"Picea":(18,3.5),"Clerodendrum":(4,2.0),"Nothofagus":(15,5.0),
+ "Ficus":(10,4.0),"Soortnaam":(10,3.5)}
+TREE_DEFAULT=(10,3.5)
+# cultivar overrides by Nederlands: (H, R, crown form). Columnar/globe cultivars
+# really do have a different silhouette than the species default.
+TREE_CULTIVARS={
+ "Sierpeer":(9,1.8,"column"),            # Pyrus calleryana 'Chanticleer'
+ "Smalkronige iep":(15,2.2,"column"),    # Ulmus 'Lobel'
+ "Zuilbeuk":(12,1.8,"column"),           # Fagus sylvatica 'Dawyck'
+ "Kegelvormige haagbeuk":(10,1.8,"column"),  # Carpinus betulus 'Fastigiata'
+ "Kogelrobinia":(5,2.5,"globe"),         # Robinia pseudoacacia 'Umbraculifera'
+ "Noorse bolesdoorn":(6,3.0,"globe"),    # Acer platanoides 'Globosum'
+ "Oosterse plataan":(20,6.0,"round"),    # Platanus orientalis
+ "Dubbelbloemige paardenkastanje":(15,5.0,"round")}  # Aesculus 'Baumannii'
+TREE_STYLIZE_H,TREE_STYLIZE_R=0.5,0.35
+TREE_H_MIN,TREE_H_MAX,TREE_R_MIN,TREE_R_MAX=3.5,12.0,0.9,2.6
+TREE_DEDUP_M=0.5  # same-genus points closer than this = one physical tree
+
+def tree_age(pj):
+    try: age=2026-int(pj)
+    except Exception: age=40
+    return max(0,min(250,age))
+
+def tree_size(legenda,nederlands,pj):
+    """-> (scene height m, crown radius m, form) from species table + age."""
+    if nederlands in TREE_CULTIVARS: h,r,form=TREE_CULTIVARS[nederlands]
+    else: h,r=TREE_GENUS.get(legenda,TREE_DEFAULT); form="round"
+    f=0.30+0.70*min(tree_age(pj),50)/50.0
+    H=max(TREE_H_MIN,min(TREE_H_MAX,h*TREE_STYLIZE_H*f))
+    R=max(TREE_R_MIN,min(TREE_R_MAX,r*TREE_STYLIZE_R*f))
+    return round(H,2),round(R,2),form
+
+def process_trees():
+    """Bomenkaart -> public/data/trees.json (ONLY this asset is written).
+    Dedups same-genus registrations <0.5 m apart (double records / unremoved
+    replantings): keeps the newer Plantjaar, tie -> smaller Boomnummer."""
+    tj=json.load(open(os.path.join(RAW,"bomen","bomen.geojson")))
+    cand=[]
+    for f in tj['features']:
+        x,y=f['geometry']['coordinates']
+        if B.contains(Point(x,y)): cand.append((x,y,f))
+    cand.sort(key=lambda t:(t[0],t[1]))
+    kept=[]; dropped=[]
+    for x,y,f in cand:
+        p=f['properties']; gen=p.get('Legenda') or 'Soortnaam'
+        try: pj=int(p.get('Plantjaar'))
+        except Exception: pj=None
+        try: bn=int(p.get('Boomnummer') or 0)
+        except Exception: bn=0
+        dup=None
+        for k in reversed(kept):
+            if x-k[0]>TREE_DEDUP_M: break
+            if math.hypot(x-k[0],y-k[1])<TREE_DEDUP_M and k[3]==gen:
+                dup=k; break
+        if dup is not None:
+            mine=(pj if pj is not None else 0,-bn)
+            theirs=(dup[4] if dup[4] is not None else 0,-dup[5])
+            if mine>theirs:
+                dropped.append(dup[2]['properties'].get('Boomnummer'))
+                dup[0],dup[1],dup[2],dup[4],dup[5]=x,y,f,pj,bn
+            else: dropped.append(p.get('Boomnummer'))
+            continue
+        kept.append([x,y,f,gen,pj,bn])
+    trees=[]
+    for x,y,f,gen,pj,bn in kept:
+        p=f['properties']; nl=p.get('Nederlands')
+        h,r,form=tree_size(gen,nl,p.get('Plantjaar'))
+        age=tree_age(p.get('Plantjaar'))
+        trees.append({"x":round(x-OX,2),"z":round(-(y-OY),2),"sp":gen,"nl":nl,
+                      "pj":pj,"s":round(0.7+min(age,120)/120*0.9,2),
+                      "h":h,"r":r,"form":form,"seed":hseed(str(p.get('Boomnummer','x')))})
+    json.dump(trees,open(os.path.join(OUT,"trees.json"),"w"))
+    print(f"TREES in boundary: {len(trees)} (raw {len(tj['features'])}, dedup dropped {len(dropped)}: {dropped})")
+    return trees
+
+# --trees-only: regenerate just trees.json, leave every other asset untouched.
+if "--trees-only" in sys.argv:
+    process_trees()
+    raise SystemExit(0)
 
 # ---------- buildings ----------
 cells={}  # key -> {'wall':Mesh,'roof':Mesh}
@@ -381,20 +485,7 @@ nb=bridges.write(os.path.join(OUT,"bridges.bin"))
 print("SURFACES verts water/streets/green/terrain/bridges:",nw,ns,ng,nt,nb)
 
 # ---------- trees ----------
-tj=json.load(open(os.path.join(RAW,"bomen","bomen.geojson")))
-trees=[]
-for f in tj['features']:
-    x,y=f['geometry']['coordinates']
-    if not B.contains(Point(x,y)): continue
-    p=f['properties']; sp=(p.get('Legenda') or p.get('Nederlands') or 'unknown')
-    lx=x-OX; lz=-(y-OY)
-    pj=p.get('Plantjaar')
-    try: age=2026-int(pj) if pj else 40
-    except Exception: age=40
-    scale=0.7+min(age,120)/120*0.9
-    trees.append({"x":round(lx,2),"z":round(lz,2),"sp":sp,"s":round(scale,2),"seed":hseed(str(p.get('Boomnummer','x')))})
-json.dump(trees,open(os.path.join(OUT,"trees.json"),"w"))
-print("TREES in boundary:",len(trees))
+trees=process_trees()
 
 # ---------- pilot (Oudegracht wharf) + landmarks ----------
 def sc(rd): return [round(rd[0]-OX,2), round(-(rd[1]-OY),2)]
