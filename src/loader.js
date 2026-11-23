@@ -1,17 +1,26 @@
 import * as THREE from 'three';
 import { PALETTE, LEGACY } from './config.js';
 
-// old baked rgb -> reference rgb (nearest legacy entry wins; unmatched colours kept).
+// old baked rgb -> reference rgb, SEPARATE map per surface kind. Wall and roof legacy
+// keys overlap ((0.659,0.424,0.329), (0.847,0.784,0.659) baked in both), so a single
+// merged map would paint ~26% of wall vertices with dark roof slate. kind: 'walls' |
+// 'roofs' | 'surf' (surfaces: terrain/water/streets/green/bridges).
 const RECOLOR = (() => {
-  const m = new Map();
-  const put = (old, neu) => { if (old && neu) m.set(old.map(v => v.toFixed(3)).join(','), neu); };
-  for (const k of ['walls', 'roofs', 'crown']) {
-    (LEGACY[k] || []).forEach((o, i) => put(o, (PALETTE[k] || [])[i]));
+  const key = (o) => o.map(v => v.toFixed(3)).join(',');
+  const pairMap = (olds, news) => {
+    const m = new Map();
+    olds.forEach((o, i) => { if (o && news[i]) m.set(key(o), news[i]); });
+    return m;
+  };
+  const walls = pairMap(LEGACY.walls, PALETTE.walls);
+  const roofs = pairMap(LEGACY.roofs, PALETTE.roofs);
+  const surf = new Map();
+  // crown keys first; green/green2 share two of them and must win for park surfaces
+  LEGACY.crown.forEach((o, i) => { if (o && PALETTE.crown[i]) surf.set(key(o), PALETTE.crown[i]); });
+  for (const k of ['water', 'waterDeep', 'street', 'street2', 'green', 'green2', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
+    if (LEGACY[k] && PALETTE[k]) surf.set(key(LEGACY[k]), PALETTE[k]);
   }
-  for (const k of ['water', 'waterDeep', 'street', 'green', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
-    put(LEGACY[k], PALETTE[k]);
-  }
-  return m;
+  return { walls, roofs, surf };
 })();
 
 export async function fetchJSON(url) {
@@ -23,7 +32,7 @@ export async function fetchJSON(url) {
 // Interleaved float32 buffer stride 9: [x,y,z, nx,ny,nz, r,g,b].
 // flip=true reverses triangle winding and negates normals (used for wall shells whose
 // baked winding faces inward; without it FrontSide culls every facade and windows float).
-export function geometryFromInterleaved(f32, flip = false) {
+export function geometryFromInterleaved(f32, flip = false, kind = 'surf') {
   const g = new THREE.BufferGeometry();
   if (!f32 || f32.length === 0) {
     g.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
@@ -39,10 +48,11 @@ export function geometryFromInterleaved(f32, flip = false) {
     for (let i = 3; i < f32.length; i += 9) { f32[i] = -f32[i]; f32[i + 1] = -f32[i + 1]; f32[i + 2] = -f32[i + 2]; }
   }
   const ib = new THREE.InterleavedBuffer(f32, 9);
-  // Recolour baked vertices to the reference palette in place.
+  // Recolour baked vertices to the reference palette in place (kind-specific map).
+  const map = RECOLOR[kind] || RECOLOR.surf;
   for (let i = 0; i < f32.length; i += 9) {
     const key = f32[i + 6].toFixed(3) + ',' + f32[i + 7].toFixed(3) + ',' + f32[i + 8].toFixed(3);
-    const neu = RECOLOR.get(key);
+    const neu = map.get(key);
     if (neu) { f32[i + 6] = neu[0]; f32[i + 7] = neu[1]; f32[i + 8] = neu[2]; }
   }
   g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0));
@@ -52,11 +62,12 @@ export function geometryFromInterleaved(f32, flip = false) {
   return g;
 }
 
-export async function loadInterleaved(url) {
+export async function loadInterleaved(url, kind) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`fetch ${url}: ${r.status}`);
   const buf = await r.arrayBuffer();
-  return geometryFromInterleaved(new Float32Array(buf));
+  const k = kind || (/_w\.bin$/.test(url) ? 'walls' : /_r\.bin$/.test(url) ? 'roofs' : 'surf');
+  return geometryFromInterleaved(new Float32Array(buf), false, k);
 }
 
 // In Vite (dev or build) publicDir is served at root → data/. Plain static server at repo root → public/data/.
