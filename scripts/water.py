@@ -1,35 +1,44 @@
 #!/usr/bin/env python3
-"""Regenerate the WATER / TERRAIN / BRIDGE surface assets from BGT, fixing the
-Hoog Catharijne / station-area defects without touching scripts/process.py or the
-other surface bins (streets/green) and building cells owned by other agents.
+"""Regenerate WATER / TERRAIN / BRIDGE / STREETS / GREEN surfaces from BGT with a
+SYSTEMATIC water-network topology (r9), fixing the defects the user still sees:
+dry isthmuses under/between bridges, ground/greenery painted over water, floating
+or ring-shaped decks, isolated puddles in plazas, and canal cut-offs at the
+boundary edges.
 
-Fixes (all grounded in data/raw/bgt):
-  1. Bridges: dedup overbruggingsdeel by lokaal_id (latest publication), drop ended
-     registrations (ghost/historical versions), keep only the deck (type=dek), drop
-     viaducts/fly-overs and unclassified decks that lie over dry land, clip to the
-     city boundary (removes detached outer fragments).
-  2. Bridge-ground-river junction: a canal-width water corridor is unioned under every
-     kept deck so the span crosses water and the deck ends meet the banks.
-  3. Dry canal segment NW of the station: the bend connecting the northern
-     Catharijnesingel pond to the Oudegracht is re-flooded with a corridor traced
-     through the real water polygons on both sides and under the current brug.
-  4. Terrain is rebuilt as boundary MINUS water so no ground hides the new water.
+Doctrine of continuity:
+  1. Rendered water = union(BGT water, gap-fill along canal axes). Every bridge
+     deck gets a canal-width connector that reaches the real water on BOTH sides
+     (ray-cast), so water runs continuously UNDER bridges and road crossings.
+     Small collinear culvert gaps are closed automatically; the big NW bend, the
+     north arm and the west Catharijnesingel station culvert get explicit axes.
+  2. streets / green / terrain subtract the RENDERED water footprint everywhere
+     (decks sit ABOVE water and cover it visually — that is intended). So
+     green/streets/terrain ∩ water == 0 outside the deck platforms.
+  3. Isolated water clots not connected to the network and not reaching the
+     boundary are removed (no puddle-with-a-tree in a plaza).
+  4. Decks are solidified (interior rings dropped), trimmed to their water core
+     when over-wide, extended so their ends meet the bank (+0.3 m), and dropped
+     when they lie over dry land (wet < 0.3 after flooding).
+  5. Every layer is clipped by the SAME boundary polygon; water reaches the edge.
+  6. Pilot wharf banks are re-measured against the rendered water footprint so
+     banks / terrain / water share one edge (fixes the ragged west-of-station edge).
 
 Surface mesh logic (colours, levels, triangulation, wharf corridor) replicates
 scripts/process.py exactly so the load-time recolor in src/loader.js still matches.
-Writes ONLY: public/data/water.bin, terrain.bin, bridges.bin (+ bridge_report.json).
+Writes ONLY: water.bin, terrain.bin, bridges.bin, streets.bin, green.bin,
+bridge_report.json and pilot.json (banks/centerline only).
 Run: python scripts/water.py
 """
 import json, os, math, hashlib
 import numpy as np
 import mapbox_earcut as earcut
-from shapely.geometry import shape, Polygon, MultiPolygon, Point, box, LineString
+from shapely.geometry import shape, Polygon, MultiPolygon, Point, box, LineString, MultiPoint
 from shapely.ops import unary_union
+from shapely import prepared
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROC = os.path.join(ROOT, "data", "processed")
 OUT = os.path.join(ROOT, "public", "data"); os.makedirs(OUT, exist_ok=True)
-# raw BGT lives in the primary worktree (data/raw is gitignored in this worktree)
 RAW = os.path.join(ROOT, "data", "raw")
 if not os.path.isdir(os.path.join(RAW, "bgt")):
     cand = os.path.join(os.path.dirname(ROOT), "utrecht-isometric", "data", "raw")
@@ -93,8 +102,7 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
             for h in holes:
                 hh = h[:, :2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
             allv2d = np.vstack(verts).astype(np.float64)
-            # earcut wants CUMULATIVE ring end-indices, not per-ring lengths.
-            rings = np.cumsum(ringlens).astype(np.uint32)
+            rings = np.cumsum(ringlens).astype(np.uint32)   # earcut cumulative ring ends
             try: idx = np.array(earcut.triangulate_float64(allv2d, rings), dtype=np.int32).reshape(-1, 3)
             except Exception: continue
             allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), z)])
@@ -106,9 +114,6 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
     return m
 
 def layer_footprint(layers, clip=True, simp=0.4, minarea=2.0):
-    """Union of the SAME clip+simplify+minarea polygons surface_mesh renders.
-    Used to cut terrain so ground edges match the rendered water exactly (no
-    overlap, no gap)."""
     polys = []
     for g, _props in layers:
         if clip:
@@ -122,6 +127,35 @@ def layer_footprint(layers, clip=True, simp=0.4, minarea=2.0):
         polys.append(g)
     return unary_union(polys) if polys else None
 
+def comps(g):
+    if g is None or g.is_empty: return []
+    if g.geom_type == 'Polygon': return [g]
+    if g.geom_type == 'MultiPolygon': return list(g.geoms)
+    return []
+
+def solidify(g):
+    """Drop interior rings so a deck renders as a SOLID slab, never a frame."""
+    out = []
+    for pg in comps(g):
+        if pg.geom_type == 'Polygon' and len(pg.interiors) > 0:
+            out.append(Polygon(pg.exterior))
+        else:
+            out.append(pg)
+    if not out: return g
+    return out[0] if len(out) == 1 else unary_union(out)
+
+def oriented_box(cx, cy, ux, uy, length, width):
+    vx, vy = -uy, ux
+    hl, hw = length / 2.0, width / 2.0
+    pts = [(cx + ux*hl + vx*hw, cy + uy*hl + vy*hw),
+           (cx + ux*hl - vx*hw, cy + uy*hl - vy*hw),
+           (cx - ux*hl - vx*hw, cy - uy*hl - vy*hw),
+           (cx - ux*hl + vx*hw, cy - uy*hl + vy*hw)]
+    return Polygon(pts)
+
+def rd_line(scene_pts):
+    return LineString([(x + OX, -z + OY) for x, z in scene_pts])
+
 # ---------- water union (replicate process.py: ALL versions, area>5, unclipped) ----------
 _wlayers = load_layer("waterdeel") + load_layer("ondersteunendwaterdeel")
 _wpolys = [g for g, _p in _wlayers if not g.is_empty and g.area > 5]
@@ -130,7 +164,7 @@ _pilot_axis_rd = LineString([(136714, 455826), (136703, 455881), (136659, 455957
 _pilot_corridor_rd = _pilot_axis_rd.buffer(5.5, resolution=8)
 PILOT_WATER = WATER_UNION.union(_pilot_corridor_rd) if WATER_UNION is not None else _pilot_corridor_rd
 
-# ---------- pilot reconciliation (replicate process.py for an identical wharf cut) ----------
+# ---------- pilot reconciliation helpers (replicate process.py) ----------
 OUDE_RD = [(136778, 455600), (136748, 455720), (136714, 455826), (136703, 455881),
            (136659, 455957), (136612, 456050), (136560, 456150)]
 def _cr(p0, p1, p2, p3, t):
@@ -158,15 +192,6 @@ def _sample(pts, sp=1.6):
         out.append({"x": round(x, 2), "z": round(z, 2), "tx": round(tx, 4), "tz": round(tz, 4),
                     "nx": round(-tz, 4), "nz": round(tx, 4), "s": round(s, 2)})
     return out, total
-PILOT_CORRIDOR = None
-try:
-    line = [[p[0] - OX, -(p[1] - OY)] for p in OUDE_RD[2:5]]
-    fr2, tot2 = _sample(_smooth(line, 12), 1.6)
-    xs = [f["x"] for f in fr2]; zs = [f["z"] for f in fr2]
-    _span_rd = LineString([(f["x"] + OX, -f["z"] + OY) for f in fr2]).buffer(3.6, resolution=8)
-    PILOT_CORRIDOR = PILOT_WATER.buffer(2.8 + 0.6).intersection(_span_rd)
-except Exception as e:
-    print("pilot reconciliation skipped:", e)
 
 # ---------- bridge cleanup ----------
 def dedup_alive(layers):
@@ -177,24 +202,35 @@ def dedup_alive(layers):
     return [(g, p) for g, p, k in best.values() if not p.get('eind_registratie')]
 
 def span_axis(g):
-    """longest edge of the minimum rotated rectangle = bridge span (across the canal)."""
     r = g.minimum_rotated_rectangle; cs = list(r.exterior.coords)
     edges = [(cs[i], cs[i + 1]) for i in range(4)]
     e = max(edges, key=lambda ab: math.hypot(ab[1][0] - ab[0][0], ab[1][1] - ab[0][1]))
     (x0, y0), (x1, y1) = e
-    L = math.hypot(x1 - x0, y1 - y0) or 1.0
+    L0 = math.hypot(x1 - x0, y1 - y0) or 1.0
+    ux, uy = (x1 - x0) / L0, (y1 - y0) / L0
     short = min(math.hypot(edges[i][1][0] - edges[i][0][0], edges[i][1][1] - edges[i][0][1]) for i in range(4))
-    return (x0, y0), (x1, y1), L, short
+    # use the deck's ACTUAL extent along the span direction (not the rotated-rect
+    # corners, which overshoot the deck into land and deflate the wet fraction)
+    c = g.centroid
+    coords = []
+    for pg in comps(g):
+        if pg.geom_type == 'Polygon': coords.extend(pg.exterior.coords)
+    ts = [(px - c.x) * ux + (py - c.y) * uy for px, py in coords]
+    if ts:
+        tmin, tmax = min(ts), max(ts)
+        a = (c.x + ux * tmin, c.y + uy * tmin)
+        b = (c.x + ux * tmax, c.y + uy * tmax)
+        return a, b, (tmax - tmin) or L0, short
+    return (x0, y0), (x1, y1), L0, short
 
 _br_raw = load_layer("overbruggingsdeel")
 _br_alive = dedup_alive(_br_raw)
-# supporting structures (piers / abutments) — a real spanning deck rests on these
-_sup_geoms = [g for g, p in _br_alive
-              if p.get('type_overbruggingsdeel') in ('pijler', 'landhoofd', 'sloof')]
+_sup_geoms = [g for g, p in _br_alive if p.get('type_overbruggingsdeel') in ('pijler', 'landhoofd', 'sloof')]
 _sup_union = unary_union(_sup_geoms) if _sup_geoms else None
 _lh_geoms = [g for g, p in _br_alive if p.get('type_overbruggingsdeel') == 'landhoofd']
 _lh_union = unary_union(_lh_geoms) if _lh_geoms else None
-kept = []; dropped = []
+
+candidates = []; dropped = []
 for g, p in _br_alive:
     lid = p.get('lokaal_id'); typ = p.get('type_overbruggingsdeel'); hb = p.get('hoort_bij_typeoverbrugging')
     c = g.centroid; sc = (round(c.x - OX, 1), round(-(c.y - OY), 1))
@@ -213,59 +249,264 @@ for g, p in _br_alive:
     if wet == 0 and L > 80:
         dropped.append((lid, sc, 'long deck over dry land (viaduct)')); continue
     has_sup = _sup_union is not None and _sup_union.distance(g) < 3.0
-    # A long, unnamed deck lying entirely over open water (>98% of its area) with NO
-    # pier/abutment within 3 m reaches neither bank — it is not a spanning bridge but
-    # a quay/road surface misregistered as 'dek'. e.g. G0344..e537d9a6a126 (52.5 m,
-    # 100% over the NW junction pond, 0 supports, span ends 0.2/4.9 m short of land).
     real_wet = (gc.intersection(WATER_UNION).area / gc.area) if WATER_UNION is not None else 0.0
     if L > 30 and not p.get('brug_naam') and not has_sup and real_wet > 0.98:
-        dropped.append((lid, sc, 'floating deck fully over water, no supports (quay/road misregistered as dek)')); continue
-    # Where the land approaches are registered separately as 'landhoofd', the dek
-    # polygon should not also include them. Trim such a mostly-wet deck back to its
-    # water-spanning core (+2 m onto the bank for the abutment). Fixes the inflated
-    # 2025 registration of G0344..40207a539f35 (199->328 m² of land approach wings;
-    # functional carriageway ~13 m wide) that rendered as an over-wide plaza slab.
-    if _lh_union is not None and _lh_union.distance(g) < 3.0 and wet >= 5:
-        trimmed = gc.intersection(PILOT_WATER.buffer(2.0))
-        if not trimmed.is_empty and trimmed.area >= 8:
-            gc = trimmed
-            a, b, L, short = span_axis(gc)
-    kept.append((gc, p, a, b, L, short))
+        dropped.append((lid, sc, 'floating deck fully over water, no supports')); continue
+    candidates.append((gc, p, a, b, L, short, has_sup))
 
-# ---------- water corridors: dry NW bend + under every kept deck ----------
-# NW bend: northern Catharijnesingel pond -> Oudegracht, under the current brug
-# G0344.cef0b91b... (scene ~(-100,-290)). Traced through real alive water on both sides.
-_nw_rd = LineString([(136478, 455986), (136512, 455982), (136548, 455976),
-                     (136580, 455970), (136612, 455961), (136643, 455954), (136672, 455930)])
-NW_CORRIDOR = _nw_rd.buffer(6.0, resolution=8)
+# ---------- gap-fill connectors ----------
+PREP_PILOT = prepared.prep(PILOT_WATER)
+
+def ray_water(W, c, dx, dy, reach=80.0, step=1.5):
+    """first point along ray from c that lies inside water W; returns (dist, point).
+    W may be a prepared geometry for fast contains."""
+    cont = W.contains
+    d = step
+    while d <= reach:
+        pt = Point(c.x + dx * d, c.y + dy * d)
+        if cont(pt): return d, pt
+        d += step
+    return None, None
+
+def width_along(W, pt, dx, dy, reach=30.0):
+    cont = W.contains
+    wr = wl = 0.0
+    d = 0.5
+    while d <= reach:
+        if not cont(Point(pt.x + dx * d, pt.y + dy * d)): wr = d; break
+        d += 1.0
+    d = 0.5
+    while d <= reach:
+        if not cont(Point(pt.x - dx * d, pt.y - dy * d)): wl = d; break
+        d += 1.0
+    return wl + wr
+
+def deck_connector(gc, W):
+    """Canal-width water connector under a deck, reaching real water on BOTH sides."""
+    a, b, L, short = span_axis(gc)
+    c = gc.centroid
+    sx, sy = (b[0] - a[0]) / L, (b[1] - a[1]) / L   # span (across canal)
+    fx, fy = -sy, sx                                # flow (along canal)
+    dm, pm = ray_water(W, c, -fx, -fy)
+    dp, pp = ray_water(W, c, fx, fy)
+    if dm is None or dp is None:
+        return None                                 # deck over dry land -> no fake flood
+    w = min(width_along(W, pm, sx, sy), width_along(W, pp, sx, sy))
+    hw = max(3.0, min(8.0, w / 2.0 if w > 0 else 5.0))
+    return LineString([(pm.x, pm.y), (pp.x, pp.y)]).buffer(hw, resolution=8)
+
+# explicit canal axes for big culvert gaps (scene coords -> RD), traced through
+# the real water polygons on both sides.
+NW_CORRIDOR = rd_line([(-202, -306), (-168, -302), (-132, -296), (-100, -290),
+                       (-68, -281), (-37, -274), (-8, -250)]).buffer(6.0, resolution=8)
+# north arm: connect the diagonal singel arm to the network and out to the boundary
+NORTH_CORRIDOR = rd_line([(-120, 985), (-60, 1045), (0, 1100), (60, 1145),
+                          (120, 1195), (150, 1255)]).buffer(5.5, resolution=8)
+# west Catharijnesingel: full diagonal arm west of the station, including the
+# ~100 m dry station culvert (z -200..-100) and the split branches at z 150..250.
+WEST_CORRIDOR = rd_line([(-725, -352), (-735, -325), (-770, -300), (-820, -275),
+                         (-833, -250), (-838, -222), (-852, -175), (-865, -125),
+                         (-870, -75), (-874, -40), (-872, -10), (-866, 15),
+                         (-858, 40), (-848, 62), (-836, 82), (-818, 102),
+                         (-796, 124), (-762, 148), (-738, 172), (-722, 198),
+                         (-744, 224), (-790, 248), (-700, 274), (-655, 300),
+                         (-642, 326), (-636, 352), (-616, 376), (-602, 402)]).buffer(6.0, resolution=8)
+# outer parallel branch of the west singel (x ~ -857, z 150..250)
+WEST_BRANCH = rd_line([(-857, 150), (-867, 175), (-873, 200), (-857, 225),
+                       (-820, 248)]).buffer(5.0, resolution=8)
+# east bridge chain (Oudegracht north/east arm): guarantee water under every deck
+EAST_CHAIN = rd_line([(-168, -302), (-100.5, -290.2), (-20.7, -276.9), (22.7, -200.8),
+                      (34.6, -145.6), (87.1, -13.1), (107.3, 75.3)]).buffer(5.0, resolution=8)
+# Oudegracht south bend: pilot end -> west arm (fills the culvert notch at the junction)
+SOUTH_BEND = rd_line([(-21, -277), (-60, -288), (-122, -300), (-180, -312),
+                      (-207, -325), (-210, -360), (-205, -400)]).buffer(5.0, resolution=8)
+# Oudegracht south arm continues SW to the boundary edge (no dry stub at the south edge)
+SOUTH_ARM = rd_line([(-205, -400), (-220, -520), (-226, -600), (-229, -660),
+                     (-239, -720), (-261, -800), (-296, -850), (-330, -900),
+                     (-350, -950), (-362, -1000), (-368, -1031)]).buffer(5.0, resolution=8)
 
 deck_corridors = []
-for gc, p, a, b, L, short in kept:
-    c = gc.centroid
-    sx, sy = (b[0] - a[0]) / L, (b[1] - a[1]) / L     # span direction (across canal)
-    cx, cy = -sy, sx                                  # canal flow direction (along short axis)
-    half = short / 2 + 4                              # extend along canal to reach both banks
-    line = LineString([(c.x - cx * half, c.y - cy * half), (c.x + cx * half, c.y + cy * half)])
-    deck_corridors.append(line.buffer(5.0, resolution=8))
+conn_skipped = []
+for gc, p, a, b, L, short, has_sup in candidates:
+    con = deck_connector(gc, PREP_PILOT)
+    if con is not None:
+        deck_corridors.append(con)
+    else:
+        conn_skipped.append(p.get('lokaal_id'))
 
-EXTRA_WATER = unary_union([NW_CORRIDOR] + deck_corridors)
+EXTRA_WATER = unary_union([NW_CORRIDOR, NORTH_CORRIDOR, WEST_CORRIDOR, WEST_BRANCH, EAST_CHAIN, SOUTH_BEND, SOUTH_ARM] + deck_corridors)
 FINAL_WATER = PILOT_WATER.union(EXTRA_WATER)
 
-# ---------- water mesh layers + the exact footprint they render ----------
-gap_fill = EXTRA_WATER.difference(WATER_UNION) if WATER_UNION is not None else EXTRA_WATER
-water_layers = _wlayers + [(_pilot_corridor_rd, {}), (gap_fill, {})]
-# Rendered water footprint (same clip/simplify/minarea as surface_mesh below).
-WATER_FOOTPRINT = layer_footprint(water_layers, clip=True, simp=0.25, minarea=5)
+# ---------- close small collinear culvert gaps automatically ----------
+def long_axis(pg):
+    r = pg.minimum_rotated_rectangle; cs = list(r.exterior.coords)
+    edges = [(cs[i], cs[i + 1]) for i in range(4)]
+    e = max(edges, key=lambda ab: math.hypot(ab[1][0] - ab[0][0], ab[1][1] - ab[0][1]))
+    L = math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) or 1.0
+    short = min(math.hypot(edges[i][1][0] - edges[i][0][0], edges[i][1][1] - edges[i][0][1]) for i in range(4))
+    return ((e[1][0] - e[0][0]) / L, (e[1][1] - e[0][1]) / L), short
+
+def close_small_gaps(W, maxgap=20.0):
+    cs = comps(W)
+    if len(cs) < 2: return W, 0
+    axes = [long_axis(c) for c in cs]
+    bnds = [c.bounds for c in cs]
+    add = []; n = 0
+    for i in range(len(cs)):
+        bi = bnds[i]
+        for j in range(i + 1, len(cs)):
+            bj = bnds[j]
+            # cheap bbox reject before expensive distance/nearest_points
+            if (bi[0] - bj[2] > maxgap or bj[0] - bi[2] > maxgap or
+                bi[1] - bj[3] > maxgap or bj[1] - bi[3] > maxgap):
+                continue
+            d = cs[i].distance(cs[j])
+            if d <= 0 or d > maxgap: continue
+            from shapely.ops import nearest_points
+            p, q = nearest_points(cs[i], cs[j])
+            seg = math.hypot(q.x - p.x, q.y - p.y) or 1.0
+            ux, uy = (q.x - p.x) / seg, (q.y - p.y) / seg
+            (ax_i, ay_i), w_i = axes[i]; (ax_j, ay_j), w_j = axes[j]
+            # collinear canal segments (gap along the canal), NOT parallel canals
+            if abs(ux * ax_i + uy * ay_i) < 0.55 or abs(ux * ax_j + uy * ay_j) < 0.55:
+                continue
+            hw = max(2.5, min(6.0, min(w_i, w_j) / 2.0))
+            add.append(LineString([p, q]).buffer(hw, resolution=6)); n += 1
+    if add:
+        return W.union(unary_union(add)), n
+    return W, 0
+
+FINAL_WATER, n_closed = close_small_gaps(FINAL_WATER, maxgap=60.0)
+
+# ---------- remove isolated puddles (not network, not boundary, small) ----------
+def remove_puddles(W, minarea=600.0):
+    cs = comps(W)
+    if not cs: return W, []
+    main = max(cs, key=lambda c: c.area)
+    keep = [main]; removed = []
+    for c in cs:
+        if c is main: continue
+        touches_edge = c.distance(B.boundary) < 1.0 or B.boundary.distance(c) < 1.0
+        if c.area >= minarea or touches_edge:
+            keep.append(c)
+        else:
+            cc = c.centroid
+            removed.append({"scene": [round(cc.x - OX, 1), round(-(cc.y - OY), 1)],
+                            "area_m2": round(c.area, 1)})
+    return unary_union(keep), removed
+
+FINAL_WATER, puddles_removed = remove_puddles(FINAL_WATER, minarea=1500.0)
+PREP_WATER = prepared.prep(FINAL_WATER)
+FINAL_BUF2 = FINAL_WATER.buffer(2.0)   # precomputed once (deck trim/core)
+FINAL_BUF05 = FINAL_WATER.buffer(0.5)  # tighter core for stubborn low-wet decks
+
+def water_frac(a, b, W=None):
+    W = W if W is not None else PREP_WATER
+    return sum(1 for t in np.linspace(0.1, 0.9, 9)
+               if W.contains(Point(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))) / 9.0
+
+# ---------- deck re-evaluation: solidify / trim / extend / drop ----------
+def extend_ends(gc, W):
+    a, b, L, short = span_axis(gc)
+    c = gc.centroid
+    sx, sy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    # water edge distances along span both sides
+    dm, _ = ray_water(W, c, -sx, -sy, reach=60.0, step=0.5)
+    dp, _ = ray_water(W, c, sx, sy, reach=60.0, step=0.5)
+    if dm is None or dp is None:
+        return gc
+    # deck extent along span line
+    line = LineString([(c.x - sx * (L + 40), c.y - sy * (L + 40)),
+                       (c.x + sx * (L + 40), c.y + sy * (L + 40))])
+    it = gc.intersection(line)
+    pts = list(it.geoms) if it.geom_type in ('MultiPoint', 'GeometryCollection') else [it]
+    ts = []
+    for g in pts:
+        if g.geom_type == 'Point': ts.append((g.x - c.x) * sx + (g.y - c.y) * sy)
+        elif g.geom_type == 'LineString':
+            for co in g.coords: ts.append((co[0] - c.x) * sx + (co[1] - c.y) * sy)
+    if not ts: return gc
+    tmin, tmax = min(ts), max(ts)
+    target_min = min(tmin, -dm - 0.3); target_max = max(tmax, dp + 0.3)
+    if target_min >= tmin - 0.3 and target_max <= tmax + 0.3:
+        return gc   # already reaches both banks
+    length = target_max - target_min
+    mid = (target_max + target_min) / 2.0
+    bx = oriented_box(c.x + sx * mid, c.y + sy * mid, sx, sy, length, max(short, 4.0))
+    return solidify(gc.union(bx))
+
+kept = []
+for gc, p, a, b, L, short, has_sup in candidates:
+    lid = p.get('lokaal_id'); c0 = gc.centroid
+    sc = (round(c0.x - OX, 1), round(-(c0.y - OY), 1))
+    gc = solidify(gc)
+    sw = water_frac(*span_axis(gc)[:2])
+    real_wet = gc.intersection(FINAL_WATER).area / gc.area if gc.area else 0
+    if sw < 0.3 and real_wet < 0.3:
+        dropped.append((lid, sc, 'deck over dry land after flooding (wet<0.3)')); continue
+    # trim over-wide decks with separate landhoofd approaches back to water core
+    if _lh_union is not None and _lh_union.distance(gc) < 3.0 and sw >= 0.5:
+        trimmed = gc.intersection(FINAL_BUF2)
+        if not trimmed.is_empty and trimmed.area >= 8:
+            gc = solidify(trimmed)
+    gc = extend_ends(gc, PREP_WATER)
+    gc = gc.intersection(B)
+    if gc.is_empty or gc.area < 8:
+        dropped.append((lid, sc, 'empty after clip')); continue
+    a, b, L, short = span_axis(gc)
+    sw = water_frac(a, b)
+    if sw < 0.6:
+        core = gc.intersection(FINAL_BUF2)
+        if not core.is_empty and core.area >= 8:
+            gc = solidify(core); a, b, L, short = span_axis(gc); sw = water_frac(a, b)
+    if sw < 0.6:
+        # tighter water core + re-extend ends to the bank; removes land approaches
+        core = gc.intersection(FINAL_BUF05)
+        if not core.is_empty and core.area >= 8:
+            gc = extend_ends(solidify(core), PREP_WATER).intersection(B)
+            if not gc.is_empty and gc.area >= 8:
+                a, b, L, short = span_axis(gc); sw = water_frac(a, b)
+    if sw < 0.6:
+        dropped.append((lid, sc, 'deck cannot reach wet>=0.6 (over land / longitudinal quay)')); continue
+    kept.append((gc, p, a, b, L, short))
+
+# ---------- rendered water = topology-cleaned union (puddles already removed) ----------
+# Render directly from FINAL_WATER so water.bin, the subtracted footprint and the
+# pilot banks all share ONE edge; removed puddles are gone from every layer.
+WATER_FOOTPRINT = layer_footprint([(FINAL_WATER, {})], clip=True, simp=0.25, minarea=5)
+
+# ---------- pilot wharf corridor + banks re-measured on RENDERED water ----------
+PILOT_CORRIDOR = None; PILOT_FRAMES = None; PILOT_BANKS = None; NEW_CL = None
+_cut = WATER_FOOTPRINT if WATER_FOOTPRINT is not None else FINAL_WATER
+try:
+    line = [[p[0] - OX, -(p[1] - OY)] for p in OUDE_RD[2:5]]
+    fr2, tot2 = _sample(_smooth(line, 12), 1.6)
+    NEW_CL = [[round(f["x"], 2), round(f["z"], 2)] for f in fr2]
+    _span_rd = LineString([(f["x"] + OX, -f["z"] + OY) for f in fr2]).buffer(3.6, resolution=8)
+    PILOT_CORRIDOR = _cut.buffer(2.8 + 0.6).intersection(_span_rd)
+    edge = _cut.boundary
+    banks = []
+    for f in fr2:
+        rd = (f["x"] + OX, -f["z"] + OY); nrd = (f["nx"], -f["nz"])
+        bb = []
+        for sgn in (1, -1):
+            ray = LineString([rd, (rd[0] + nrd[0] * sgn * 25, rd[1] + nrd[1] * sgn * 25)])
+            it = edge.intersection(ray)
+            pts = list(it.geoms) if it.geom_type == 'MultiPoint' else ([it] if it.geom_type == 'Point' else [])
+            if pts:
+                q = max(pts, key=lambda g: Point(rd).distance(g))
+                bb.append(round(Point(rd).distance(q), 2))
+            else:
+                bb.append(6.0)
+        banks.append(bb)
+    PILOT_FRAMES = fr2; PILOT_BANKS = banks
+except Exception as e:
+    print("pilot reconciliation skipped:", e)
 
 # ---------- terrain (boundary minus RENDERED water minus wharf corridor) ----------
-# Cut by the simplified rendered footprint, not the raw FINAL_WATER: otherwise
-# simplification nudges water edges past the cut and ground overlaps water.
 _corridor = LineString(OUDE_RD).buffer(6.0 + 2.8, resolution=8)
 if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty:
     _corridor = PILOT_CORRIDOR
-_cut = WATER_FOOTPRINT if WATER_FOOTPRINT is not None else FINAL_WATER
-# recede ground 2 cm from the rendered water edge so triangulation noise can
-# never leave ground overlapping water (gap << 0.3 m, hidden under the wharf)
 ground_poly = B.difference(_cut.buffer(0.02)).difference(_corridor)
 gm = Mesh()
 for ext, holes in poly_tris(ground_poly):
@@ -280,19 +521,75 @@ for ext, holes in poly_tris(ground_poly):
     gm.add(ts, np.array([0, 1, 0]), (0.930, 0.890, 0.800))
 nt = gm.write(os.path.join(OUT, "terrain.bin"))
 
-# ---------- water mesh (BGT layers + corridors that fill the dry gaps) ----------
-water = surface_mesh(water_layers, WATER_Z, (0.420, 0.720, 0.720), clip=True, simp=0.25, minarea=5)
+# ---------- water mesh ----------
+water = surface_mesh([(FINAL_WATER, {})], WATER_Z, (0.420, 0.720, 0.720), clip=True, simp=0.25, minarea=5)
 nw = water.write(os.path.join(OUT, "water.bin"))
 
-# ---------- bridge mesh (kept decks only) ----------
+# ---------- streets / green: subtract RENDERED water so no ground hides water ----------
+CUT_BUF = _cut.buffer(0.02) if _cut is not None else None   # precomputed once
+
+def cut_water(layers, simp=0.6, minarea=4.0):
+    out = []
+    for g, props in layers:
+        try: g = g.intersection(B)
+        except Exception: pass
+        if g.is_empty: continue
+        try: g = g.simplify(simp, preserve_topology=True)
+        except Exception: pass
+        if g.is_empty: continue
+        if CUT_BUF is not None:
+            try: g = g.difference(CUT_BUF)
+            except Exception: pass
+        if g.is_empty or g.area < minarea: continue
+        out.append((g, props))
+    return out
+
+streets_layers = cut_water(load_layer("wegdeel") + load_layer("ondersteunendwegdeel"))
+green_layers = cut_water(load_layer("begroeidterreindeel"))
+streets = surface_mesh(streets_layers, GROUND_Z + 0.02, (0.800, 0.700, 0.620),
+                       (0.740, 0.640, 0.560), clip=False, simp=0.0, minarea=4)
+green = surface_mesh(green_layers, GROUND_Z + 0.01, (0.659, 0.753, 0.565),
+                     (0.565, 0.659, 0.424), clip=False, simp=0.0, minarea=4)
+ns = streets.write(os.path.join(OUT, "streets.bin"))
+ng = green.write(os.path.join(OUT, "green.bin"))
+
+# ---------- bridge mesh (kept decks only, solid) ----------
 bridges = surface_mesh([(g, p) for g, p, a, b, L, s in kept], GROUND_Z + 0.35,
-                       (0.800, 0.769, 0.702), clip=False, simp=0.3, minarea=2)
+                       (0.800, 0.769, 0.702), clip=False, simp=0.05, minarea=2)
 nb = bridges.write(os.path.join(OUT, "bridges.bin"))
 
+# ---------- pilot.json: update banks/centerline only, preserve everything else ----------
+try:
+    pj_path = os.path.join(OUT, "pilot.json")
+    pj = json.load(open(pj_path))
+    if PILOT_BANKS is not None:
+        pj["banks"] = PILOT_BANKS
+        pj["centerline"] = NEW_CL
+        pj["frames"] = PILOT_FRAMES
+        pj["note"] = (pj.get("note", "") + " | r9: banks re-measured on rendered water footprint").strip(" |")
+        json.dump(pj, open(pj_path, "w"), indent=1)
+except Exception as e:
+    print("pilot.json update skipped:", e)
+
+def deck_metrics(gc, a, b, L):
+    """interior-ring count (solidity) and max end gap to the water edge along span."""
+    holes = sum(len(pg.interiors) for pg in comps(gc) if pg.geom_type == 'Polygon')
+    c = gc.centroid
+    if L <= 0: return holes, 0.0
+    sx, sy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    dm, _ = ray_water(PREP_WATER, c, -sx, -sy, reach=60.0, step=0.5)
+    dp, _ = ray_water(PREP_WATER, c, sx, sy, reach=60.0, step=0.5)
+    coords = []
+    for pg in comps(gc):
+        if pg.geom_type == 'Polygon': coords.extend(pg.exterior.coords)
+    ts = [(px - c.x) * sx + (py - c.y) * sy for px, py in coords]
+    if not ts or dm is None or dp is None: return holes, 0.0
+    tmin, tmax = min(ts), max(ts)
+    # deck must reach the water edge on both sides; gap = how far it falls short
+    gap = max(0.0, (tmin + dm), (dp - tmax))
+    return holes, round(gap, 2)
+
 # ---------- report ----------
-def water_frac(a, b):
-    return sum(1 for t in np.linspace(0.1, 0.9, 9)
-               if FINAL_WATER.contains(Point(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))) / 9.0
 report = {
     "raw_bridge_features": len(_br_raw),
     "alive_dedup_bridge_features": len(_br_alive),
@@ -301,10 +598,17 @@ report = {
     "bridges": [],
     "water_area_before_m2": round(WATER_UNION.area if WATER_UNION else 0),
     "water_area_after_m2": round(FINAL_WATER.area),
-    "verts": {"water": nw, "terrain": nt, "bridges": nb},
+    "gap_connectors": len(deck_corridors),
+    "connector_skipped_over_land": conn_skipped,
+    "small_gaps_closed": n_closed,
+    "puddles_removed": puddles_removed,
+    "water_components": len(comps(FINAL_WATER)),
+    "water_touches_boundary": bool(FINAL_WATER.distance(B.boundary) < 0.5),
+    "verts": {"water": nw, "terrain": nt, "bridges": nb, "streets": ns, "green": ng},
 }
 for gc, p, a, b, L, short in kept:
     c = gc.centroid
+    holes, end_gap = deck_metrics(gc, a, b, L)
     report["bridges"].append({
         "id": p.get('lokaal_id'),
         "scene": [round(c.x - OX, 1), round(-(c.y - OY), 1)],
@@ -313,6 +617,8 @@ for gc, p, a, b, L, short in kept:
         "span_m": round(L, 1),
         "hoort_bij": p.get('hoort_bij_typeoverbrugging'),
         "span_water_fraction": round(water_frac(a, b), 2),
+        "holes": holes,
+        "end_gap_m": end_gap,
         "span_ends_scene": [[round(a[0] - OX, 1), round(-(a[1] - OY), 1)],
                             [round(b[0] - OX, 1), round(-(b[1] - OY), 1)]],
     })
@@ -320,12 +626,9 @@ json.dump(report, open(os.path.join(OUT, "bridge_report.json"), "w"), indent=1)
 print("RAW bridge features:", len(_br_raw), "| alive dedup:", len(_br_alive),
       "| kept decks:", len(kept), "| dropped:", len(dropped))
 print("water area before/after m2:", report["water_area_before_m2"], "->", report["water_area_after_m2"])
-print("verts water/terrain/bridges:", nw, nt, nb)
-print("\nKEPT BRIDGES (scene coords, span water fraction):")
-for b in sorted(report["bridges"], key=lambda r: r["scene"][0]):
-    print(f"  {b['id']} scene={b['scene']} span={b['span_m']}m hoort={b['hoort_bij']} wet={b['span_water_fraction']}")
-print("\nDROPPED near station (scene x[-400,120] z[-400,120]):")
-for lid, sc, reason in dropped:
-    x, z = sc
-    if -400 <= x <= 120 and -400 <= z <= 120:
-        print(f"  {lid} scene={sc} reason={reason}")
+print("gap connectors:", len(deck_corridors), "| small gaps closed:", n_closed,
+      "| puddles removed:", len(puddles_removed))
+print("verts water/terrain/bridges/streets/green:", nw, nt, nb, ns, ng)
+low = [b for b in report["bridges"] if b["span_water_fraction"] < 0.6]
+print("kept decks with wet<0.6:", len(low))
+for b in low: print("  ", b["id"][-12:], b["scene"], "wet", b["span_water_fraction"])
