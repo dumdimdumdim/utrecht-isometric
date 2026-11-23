@@ -3,7 +3,7 @@ import { PALETTE } from './config.js';
 
 // Pocket City style: flat opaque turquoise water — no ripple, no glint, no gradient.
 // The baked vertex albedo is light-calibrated (config.js); a tiny blue emissive lifts
-// the teal to the reference #8AB9B2 without needing a >1 blue albedo channel.
+// the teal to the r7 reference #9CD4CC without needing a runaway blue albedo channel.
 export function createWater(geometry) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.emissive.setRGB(...PALETTE.waterEmissive);

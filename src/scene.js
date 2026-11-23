@@ -88,9 +88,12 @@ function poseFor(name) {
 }
 
 export function createLights(scene) {
-  const hemi = new THREE.HemisphereLight(0xf2ead8, 0xb8a888, 1.15);
+  // r7 soft-paper rig: high warm ambient, gentler sun, cooler fill. Face contrast
+  // drops from h/vb≈1.51 to ≈1.26 and sunlit/shaded≈1.09 — soft flat shading like
+  // the illustrated Amsterdam reference (no hard chiaroscuro, pale shadows).
+  const hemi = new THREE.HemisphereLight(0xf7f1e4, 0xd8cdb8, 1.6);
   scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xfff4e0, 0.7);
+  const dir = new THREE.DirectionalLight(0xfff6e8, 0.6);
   dir.position.set(380, 620, 260);
   dir.target.position.set(0, 0, -120);
   dir.castShadow = true;
@@ -101,7 +104,7 @@ export function createLights(scene) {
   dir.shadow.camera.near = 1; dir.shadow.camera.far = 1800;
   dir.shadow.bias = -0.0004; dir.shadow.normalBias = 0.6;
   scene.add(dir, dir.target);
-  const fill = new THREE.DirectionalLight(0xe8e0f0, 0.35);
+  const fill = new THREE.DirectionalLight(0xece6f6, 0.3);
   fill.position.set(-300, 200, -300);
   scene.add(fill);
   return { hemi, dir, fill };
