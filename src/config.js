@@ -1,4 +1,6 @@
 // Pure configuration: palette, levels, camera presets. No three imports (node-testable).
+// Visible build tag so a stale browser tab is immediately obvious to the user.
+export const BUILD = 'r5 · 2026-11-23';
 // Reference palette: muted brick reds/pinks/blues, continuous slate roofs, turquoise
 // canals, brick quays, cream ground, green + autumn crowns (Amsterdam-style illustration).
 export const PALETTE = {

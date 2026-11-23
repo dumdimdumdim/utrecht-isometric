@@ -6,7 +6,7 @@ import { createTrees } from './trees.js';
 import { createPilot } from './pilot.js';
 import { BuildingLayer } from './buildings.js';
 import { Life } from './life.js';
-import { VIEWS } from './config.js';
+import { VIEWS, BUILD } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 const surfMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -168,6 +168,14 @@ async function boot() {
       });
     }),
   };
+  // Visible build tag: lets the user confirm at a glance which bundle is loaded.
+  const badge = document.createElement('div');
+  badge.id = 'buildbadge';
+  badge.textContent = 'build ' + BUILD;
+  badge.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:6px;z-index:60;' +
+    'font:11px/1.4 ui-monospace,monospace;color:#7a6f5c;background:rgba(250,246,236,.85);' +
+    'padding:2px 10px;border-radius:10px;border:1px solid rgba(122,111,92,.25);pointer-events:none;';
+  document.body.appendChild(badge);
 }
 
 boot().catch((e) => {
