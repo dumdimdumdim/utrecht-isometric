@@ -268,7 +268,7 @@ function archivoltGeometry(pw, spring, t) {
   hole.absarc(0, spring, r, Math.PI, 0, true);
   hole.lineTo(r, 0); hole.closePath();
   s.holes.push(hole);
-  return new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false, curveSegments: 12 });
+  return new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 12 });
 }
 
 export function createDomtoren(dom) {
@@ -284,7 +284,7 @@ export function createDomtoren(dom) {
   // the wharf street (axis is perpendicular to the canal tangent at that bridge).
   const ax = dom.axis ? dom.axis[0] : 1, az = dom.axis ? dom.axis[1] : 0;
   const ry = Math.atan2(ax, az);
-  const P = Object.assign({ width: 4.6, spring: 4.1, apex: 6.4, block_h: 12 }, dom.passage || {});
+  const P = Object.assign({ width: 6.8, spring: 4.0, apex: 7.4, block_h: 12 }, dom.passage || {});
   const add = (mesh, y) => { mesh.position.y = base + y; mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
   // lower block (0..block_h) with the THROUGH-ARCH: Domplein side -> Pandhof side.
   // DoubleSide guards the vault faces against winding surprises; the hole is open at
@@ -295,11 +295,14 @@ export function createDomtoren(dom) {
   // paved floor inside the passage
   const floor = add(new THREE.Mesh(new THREE.BoxGeometry(P.width - 0.04, 0.12, 11), stoneDark), 0.06);
   floor.name = 'domtoren_passage_floor';
-  // archivolt rings on both faces
-  const ringGeo = archivoltGeometry(P.width, P.spring, 0.45);
+  // archivolt rings on both faces — thick, proud and DARK so the opening reads
+  // clearly against the light tower stone in the 'dom' preset (was a faint 0.45 m
+  // ring in the same pale stone; now a 0.9 m contrasting frame around a wider arch).
+  const archivoltMat = new THREE.MeshLambertMaterial({ color: 0x3a332b });
+  const ringGeo = archivoltGeometry(P.width, P.spring, 0.9);
   for (const side of [1, -1]) {
-    const ring = new THREE.Mesh(ringGeo, stoneDark);
-    ring.position.set(0, base, side > 0 ? 5.5 - 0.1 : -5.5 - 0.15);
+    const ring = new THREE.Mesh(ringGeo, archivoltMat);
+    ring.position.set(0, base, side > 0 ? 5.5 - 0.1 : -5.5 - 0.4);
     ring.castShadow = true; ring.name = 'domtoren_archivolt';
     g.add(ring);
   }
