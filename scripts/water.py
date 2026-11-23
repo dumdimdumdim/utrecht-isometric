@@ -93,7 +93,8 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
             for h in holes:
                 hh = h[:, :2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
             allv2d = np.vstack(verts).astype(np.float64)
-            rings = np.array(ringlens, dtype=np.uint32)
+            # earcut wants CUMULATIVE ring end-indices, not per-ring lengths.
+            rings = np.cumsum(ringlens).astype(np.uint32)
             try: idx = np.array(earcut.triangulate_float64(allv2d, rings), dtype=np.int32).reshape(-1, 3)
             except Exception: continue
             allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), z)])
@@ -103,6 +104,23 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
             if color2 and (hseed(props.get('lokaal_id', 'x')) % 5 == 0): col = color2
             m.add(ts, n, col)
     return m
+
+def layer_footprint(layers, clip=True, simp=0.4, minarea=2.0):
+    """Union of the SAME clip+simplify+minarea polygons surface_mesh renders.
+    Used to cut terrain so ground edges match the rendered water exactly (no
+    overlap, no gap)."""
+    polys = []
+    for g, _props in layers:
+        if clip:
+            try: g = g.intersection(B)
+            except Exception: pass
+        if g.is_empty: continue
+        if simp > 0:
+            try: g = g.simplify(simp, preserve_topology=True)
+            except Exception: pass
+        if g.area < minarea: continue
+        polys.append(g)
+    return unary_union(polys) if polys else None
 
 # ---------- water union (replicate process.py: ALL versions, area>5, unclipped) ----------
 _wlayers = load_layer("waterdeel") + load_layer("ondersteunendwaterdeel")
@@ -170,6 +188,12 @@ def span_axis(g):
 
 _br_raw = load_layer("overbruggingsdeel")
 _br_alive = dedup_alive(_br_raw)
+# supporting structures (piers / abutments) — a real spanning deck rests on these
+_sup_geoms = [g for g, p in _br_alive
+              if p.get('type_overbruggingsdeel') in ('pijler', 'landhoofd', 'sloof')]
+_sup_union = unary_union(_sup_geoms) if _sup_geoms else None
+_lh_geoms = [g for g, p in _br_alive if p.get('type_overbruggingsdeel') == 'landhoofd']
+_lh_union = unary_union(_lh_geoms) if _lh_geoms else None
 kept = []; dropped = []
 for g, p in _br_alive:
     lid = p.get('lokaal_id'); typ = p.get('type_overbruggingsdeel'); hb = p.get('hoort_bij_typeoverbrugging')
@@ -188,6 +212,24 @@ for g, p in _br_alive:
         dropped.append((lid, sc, 'unclassified deck over dry land')); continue
     if wet == 0 and L > 80:
         dropped.append((lid, sc, 'long deck over dry land (viaduct)')); continue
+    has_sup = _sup_union is not None and _sup_union.distance(g) < 3.0
+    # A long, unnamed deck lying entirely over open water (>98% of its area) with NO
+    # pier/abutment within 3 m reaches neither bank — it is not a spanning bridge but
+    # a quay/road surface misregistered as 'dek'. e.g. G0344..e537d9a6a126 (52.5 m,
+    # 100% over the NW junction pond, 0 supports, span ends 0.2/4.9 m short of land).
+    real_wet = (gc.intersection(WATER_UNION).area / gc.area) if WATER_UNION is not None else 0.0
+    if L > 30 and not p.get('brug_naam') and not has_sup and real_wet > 0.98:
+        dropped.append((lid, sc, 'floating deck fully over water, no supports (quay/road misregistered as dek)')); continue
+    # Where the land approaches are registered separately as 'landhoofd', the dek
+    # polygon should not also include them. Trim such a mostly-wet deck back to its
+    # water-spanning core (+2 m onto the bank for the abutment). Fixes the inflated
+    # 2025 registration of G0344..40207a539f35 (199->328 m² of land approach wings;
+    # functional carriageway ~13 m wide) that rendered as an over-wide plaza slab.
+    if _lh_union is not None and _lh_union.distance(g) < 3.0 and wet >= 5:
+        trimmed = gc.intersection(PILOT_WATER.buffer(2.0))
+        if not trimmed.is_empty and trimmed.area >= 8:
+            gc = trimmed
+            a, b, L, short = span_axis(gc)
     kept.append((gc, p, a, b, L, short))
 
 # ---------- water corridors: dry NW bend + under every kept deck ----------
@@ -202,24 +244,35 @@ for gc, p, a, b, L, short in kept:
     c = gc.centroid
     sx, sy = (b[0] - a[0]) / L, (b[1] - a[1]) / L     # span direction (across canal)
     cx, cy = -sy, sx                                  # canal flow direction (along short axis)
-    half = short / 2 + 12                             # extend along canal to reach both banks
+    half = short / 2 + 4                              # extend along canal to reach both banks
     line = LineString([(c.x - cx * half, c.y - cy * half), (c.x + cx * half, c.y + cy * half)])
-    deck_corridors.append(line.buffer(6.0, resolution=8))
+    deck_corridors.append(line.buffer(5.0, resolution=8))
 
 EXTRA_WATER = unary_union([NW_CORRIDOR] + deck_corridors)
 FINAL_WATER = PILOT_WATER.union(EXTRA_WATER)
 
-# ---------- terrain (boundary minus water minus wharf corridor) ----------
+# ---------- water mesh layers + the exact footprint they render ----------
+gap_fill = EXTRA_WATER.difference(WATER_UNION) if WATER_UNION is not None else EXTRA_WATER
+water_layers = _wlayers + [(_pilot_corridor_rd, {}), (gap_fill, {})]
+# Rendered water footprint (same clip/simplify/minarea as surface_mesh below).
+WATER_FOOTPRINT = layer_footprint(water_layers, clip=True, simp=0.25, minarea=5)
+
+# ---------- terrain (boundary minus RENDERED water minus wharf corridor) ----------
+# Cut by the simplified rendered footprint, not the raw FINAL_WATER: otherwise
+# simplification nudges water edges past the cut and ground overlaps water.
 _corridor = LineString(OUDE_RD).buffer(6.0 + 2.8, resolution=8)
 if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty:
     _corridor = PILOT_CORRIDOR
-ground_poly = B.difference(FINAL_WATER).difference(_corridor)
+_cut = WATER_FOOTPRINT if WATER_FOOTPRINT is not None else FINAL_WATER
+# recede ground 2 cm from the rendered water edge so triangulation noise can
+# never leave ground overlapping water (gap << 0.3 m, hidden under the wharf)
+ground_poly = B.difference(_cut.buffer(0.02)).difference(_corridor)
 gm = Mesh()
 for ext, holes in poly_tris(ground_poly):
     flat = ext[:, :2].astype(np.float64); verts = [flat]; ringlens = [len(flat)]
     for h in holes:
         hh = h[:, :2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
-    allv2d = np.vstack(verts).astype(np.float64); rings = np.array(ringlens, dtype=np.uint32)
+    allv2d = np.vstack(verts).astype(np.float64); rings = np.cumsum(ringlens).astype(np.uint32)
     try: idx = np.array(earcut.triangulate_float64(allv2d, rings), dtype=np.int32).reshape(-1, 3)
     except Exception: continue
     allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), GROUND_Z - 0.05)])
@@ -228,8 +281,6 @@ for ext, holes in poly_tris(ground_poly):
 nt = gm.write(os.path.join(OUT, "terrain.bin"))
 
 # ---------- water mesh (BGT layers + corridors that fill the dry gaps) ----------
-gap_fill = EXTRA_WATER.difference(WATER_UNION) if WATER_UNION is not None else EXTRA_WATER
-water_layers = _wlayers + [(_pilot_corridor_rd, {}), (gap_fill, {})]
 water = surface_mesh(water_layers, WATER_Z, (0.420, 0.720, 0.720), clip=True, simp=0.25, minarea=5)
 nw = water.write(os.path.join(OUT, "water.bin"))
 
