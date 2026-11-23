@@ -140,9 +140,15 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     const off = bk.offS / bk.n, dx = -nz, dz = nx;
     const len = bk.smax - bk.smin, height = bk.ymax - bk.ymin;
     if (len < 3 || height < 2) continue;
+    // Never place glazing below street level: retaining walls (werfmuur) run down to the
+    // water, and windows there project onto the canal surface ("windows in the river").
+    const minY = opts.minY !== undefined ? opts.minY : 3.0;
+    const base = Math.max(bk.ymin, minY);
+    const usable = bk.ymax - base;
+    if (usable < 2) continue;
     const count = Math.max(1, Math.floor((len - 1.5) / spacing));
-    const floors = clamp(Math.round(height / floorH), 1, 8);
-    const ry = Math.atan2(nx, nz), base = bk.ymin;
+    const floors = clamp(Math.round(usable / floorH), 1, 8);
+    const ry = Math.atan2(nx, nz);
     for (let f = 0; f < floors; f++) {
       const y = base + 1.0 + f * floorH + winH * 0.5;
       if (y + winH * 0.5 > bk.ymax - 0.3) continue;

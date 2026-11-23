@@ -21,11 +21,22 @@ export async function fetchJSON(url) {
 }
 
 // Interleaved float32 buffer stride 9: [x,y,z, nx,ny,nz, r,g,b].
-export function geometryFromInterleaved(f32) {
+// flip=true reverses triangle winding and negates normals (used for wall shells whose
+// baked winding faces inward; without it FrontSide culls every facade and windows float).
+export function geometryFromInterleaved(f32, flip = false) {
   const g = new THREE.BufferGeometry();
   if (!f32 || f32.length === 0) {
     g.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
     return g;
+  }
+  if (flip) {
+    for (let t = 0; t + 27 <= f32.length; t += 27) {
+      for (let k = 0; k < 9; k++) {
+        const a = t + 9 + k, b = t + 18 + k;
+        const tmp = f32[a]; f32[a] = f32[b]; f32[b] = tmp;
+      }
+    }
+    for (let i = 3; i < f32.length; i += 9) { f32[i] = -f32[i]; f32[i + 1] = -f32[i + 1]; f32[i + 2] = -f32[i + 2]; }
   }
   const ib = new THREE.InterleavedBuffer(f32, 9);
   // Recolour baked vertices to the reference palette in place.

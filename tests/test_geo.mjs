@@ -83,6 +83,18 @@ test('facadeUnitsFromWalls places windows on the real wall plane, ignores roofs'
   assert.equal(facadeUnitsFromWalls(roofPos, roofNor, null).length, 0);
 });
 
+test('facadeUnitsFromWalls never glazes below street level (no windows in the river)', () => {
+  // retaining wall (werfmuur) running from below water (-2) up to 12 m
+  const pos = new Float32Array([10,-2,0, 10,-2,12, 10,12,12, 10,-2,0, 10,12,12, 10,12,0]);
+  const nor = new Float32Array([1,0,0, 1,0,0, 1,0,0, 1,0,0, 1,0,0, 1,0,0]);
+  const u = facadeUnitsFromWalls(pos, nor, null);
+  assert.ok(u.length > 0);
+  for (const w of u) assert.ok(w.y >= 3.0, `glazing at y=${w.y} must stay above street level`);
+  // explicit minY honoured
+  const u2 = facadeUnitsFromWalls(pos, nor, null, { minY: 5 });
+  for (const w of u2) assert.ok(w.y >= 5.0);
+});
+
 test('rdToScene documented transform', () => {
   const [x,y,z] = rdToScene(136680, 455680, 5);
   assert.equal(x,0); assert.equal(y,5); assert.ok(Math.abs(z)<1e-9);

@@ -3,7 +3,9 @@ import { loadCell } from './loader.js';
 import { facadeUnitsFromWalls, hash01 } from './geo.js';
 import { PALETTE, LOD, CELL } from './config.js';
 
-const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Wall shells are baked with inward winding; DoubleSide renders both faces and lets
+// three flip the shading normal for back faces, so facades are visible and correctly lit.
+const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const winMat = new THREE.MeshLambertMaterial({});
 // Windows are spread across the WHOLE visible city, not concentrated near the camera.
 // Each loaded cell caches an evenly-sampled subset of its facade units; rebuildFacades
