@@ -79,7 +79,7 @@ export const CELL = 250;
 export const VIEWS = {
   overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Общий вид" },
   pilot:    { position: [46, 78, -168], target: [-2, 1.2, -208], zoom: 40, label: "Oudegracht · werf" },
-  dom:      { position: [250, 120, 165], target: [97.5, 12, -175], zoom: 90, label: "Domplein" },
+  dom:      { position: [255, 62, -201], target: [97.5, 7, -175], zoom: 62, label: "Domplein · passage" },
 };
 
 export const LOD = { facadeRadius: 260, treeRadius: 700, cellRadius: 1500, farCellRadius: 2600 };

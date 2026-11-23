@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   attributeRoofs, roofDefect, computeRoofRepairs, hipRoof, roofGeometryWithout,
+  roofGeometryWithRepairs,
 } from '../src/buildings.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -217,4 +218,26 @@ test('hipRoof unit: concave L-footprint tiles closed tents, no spikes/NaN', () =
   assert.ok(Math.abs(proj - 300) < 1, `tents tile footprint exactly (proj=${proj})`);
   assert.equal(minY, 30);                 // eaves
   assert.ok(maxY > 30.4 && maxY <= 33);   // pitched, capped at eaves+rise
+});
+
+test('perf regression: repairs merge into ONE cell geometry (zero extra draw calls)', () => {
+  const key = '0_-1';
+  const f32 = loadRoofF32(key);
+  const bs = byCell.get(key) || [];
+  const plan = {};
+  const reps = computeRoofRepairs(f32, bs, plan);
+  assert.ok(reps.length > 0);
+  const ntri = f32.length / 27;
+  const extra = reps.reduce((s, r) => s + r.tris.length, 0);
+  const g = roofGeometryWithRepairs(f32, plan.removeTris, reps);
+  // single interleaved geometry: kept + repaired triangles, stride 9 floats/vertex
+  assert.equal(g.attributes.position.count, (ntri - plan.removeTris.size + extra) * 3);
+  assert.equal(g.attributes.position.data.stride, 9);
+  assert.ok(g.attributes.color && g.attributes.normal);
+  // normals of appended shells never point down (slopes up, gable ends vertical)
+  const n = g.attributes.normal;
+  const start = (ntri - plan.removeTris.size) * 3;
+  for (let i = start; i < g.attributes.position.count; i += 3) {
+    assert.ok(n.getY(i) >= -1e-6, 'shell normal not downward');
+  }
 });

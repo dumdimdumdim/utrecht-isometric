@@ -322,6 +322,45 @@ export function roofGeometryWithout(f32, removeTris) {
   return g;
 }
 
+// Cell roof geometry MINUS defective plates PLUS reconstructed shells, in ONE
+// interleaved buffer => repairs cost ZERO extra draw calls (525 separate meshes
+// previously pushed overview to ~1167 calls and woke the fans).
+export function roofGeometryWithRepairs(f32, removeTris, repairs) {
+  const ntri = f32.length / 27;
+  let kept = 0;
+  for (let i = 0; i < ntri; i++) if (!removeTris.has(i)) kept++;
+  let extra = 0;
+  for (const rp of repairs) extra += rp.tris.length;
+  const sub = new Float32Array((kept + extra) * 27);
+  let w = 0;
+  for (let i = 0; i < ntri; i++) {
+    if (removeTris.has(i)) continue;
+    sub.set(f32.subarray(i * 27, i * 27 + 27), w); w += 27;
+  }
+  for (const rp of repairs) {
+    for (const [a, b, c] of rp.tris) {
+      const e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2];
+      const e2x = c[0] - a[0], e2y = c[1] - a[1], e2z = c[2] - a[2];
+      let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+      const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      for (const p of [a, b, c]) {
+        sub[w] = p[0]; sub[w + 1] = p[1]; sub[w + 2] = p[2];
+        sub[w + 3] = nx; sub[w + 4] = ny; sub[w + 5] = nz;
+        sub[w + 6] = rp.color[0]; sub[w + 7] = rp.color[1]; sub[w + 8] = rp.color[2];
+        w += 9;
+      }
+    }
+  }
+  const ib = new THREE.InterleavedBuffer(sub, 9);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0));
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 3));
+  g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 6));
+  g.computeBoundingSphere();
+  return g;
+}
+
 // Build a renderable geometry (position+normal+color) for a reconstructed roof.
 export function repairGeometry(rp) {
   const m = rp.tris.length;
@@ -424,14 +463,8 @@ export class BuildingLayer {
         const repairs = computeRoofRepairs(f32, cellBuildings, plan);
         if (repairs.length) {
           const old = rm.geometry;
-          rm.geometry = roofGeometryWithout(f32, plan.removeTris);
+          rm.geometry = roofGeometryWithRepairs(f32, plan.removeTris, repairs);
           old.dispose();
-        }
-        for (const rp of repairs) {
-          const mesh = new THREE.Mesh(repairGeometry(rp), wallMat);
-          mesh.name = 'roofRepair';
-          mesh.castShadow = true; mesh.receiveShadow = true;
-          g.add(mesh);
         }
         this.stats.roofRepairs += repairs.length;
       }
