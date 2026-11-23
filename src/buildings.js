@@ -33,16 +33,15 @@ function tight3(attr) {
 }
 
 // ---------------------------------------------------------------------------
-// Runtime roof repair.
-// Some baked roofs are defective: lod1.3 simplified 3DBAG models bake as
-// disconnected stepped plates with holes/gaps (the Domkerk and the station /
-// Hoog Catharijne massing), and some slanted buildings bake flat-only or with no
-// roof at all. Root cause is in scripts/process.py: the b3_val3dity_lod22 gate
-// (line ~148) rejects usable lod2.2 pitched-roof models whose val3dity report is
-// non-empty, forcing the inferior lod1.3 fallback. That pipeline fix is recommended
-// in the report; here we reconstruct a closed pitched (hip) roof over each defective
-// building's REAL footprint so every slanted building renders a solid roof above its
-// walls. Pure functions below are exported for tests/test_roofs.mjs.
+// Runtime roof repair — OPTIONAL FALLBACK (disabled by default, see roofRepair flag).
+// Historically some baked roofs were defective: the scripts/process.py b3_val3dity_lod22
+// gate (~line 148) rejected usable lod2.2 pitched-roof models with minor validation flags,
+// forcing the inferior lod1.3 fallback (disconnected stepped plates with holes — Domkerk /
+// station Hoog Catharijne). That root cause is now FIXED in the pipeline: the gate accepts
+// minor val3dity codes, rings are healed (dedup / self-intersection / degenerate tris) and
+// per-face roof normals are baked, so every building bakes its real roof seated on its walls.
+// These pure functions reconstruct a closed pitched (hip) roof over a footprint and are kept
+// for truly hopeless models + exported for tests/test_roofs.mjs; they are NOT used by default.
 // ---------------------------------------------------------------------------
 const ROOF_PAD = 0.35;
 const bboxArea = (b) => (b.maxx - b.minx) * (b.maxz - b.minz);
@@ -420,9 +419,12 @@ export class BuildingLayer {
     this._c = new THREE.Color();
     this._euler = new THREE.Euler();
     this.stats = { cellsLoaded: 0, windows: 0, roofRepairs: 0 };
-    // Runtime roof repair (see computeRoofRepairs above). QA can toggle it off and
-    // reload cells to compare before/after.
-    this.roofRepair = true;
+    // Runtime roof repair is now DISABLED by default. The root cause was fixed in
+    // scripts/process.py (val3dity minor-code gate relaxed + rings healed + per-face
+    // roof normals baked), so every building bakes its real lod2.2 roof seated on its
+    // walls and covering its footprint. The repair machinery below is kept only as an
+    // optional fallback for truly hopeless models; QA can flip this on to compare.
+    this.roofRepair = false;
   }
 
   cellCenter(c) {

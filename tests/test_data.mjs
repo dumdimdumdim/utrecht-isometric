@@ -48,7 +48,10 @@ test('manifest building count equals LoD sum and emitted building records (sourc
   assert.equal(manifest.counts.buildings, sum);
   const meta = J('public/data/buildings_meta.json');
   assert.equal(manifest.counts.buildings, meta.length);
-  assert.ok(manifest.counts.lod['2.2'] > 0 && manifest.counts.lod['1.3'] > 0);
+  assert.ok(manifest.counts.lod['2.2'] > 0);
+  // val3dity minor-code gate: every flagged-but-usable lod2.2 model now bakes
+  // (healed at bake time), so no lod1.3 fallbacks remain in this dataset.
+  assert.equal(manifest.counts.lod['1.3'], 0);
 });
 
 test('manifest cell count matches cells dict and every cell file exists (source-derived)', () => {
