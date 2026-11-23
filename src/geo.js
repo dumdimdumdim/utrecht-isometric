@@ -113,7 +113,7 @@ export function facadeUnits(b, opts = {}) {
   const winW = opts.winW || 1.1, winH = opts.winH || 1.5;
   const spacing = opts.spacing || 2.4;
   const units = [];
-  const floors = clamp(b.floors || Math.round((b.top - b.base) / floorH), 1, 8);
+  const floors = clamp(b.floors || Math.round((b.top - b.base) / floorH), 1, 20);
   const sides = [
     { nx: 0, nz: -1, x0: b.minx, x1: b.maxx, z: b.minz, axis: 'x' }, // south face
     { nx: 0, nz: 1, x0: b.minx, x1: b.maxx, z: b.maxz, axis: 'x' },  // north face
@@ -265,7 +265,8 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     if (len < minLen || usable < (narrow ? 1.5 : 1.8)) { rec.killed = len < minLen ? 'shortRun' : 'lowUsable'; return 0; }
     const count = narrow ? 1 : Math.max(1, Math.floor((len - 1.5) / spacing));
     // r11b: no artificial 8-floor cap on narrow high-rise strips — rows run to the roofline.
-    const floors = clamp(Math.round(usable / floorH), 1, narrow ? 20 : 8);
+    // r11c: no artificial floor cap on ANY facade — rows run to the roofline gate.
+    const floors = clamp(Math.round(usable / floorH), 1, 20);
     const wh = Math.min(winH, usable - 1.02);
     const ry = Math.atan2(nx, nz);
     // Exact union of s-intervals where the wall surface exists at height h (edge crossings).
