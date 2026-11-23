@@ -32,6 +32,322 @@ function tight3(attr) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Runtime roof repair.
+// Some baked roofs are defective: lod1.3 simplified 3DBAG models bake as
+// disconnected stepped plates with holes/gaps (the Domkerk and the station /
+// Hoog Catharijne massing), and some slanted buildings bake flat-only or with no
+// roof at all. Root cause is in scripts/process.py: the b3_val3dity_lod22 gate
+// (line ~148) rejects usable lod2.2 pitched-roof models whose val3dity report is
+// non-empty, forcing the inferior lod1.3 fallback. That pipeline fix is recommended
+// in the report; here we reconstruct a closed pitched (hip) roof over each defective
+// building's REAL footprint so every slanted building renders a solid roof above its
+// walls. Pure functions below are exported for tests/test_roofs.mjs.
+// ---------------------------------------------------------------------------
+const ROOF_PAD = 0.35;
+const bboxArea = (b) => (b.maxx - b.minx) * (b.maxz - b.minz);
+
+// Attribute stride-9 roof vertices to buildings (centroid in bbox; tie-break smallest
+// bbox area then closest centre). Returns Map id -> {maxY,minY,area,n,tris:[index]}.
+export function attributeRoofs(f32, buildings) {
+  const n = f32.length / 27; // triangles (3 verts x stride 9)
+  const stats = new Map();
+  for (const b of buildings) stats.set(b.id, { maxY: -1e9, minY: 1e9, area: 0, n: 0, tris: [] });
+  const m = buildings.length;
+  const bx0 = new Float64Array(m), bx1 = new Float64Array(m), bz0 = new Float64Array(m), bz1 = new Float64Array(m);
+  const bcx = new Float64Array(m), bcz = new Float64Array(m), ba = new Float64Array(m);
+  for (let j = 0; j < m; j++) {
+    const b = buildings[j];
+    bx0[j] = b.minx - ROOF_PAD; bx1[j] = b.maxx + ROOF_PAD;
+    bz0[j] = b.minz - ROOF_PAD; bz1[j] = b.maxz + ROOF_PAD;
+    bcx[j] = b.cx; bcz[j] = b.cz; ba[j] = bboxArea(b);
+  }
+  for (let i = 0; i < n; i++) {
+    const o = i * 27;
+    const ax = f32[o], ay = f32[o + 1], az = f32[o + 2];
+    const bx = f32[o + 9], by = f32[o + 10], bz = f32[o + 11];
+    const cx = f32[o + 18], cy = f32[o + 19], cz = f32[o + 20];
+    const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
+    let best = -1, bestA = Infinity, bestD = Infinity;
+    for (let j = 0; j < m; j++) {
+      if (mx >= bx0[j] && mx <= bx1[j] && mz >= bz0[j] && mz <= bz1[j]) {
+        const d = (bcx[j] - mx) ** 2 + (bcz[j] - mz) ** 2;
+        if (ba[j] < bestA || (ba[j] === bestA && d < bestD)) { best = j; bestA = ba[j]; bestD = d; }
+      }
+    }
+    if (best < 0) continue;
+    const s = stats.get(buildings[best].id);
+    s.n++; s.tris.push(i);
+    s.maxY = Math.max(s.maxY, ay, by, cy);
+    s.minY = Math.min(s.minY, ay, by, cy);
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    const crx = e1y * e2z - e1z * e2y, cry = e1z * e2x - e1x * e2z, crz = e1x * e2y - e1y * e2x;
+    s.area += 0.5 * Math.hypot(crx, cry, crz);
+  }
+  return stats;
+}
+
+// A slanted building's roof is defective if it has no roof, is flat-only, or comes
+// from the lod1.3 simplified model (disconnected stepped plates with holes).
+export function roofDefect(b, s) {
+  if (b.roof !== 'slanted') return false;
+  if (!s || s.n === 0 || s.area < 1e-6) return true;
+  if (s.maxY - s.minY < 0.5) return true;
+  if (b.lod === '1.3') return true;
+  return false;
+}
+
+// Extract the real (concave) footprint from a building's roof triangles by welding XY
+// vertices and tracing the boundary edges (odd edge count) into loops; the largest-area
+// loop is the outer footprint. Respects courtyards/notches (no convex-hull overhang).
+export function roofFootprint(f32, triIdx) {
+  const verts = new Map(); const vlist = []; const tris = [];
+  for (const i of triIdx) {
+    const o = i * 27; const ti = [];
+    for (let v = 0; v < 3; v++) {
+      const x = f32[o + v * 9], z = f32[o + v * 9 + 2];
+      const k = Math.round(x * 100) + ',' + Math.round(z * 100);
+      let id = verts.get(k);
+      if (id === undefined) { id = vlist.length; verts.set(k, id); vlist.push([x, z]); }
+      ti.push(id);
+    }
+    tris.push(ti);
+  }
+  const ec = new Map();
+  const ek = (u, v) => (u < v ? u * 1000000 + v : v * 1000000 + u);
+  for (const [a, b, c] of tris) {
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) { const k = ek(u, v); ec.set(k, (ec.get(k) || 0) + 1); }
+  }
+  const adj = new Map();
+  for (const [k, cnt] of ec) {
+    if (cnt % 2 === 1) {
+      const u = Math.floor(k / 1000000), v = k % 1000000;
+      if (!adj.has(u)) adj.set(u, []); if (!adj.has(v)) adj.set(v, []);
+      adj.get(u).push(v); adj.get(v).push(u);
+    }
+  }
+  const edgeUsed = new Set(); const loops = [];
+  for (const [u, nbrs] of adj) {
+    for (const v of nbrs) {
+      const k0 = ek(u, v);
+      if (edgeUsed.has(k0)) continue;
+      const loop = [u]; edgeUsed.add(k0);
+      let prev = u, cur = v;
+      while (cur !== u) {
+        loop.push(cur);
+        const ns = adj.get(cur) || [];
+        let nxt = -1;
+        for (const w of ns) { const kk = ek(cur, w); if (w !== prev && !edgeUsed.has(kk)) { nxt = w; edgeUsed.add(kk); break; } }
+        if (nxt < 0) break;
+        prev = cur; cur = nxt;
+      }
+      if (cur === u && loop.length >= 3) loops.push(loop);
+    }
+  }
+  let best = null, bestA = 0;
+  for (const lp of loops) {
+    let a = 0;
+    for (let i = 0; i < lp.length; i++) {
+      const p = vlist[lp[i]], q = vlist[lp[(i + 1) % lp.length]];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    a = Math.abs(a) / 2;
+    if (a > bestA) { bestA = a; best = lp; }
+  }
+  if (!best) return null;
+  return best.map((i) => vlist[i]);
+}
+
+// Closed pitched roof over an XY polygon. Convex footprint -> a single hip roof (ridge
+// along the longer bbox axis, each boundary edge fanned to the ridge). Concave footprint
+// (cruciform church, L-shaped station massing) -> earcut into triangles and raise a closed
+// tent over each; a single straight ridge would fold into spikes/overlaps at concavities.
+export function hipRoof(poly, eaves, rise) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dx = x1 - x0, dz = z1 - z0;
+  const ay = eaves + rise;
+  // convexity: all boundary turns share a sign (collinear allowed)
+  let pos = 0, neg = 0; const m = poly.length;
+  for (let i = 0; i < m; i++) {
+    const a = poly[i], b = poly[(i + 1) % m], c = poly[(i + 2) % m];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (cr > 1e-9) pos++; else if (cr < -1e-9) neg++;
+  }
+  const convex = !(pos && neg);
+  if (!convex) {
+    const contour = poly.map((p) => new THREE.Vector2(p[0], p[1]));
+    const idx = THREE.ShapeUtils.triangulateShape(contour, []);
+    const tris = [];
+    for (const [ia, ib, ic] of idx) {
+      const a = poly[ia], b = poly[ib], c = poly[ic];
+      const area2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]));
+      const per = Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]) + Math.hypot(a[0] - c[0], a[1] - c[1]);
+      const inr = per > 0 ? area2 / per : 0; // inradius = 2*area/perimeter
+      const rt = Math.min(rise, Math.max(0.6, 1.3 * inr));
+      const G = [(a[0] + b[0] + c[0]) / 3, eaves + rt, (a[1] + b[1] + c[1]) / 3];
+      const A = [a[0], eaves, a[1]], B = [b[0], eaves, b[1]], C = [c[0], eaves, c[1]];
+      tris.push([A, B, G]); tris.push([B, C, G]); tris.push([C, A, G]);
+    }
+    return tris;
+  }
+  let r0, r1, axis;
+  if (dx >= dz) { const h = Math.max(0, (dx - dz) / 2); r0 = [cx - h, cz]; r1 = [cx + h, cz]; axis = 0; }
+  else { const h = Math.max(0, (dz - dx) / 2); r0 = [cx, cz - h]; r1 = [cx, cz + h]; axis = 1; }
+  const ridgePt = (p) => {
+    const denom = (axis === 0 ? r1[0] - r0[0] : r1[1] - r0[1]) || 1e-9;
+    const t = Math.max(0, Math.min(1, (axis === 0 ? p[0] - r0[0] : p[1] - r0[1]) / denom));
+    return [r0[0] + (r1[0] - r0[0]) * t, r0[1] + (r1[1] - r0[1]) * t];
+  };
+  const tris = [];
+  for (let i = 0; i < m; i++) {
+    const a = poly[i], b = poly[(i + 1) % m];
+    const ra = ridgePt(a), rb = ridgePt(b);
+    const A = [a[0], eaves, a[1]], B = [b[0], eaves, b[1]];
+    const RA = [ra[0], ay, ra[1]], RB = [rb[0], ay, rb[1]];
+    tris.push([A, B, RB]); tris.push([A, RB, RA]);
+  }
+  return tris;
+}
+
+// Clip an XY polygon to an axis-aligned rect (Sutherland–Hodgman). Keeps reconstructed
+// roofs within the building footprint + a normal eaves margin, so mis-attributed edge
+// triangles can never make a roof float far beyond its walls.
+export function clipPolyToRect(poly, x0, x1, z0, z1) {
+  let out = poly;
+  const edges = [
+    (p) => p[0] >= x0, (p) => p[0] <= x1, (p) => p[1] >= z0, (p) => p[1] <= z1,
+  ];
+  const inter = (a, b, axis, val) => {
+    const t = (val - a[axis]) / ((b[axis] - a[axis]) || 1e-12);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  for (let e = 0; e < 4; e++) {
+    const inside = edges[e]; const axis = e < 2 ? 0 : 1;
+    const val = e === 0 ? x0 : e === 1 ? x1 : e === 2 ? z0 : z1;
+    const inp = out; out = [];
+    if (!inp.length) break;
+    for (let i = 0; i < inp.length; i++) {
+      const cur = inp[i], prev = inp[(i + inp.length - 1) % inp.length];
+      const ci = inside(cur), pi = inside(prev);
+      if (ci) { if (!pi) out.push(inter(prev, cur, axis, val)); out.push(cur); }
+      else if (pi) out.push(inter(prev, cur, axis, val));
+    }
+  }
+  return out;
+}
+
+// Simplify a closed XY ring (Douglas–Peucker, tolerance in metres) + drop collinear
+// points. The edge-parity footprint of baked lod1.3 plates is jagged (hundreds of tiny
+// edges); earcutting it raw yields hundreds of sliver tents that read as spikes/teeth.
+// Simplifying to the real corners gives a few large clean slopes.
+export function simplifyRing(poly, tol) {
+  let pts = poly.filter((p, i) => { const q = poly[(i + 1) % poly.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6; });
+  if (pts.length < 4) return pts;
+  let far = 0, fd = -1;
+  for (let i = 1; i < pts.length; i++) { const d = (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2; if (d > fd) { fd = d; far = i; } }
+  const dp = (arr) => {
+    if (arr.length < 3) return arr;
+    const a = arr[0], b = arr[arr.length - 1];
+    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1e-12;
+    let idx = -1, maxd = tol;
+    for (let i = 1; i < arr.length - 1; i++) {
+      const d = Math.abs((arr[i][0] - a[0]) * dz - (arr[i][1] - a[1]) * dx) / len;
+      if (d > maxd) { maxd = d; idx = i; }
+    }
+    if (idx < 0) return [a, b];
+    return dp(arr.slice(0, idx + 1)).slice(0, -1).concat(dp(arr.slice(idx)));
+  };
+  const chainA = pts.slice(0, far + 1);
+  const chainB = pts.slice(far).concat([pts[0]]);
+  let ring = dp(chainA).slice(0, -1).concat(dp(chainB).slice(0, -1));
+  const n = ring.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = ring[(i - 1 + n) % n], b = ring[i], c = ring[(i + 1) % n];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) > 1e-4) out.push(b);
+  }
+  return out.length >= 3 ? out : pts;
+}
+
+// Reconstruct closed pitched roofs for every defective slanted building in a cell.
+// Returns [{id,tris,color,eaves,rise}]. `f32` is the cell's stride-9 roof buffer.
+export function computeRoofRepairs(f32, buildings, out) {
+  const stats = attributeRoofs(f32, buildings);
+  const repairs = [];
+  const removeTris = out ? new Set() : null;
+  for (const b of buildings) {
+    const s = stats.get(b.id);
+    if (!roofDefect(b, s)) continue;
+    if (removeTris && s) for (const ti of s.tris) removeTris.add(ti);
+    let poly = (s && s.n > 0) ? roofFootprint(f32, s.tris) : null;
+    if (poly && poly.length >= 3) {
+      poly = clipPolyToRect(poly, b.minx - 0.6, b.maxx + 0.6, b.minz - 0.6, b.maxz + 0.6);
+      poly = poly.filter((p, i) => { const q = poly[(i + poly.length - 1) % poly.length]; return Math.abs(p[0] - q[0]) > 1e-6 || Math.abs(p[1] - q[1]) > 1e-6; });
+      poly = simplifyRing(poly, 2.5);
+    }
+    if (!poly || poly.length < 3) poly = [[b.minx, b.minz], [b.maxx, b.minz], [b.maxx, b.maxz], [b.minx, b.maxz]];
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    const rise = Math.max(1.5, Math.min(4, 0.3 * Math.min(x1 - x0, z1 - z0)));
+    const eaves = b.top + 0.05;
+    const tris = hipRoof(poly, eaves, rise);
+    let color = [0.42, 0.419, 0.433];
+    if (s && s.n > 0) { const o = s.tris[0] * 27; color = [f32[o + 6], f32[o + 7], f32[o + 8]]; }
+    repairs.push({ id: b.id, tris, color, eaves, rise });
+  }
+  if (out) out.removeTris = removeTris;
+  return repairs;
+}
+
+// Rebuild a roof geometry from the interleaved buffer MINUS the given triangle indices
+// (the defective plates). Colors/normals are already baked+recoloured in `f32`.
+export function roofGeometryWithout(f32, removeTris) {
+  const ntri = f32.length / 27;
+  let kept = 0;
+  for (let i = 0; i < ntri; i++) if (!removeTris.has(i)) kept++;
+  const sub = new Float32Array(kept * 27);
+  let w = 0;
+  for (let i = 0; i < ntri; i++) {
+    if (removeTris.has(i)) continue;
+    sub.set(f32.subarray(i * 27, i * 27 + 27), w); w += 27;
+  }
+  const ib = new THREE.InterleavedBuffer(sub, 9);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0));
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 3));
+  g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 6));
+  g.computeBoundingSphere();
+  return g;
+}
+
+// Build a renderable geometry (position+normal+color) for a reconstructed roof.
+export function repairGeometry(rp) {
+  const m = rp.tris.length;
+  const pos = new Float32Array(m * 9), nor = new Float32Array(m * 9), col = new Float32Array(m * 9);
+  for (let i = 0; i < m; i++) {
+    const [a, b, c] = rp.tris[i];
+    const e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2];
+    const e2x = c[0] - a[0], e2y = c[1] - a[1], e2z = c[2] - a[2];
+    let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    for (let v = 0; v < 3; v++) {
+      const p = rp.tris[i][v]; const o = i * 9 + v * 3;
+      pos[o] = p[0]; pos[o + 1] = p[1]; pos[o + 2] = p[2];
+      nor[o] = nx; nor[o + 1] = ny; nor[o + 2] = nz;
+      col[o] = rp.color[0]; col[o + 1] = rp.color[1]; col[o + 2] = rp.color[2];
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+
 export class BuildingLayer {
   constructor(scene, manifest, meta) {
     this.scene = scene;
@@ -64,7 +380,10 @@ export class BuildingLayer {
     this._p = new THREE.Vector3();
     this._c = new THREE.Color();
     this._euler = new THREE.Euler();
-    this.stats = { cellsLoaded: 0, windows: 0 };
+    this.stats = { cellsLoaded: 0, windows: 0, roofRepairs: 0 };
+    // Runtime roof repair (see computeRoofRepairs above). QA can toggle it off and
+    // reload cells to compare before/after.
+    this.roofRepair = true;
   }
 
   cellCenter(c) {
@@ -94,6 +413,28 @@ export class BuildingLayer {
       wm.castShadow = true; wm.receiveShadow = true;
       rm.castShadow = true; rm.receiveShadow = true;
       g.add(wm, rm);
+      if (this.roofRepair) {
+        // Reconstruct closed pitched roofs over defective slanted buildings (lod1.3
+        // shattered plates, flat-only / missing roofs). The defective plates are REMOVED
+        // from the cell roof mesh and replaced by the closed shell — no torn edges,
+        // white gaps or floating scraps left underneath.
+        const f32 = roofs.attributes.position.data.array;
+        const cellBuildings = this.meta.filter((b) => b.cell === c.key);
+        const plan = {};
+        const repairs = computeRoofRepairs(f32, cellBuildings, plan);
+        if (repairs.length) {
+          const old = rm.geometry;
+          rm.geometry = roofGeometryWithout(f32, plan.removeTris);
+          old.dispose();
+        }
+        for (const rp of repairs) {
+          const mesh = new THREE.Mesh(repairGeometry(rp), wallMat);
+          mesh.name = 'roofRepair';
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          g.add(mesh);
+        }
+        this.stats.roofRepairs += repairs.length;
+      }
       this.group.add(g);
       const units = this._cellFacadeUnits(wm.geometry);
       this.cells.set(c.key, { group: g, center: this.cellCenter(c), units });
