@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadManifest, loadPilot, loadTrees, loadBuildingsMeta, loadSurfaces } from './loader.js';
 import { createRenderer, createCamera, createLights, createControls, ViewController, setCityBox } from './scene.js';
+import { createOutlinePass } from './outline.js';
 import { createWater } from './water.js';
 import { createTrees } from './trees.js';
 import { createPilot } from './pilot.js';
@@ -32,12 +33,16 @@ async function boot() {
 
   const scene = new THREE.Scene();
   scene.background = null;   // transparent: dotted cream paper shows around the city (reference style)
-  scene.fog = new THREE.FogExp2(0xf2ead8, 0.00016);
+  scene.fog = new THREE.FogExp2(0xf4f1e6, 0.00016);
   const renderer = createRenderer(canvas);
+  // accumulate draw calls across the scene pass + outline post-pass per frame
+  renderer.info.autoReset = false;
   const camera = createCamera(window.innerWidth / window.innerHeight);
   const lights = createLights(scene);
   const controls = createControls(camera, renderer.domElement);
   const vc = new ViewController(camera, controls, renderer);
+  const outline = createOutlinePass(renderer, scene, camera);
+  { const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); outline.setSize(sz.x, sz.y); }
 
   // ground / streets / green / bridges
   const ground = new THREE.Mesh(surfaces.terrain, surfMat); ground.receiveShadow = true; ground.name = 'ground';
@@ -148,7 +153,15 @@ async function boot() {
 
   function renderNow() {
     const t0 = performance.now();
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    // Zoom-adaptive ink: full contours at street scale (pilot/dom), faded at city
+    // scale where objects are only a few pixels and 1px lines would muddy the mass.
+    // Ortho zoom lives in camera.zoom (frustum bounds stay ±FRUSTUM), so the true
+    // half-height = (top-bottom)/(2*zoom).
+    const halfH = (camera.top - camera.bottom) / (2 * camera.zoom);
+    const fade = Math.min(1, Math.max(0, (350 - halfH) / 250));
+    outline.uniforms.strength.value = 0.12 + 0.43 * fade;
+    outline.render();
     const ms = performance.now() - t0;
     perf.count++; perf.ms.push(ms);
     if (perf.ms.length > 240) perf.ms.shift();
@@ -226,14 +239,56 @@ async function boot() {
 
     if (dirty) { dirty = false; renderNow(); }
   }
-  window.addEventListener('resize', () => { vc.resize(); invalidate(); });
+  window.addEventListener('resize', () => {
+    vc.resize();
+    const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+    outline.setSize(sz.x, sz.y);
+    invalidate();
+  });
   setProgress(1, 'Готово');
   frame();
 
   // hooks for automated QA
   window.__APP = {
-    scene, camera, renderer, vc, buildings, life, water, pilot: pilotLayer, trees: treeLayer, lights,
+    scene, camera, renderer, vc, buildings, life, water, pilot: pilotLayer, trees: treeLayer, lights, outline,
     invalidate,
+    // Measure the light rig empirically: white Lambert planes (horizontal, sun-facing
+    // vertical, shaded vertical) rendered in an isolated shadow-free scene. Returns
+    // sRGB-encoded factors; linear factor = s2l(value). Used to calibrate PALETTE.
+    lightFactors: () => {
+      const cal = new THREE.Scene();
+      cal.add(new THREE.HemisphereLight(lights.hemi.color, lights.hemi.groundColor, lights.hemi.intensity));
+      const d = new THREE.DirectionalLight(lights.dir.color, lights.dir.intensity);
+      d.position.copy(lights.dir.position);
+      const f = new THREE.DirectionalLight(lights.fill.color, lights.fill.intensity);
+      f.position.copy(lights.fill.position);
+      cal.add(d, f);
+      const geo = new THREE.PlaneGeometry(10, 10);
+      const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const az = new THREE.Vector3(lights.dir.position.x, 0, lights.dir.position.z).normalize();
+      const mk = (n) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        cal.add(m); return m;
+      };
+      const planes = { h: mk(new THREE.Vector3(0, 1, 0)), vb: mk(az), vd: mk(az.clone().negate()) };
+      const cam = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
+      const out = {};
+      for (const [k, m] of Object.entries(planes)) {
+        for (const [k2, m2] of Object.entries(planes)) m2.visible = (k2 === k);
+        const n = new THREE.Vector3(0, 0, 1).applyQuaternion(m.quaternion);
+        cam.position.copy(n).multiplyScalar(20);
+        cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+        renderer.render(cal, cam);
+        const gl = renderer.getContext();
+        const px = new Uint8Array(4);
+        gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        out[k] = [px[0] / 255, px[1] / 255, px[2] / 255];
+      }
+      geo.dispose(); mat.dispose();
+      invalidate();
+      return out;
+    },
     setView: (k) => { vc.setView(k); markView(k); invalidate(); },
     snapView: (k) => {
       vc.snap(k); markView(k);
