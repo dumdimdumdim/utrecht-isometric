@@ -1,6 +1,6 @@
 // Pure configuration: palette, levels, camera presets. No three imports (node-testable).
 // Visible build tag so a stale browser tab is immediately obvious to the user.
-export const BUILD = 'r9 · 2026-11-23';
+export const BUILD = 'r10 · 2026-11-23';
 // r8 pastel-paper palette (Amsterdam illustrated-map reference): lighter, dustier
 // brick-pinks/creams/powder-blues, lavender-gray + soft terracotta roofs, calm mint
 // canals, warm sand streets, soft green + muted autumn crowns. Thin warm object
