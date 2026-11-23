@@ -318,6 +318,37 @@ test('r10 decimation: a long facade run (>= 4 m) keeps a window at district zoom
   assert.ok(decim.length <= Math.ceil(20 / 8) + 1, 'decimation thins to ~1 per 8 m');
 });
 
+// ---- r11 narrow-facet guarantees ----------------------------------------------
+
+// A tall building's full-height pilaster strip is only ~0.9 m wide (below the normal
+// 1.5 m run gate). The tall narrow pass must glaze it with a 0.7 m window per floor.
+test('r11 tall narrow facet: a 0.9 m full-height strip on a tall building gets windows', () => {
+  const { pos, nor } = quad([10, 0, 0], [10, 0, 0.9], [10, 30, 0.9], [10, 30, 0], [1, 0, 0]);
+  const units = facadeUnitsFromWalls(pos, nor, null);
+  assert.ok(units.length >= 3, `tall narrow strip must be glazed, got ${units.length}`);
+  for (const u of units) {
+    assert.ok(u.w <= 0.9, `narrow window width <= 0.9, got ${u.w}`);
+    assert.ok(u.y - u.h / 2 >= 3.0 - 1e-6, 'minY respected');
+    assert.ok(u.y + u.h / 2 <= 30 - 0.12 + 1e-6, 'below roofline');
+    assert.ok(dirOf(u)[0] > 0.99, 'faces +X');
+  }
+});
+
+// A small house (h >= 6 m) whose facades are split into bands with usable 1.5-1.8 m
+// (below the normal 1.8 m gate) would be left with a "couple". The narrow pass must
+// glaze each >= 3 m facade band so the building reaches >= 3 windows.
+test('r11 narrow house: h>=6 m building with low usable bands reaches >= 3 windows', () => {
+  const band = (z0, z1) => quad([10, 3, z0], [10, 3, z1], [10, 4.6, z1], [10, 4.6, z0], [1, 0, 0]);
+  const strip = quad([10, 0, 25], [10, 0, 25.9], [10, 7, 25.9], [10, 7, 25], [1, 0, 0]);
+  const { pos, nor } = concat(band(0, 4), band(7, 11), band(14, 18), strip);
+  const units = facadeUnitsFromWalls(pos, nor, null);
+  assert.ok(units.length >= 3, `small house must reach >= 3 windows, got ${units.length}`);
+  for (const u of units) {
+    assert.ok(u.w <= 0.8 + 1e-6, `narrow window width <= 0.8, got ${u.w}`);
+    assert.ok(u.y - u.h / 2 >= 3.0 - 1e-6, 'minY respected');
+  }
+});
+
 // ---- r10 real-data per-building regression (all 64 cells) ---------------------
 // Fixed eligibility: a building is eligible if it has >=1 STREET facade with
 // len>=6 m and floors>=2 (height/3). On that population the defect classes must be
@@ -371,7 +402,7 @@ test('r10 real-data: per-building classes a/b/c = 0 on the eligible population',
       area += 0.5*Math.hypot(e1y*e2z-e1z*e2y, e1z*e2x-e1x*e2z, e1x*e2y-e1y*e2x);
     } return area;
   };
-  let eligible = 0, cA = 0, cB = 0, cC = 0, blankElig = 0, coupleElig = 0, belowMinY = 0, totalBuildings = 0;
+  let eligible = 0, cA = 0, cB = 0, cC = 0, blankElig = 0, coupleElig = 0, belowMinY = 0, totalBuildings = 0, tallZero = 0, narrowCouple = 0;
   for (const key of cells) {
     const { pos, nor } = loadWall(key);
     for (const b of meta.filter((bb) => bb.cell === key)) {
@@ -399,6 +430,8 @@ test('r10 real-data: per-building classes a/b/c = 0 on the eligible population',
         }
       }
       const floors = (b.top - b.base)/3, nWin = units.length;
+      if (b.h >= 9 && nWin === 0) tallZero++;
+      if (b.h >= 6 && nWin < 3) narrowCouple++;
       const streetF = facades.filter((f) => f.street);
       const maxArea = streetF.length ? Math.max(...streetF.map((f) => f.area)) : 0;
       const streetLong = streetF.filter((f) => f.len >= 3);
@@ -422,4 +455,6 @@ test('r10 real-data: per-building classes a/b/c = 0 on the eligible population',
   assert.equal(blankElig, 0, `no eligible building may be blank, got ${blankElig}`);
   assert.equal(coupleElig, 0, `no eligible building may have a couple (<3), got ${coupleElig}`);
   assert.equal(belowMinY, 0, `no window may sit below minY=3.0, got ${belowMinY}`);
+  assert.equal(tallZero, 0, `r11: no tall (h>=9 m) building may have 0 windows, got ${tallZero}`);
+  assert.equal(narrowCouple, 0, `r11: no h>=6 m building may have <3 windows, got ${narrowCouple}`);
 });

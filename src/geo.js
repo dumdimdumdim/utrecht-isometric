@@ -251,14 +251,16 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
   // corners are backed by real wall at BOTH the bottom and top edge (no floating over
   // voids/recesses), below the roofline and above minY. `forceOne` guarantees >=1 window
   // on an eligible facade by scanning for any fully-supported slot when the grid misses.
-  const glazePlane = (tris, smin, smax, ymin, ymax, nx, nz, off, rec, forceOne, snap) => {
+  const glazePlane = (tris, smin, smax, ymin, ymax, nx, nz, off, rec, forceOne, snap, narrow = false) => {
     const dx = -nz, dz = nx;
     const len = smax - smin;
     const base = Math.max(ymin, minY);
     const usable = ymax - base;
+    const wWin = narrow ? (typeof narrow === 'number' ? narrow : 0.8) : winW;
+    const minLen = narrow ? wWin + 0.1 : 1.5;
     rec.candidates = 0; rec.rejCoverage = 0; rec.rejRoofline = 0; rec.placed = 0;
-    if (len < 1.5 || usable < 1.8) { rec.killed = len < 1.5 ? 'shortRun' : 'lowUsable'; return 0; }
-    const count = Math.max(1, Math.floor((len - 1.5) / spacing));
+    if (len < minLen || usable < (narrow ? 1.5 : 1.8)) { rec.killed = len < minLen ? 'shortRun' : 'lowUsable'; return 0; }
+    const count = narrow ? 1 : Math.max(1, Math.floor((len - 1.5) / spacing));
     const floors = clamp(Math.round(usable / floorH), 1, 8);
     const wh = Math.min(winH, usable - 1.02);
     const ry = Math.atan2(nx, nz);
@@ -317,6 +319,20 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     for (let f = 0; f < floors; f++) {
       const y = base + 0.9 + f * floorH + wh * 0.5;
       if (y + wh * 0.5 > ymax - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
+      if (narrow) {
+        // One narrow window per floor, centred on the facet; if the centre sits over a
+        // void, scan the facet for a supported slot. Non-coplanar facets stay separate.
+        const cl = coverage(y - wh / 2 + 0.02), ch = coverage(y + wh / 2 - 0.02);
+        const sC = (smin + smax) / 2;
+        rec.candidates++;
+        let done = false;
+        if (supported(cl, ch, sC, wWin)) { place(sC, y, wWin, wh, 'window'); done = true; }
+        else for (let s = smin + wWin / 2; s <= smax - wWin / 2 + 1e-6; s += 0.2) {
+          if (supported(cl, ch, s, wWin)) { place(s, y, wWin, wh, 'window'); done = true; break; }
+        }
+        if (!done) { rec.rejCoverage++; if (opts.audit) opts.audit.kills.coverageSlots++; }
+        continue;
+      }
       for (let c = 0; c < count; c++) {
         const s = lerp(smin + margin, smax - margin, (c + 0.5) / count);
         const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
@@ -447,6 +463,34 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       if (opts.audit && rec.killed) opts.audit.kills[rec.killed]++;
     }
   }
+  // r11 narrow-facet guarantees. Operate on individual runs (NOT the coarse merge) so
+  // non-coplanar facets of a tower stay separate and each gets its own window. Windows
+  // snap to the nearest real wall triangle (onWall <= 0.15) and respect minY / roofline.
+  let bldgTop = -1e9, bldgBot = 1e9;
+  for (const r of allRuns) { if (r.ymax > bldgTop) bldgTop = r.ymax; if (r.ymin < bldgBot) bldgBot = r.ymin; }
+  const bldgH = bldgTop - bldgBot;
+  const narrowRetry = (r, w) => {
+    const len = r.smax - r.smin, usable = r.ymax - Math.max(r.ymin, minY);
+    if (len < w + 0.1 || usable < 1.5) return 0;
+    const rec = opts.audit ? {
+      nx: r.nx, nz: r.nz, off: r.off, smin: r.smin, smax: r.smax, ymin: r.ymin, ymax: r.ymax,
+      len, usable, base: Math.max(r.ymin, minY), killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0, narrow: true,
+    } : { killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0 };
+    if (opts.audit) opts.audit.runs.push(rec);
+    const p = glazePlane(r.tris, r.smin, r.smax, r.ymin, r.ymax, r.nx, r.nz, r.off, rec, false, true, w);
+    if (opts.audit && rec.killed) opts.audit.kills[rec.killed]++;
+    r.placed += p;
+    return p;
+  };
+  // (1) Tall buildings (h >= 9 m, >= 3 floors): a 0.7 m window on every unglazed facet
+  //     >= 0.8 m (tower pilaster strips are ~0.8-1.0 m wide), one per floor. Goal: no
+  //     tall building left with zero windows. Non-coplanar facets stay separate.
+  if (bldgH >= 9) for (const r of allRuns) if (r.placed === 0) narrowRetry(r, 0.7);
+  // (2) Small buildings (h >= 6 m) still carrying only a "couple" (< 3 windows): glaze
+  //     each unglazed facade >= 3 m with a 0.8 m window, one per floor (usable >= 1.5 m
+  //     catches ground-floor bands split by a horizontal course). Goal: no h >= 6 m
+  //     building with < 3 windows unless its facades are genuinely too short / low.
+  if (bldgH >= 6 && units.length < 3) for (const r of allRuns) if (r.placed === 0 && (r.smax - r.smin) >= 3) narrowRetry(r, 0.8);
   return units;
 }
 
