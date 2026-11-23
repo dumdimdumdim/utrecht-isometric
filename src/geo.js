@@ -7,6 +7,49 @@ export function hash01(seed) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+// Squared distance from point P to triangle (A,B,C) given as flat pos[] indices (Ericson).
+export function ptTriDist2(px, py, pz, pos, a, b, c) {
+  const ax = pos[a], ay = pos[a + 1], az = pos[a + 2];
+  const bx = pos[b], by = pos[b + 1], bz = pos[b + 2];
+  const cx = pos[c], cy = pos[c + 1], cz = pos[c + 2];
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const acx = cx - ax, acy = cy - ay, acz = cz - az;
+  const apx = px - ax, apy = py - ay, apz = pz - az;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return apx * apx + apy * apy + apz * apz;
+  const bpx = px - bx, bpy = py - by, bpz = pz - bz;
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return bpx * bpx + bpy * bpy + bpz * bpz;
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const v = d1 / (d1 - d3);
+    const qx = apx - v * abx, qy = apy - v * aby, qz = apz - v * abz;
+    return qx * qx + qy * qy + qz * qz;
+  }
+  const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return cpx * cpx + cpy * cpy + cpz * cpz;
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const w = d2 / (d2 - d6);
+    const qx = apx - w * acx, qy = apy - w * acy, qz = apz - w * acz;
+    return qx * qx + qy * qy + qz * qz;
+  }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+    const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+    const qx = bpx - w * (cx - bx), qy = bpy - w * (cy - by), qz = bpz - w * (cz - bz);
+    return qx * qx + qy * qy + qz * qz;
+  }
+  const denom = 1 / (va + vb + vc);
+  const v = vb * denom, w = vc * denom;
+  const qx = apx - (abx * v + acx * w), qy = apy - (aby * v + acy * w), qz = apz - (abz * v + acz * w);
+  return qx * qx + qy * qy + qz * qz;
+}
+
 // Catmull-Rom spline through 2D control points [x,z].
 export function catmullRom(p0, p1, p2, p3, t) {
   const t2 = t * t, t3 = t2 * t;
@@ -203,7 +246,126 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     bk.nxS += nx; bk.nzS += nz; bk.n++;
     bk.tris.push({ a, b, c, px, pz });
   }
+  // Glaze one wall plane (a run, or a merged coarse facade in the fallback pass).
+  // Lays a proportional grid (spacing × floors) and keeps only slots whose centre +
+  // corners are backed by real wall at BOTH the bottom and top edge (no floating over
+  // voids/recesses), below the roofline and above minY. `forceOne` guarantees >=1 window
+  // on an eligible facade by scanning for any fully-supported slot when the grid misses.
+  const glazePlane = (tris, smin, smax, ymin, ymax, nx, nz, off, rec, forceOne, snap, narrow = false) => {
+    const dx = -nz, dz = nx;
+    const len = smax - smin;
+    const base = Math.max(ymin, minY);
+    const usable = ymax - base;
+    const wWin = narrow ? (typeof narrow === 'number' ? narrow : 0.8) : winW;
+    const minLen = narrow ? wWin + 0.1 : 1.5;
+    rec.candidates = 0; rec.rejCoverage = 0; rec.rejRoofline = 0; rec.placed = 0;
+    if (len < minLen || usable < (narrow ? 1.5 : 1.8)) { rec.killed = len < minLen ? 'shortRun' : 'lowUsable'; return 0; }
+    const count = narrow ? 1 : Math.max(1, Math.floor((len - 1.5) / spacing));
+    const floors = clamp(Math.round(usable / floorH), 1, 8);
+    const wh = Math.min(winH, usable - 1.02);
+    const ry = Math.atan2(nx, nz);
+    // Exact union of s-intervals where the wall surface exists at height h (edge crossings).
+    const coverage = (h) => {
+      const ivs = [];
+      for (const tr of tris) {
+        const s = tr.s, y = tr.y, xs = [];
+        for (let e = 0; e < 3; e++) {
+          const i = e, j = (e + 1) % 3;
+          if ((y[i] <= h && y[j] > h) || (y[j] <= h && y[i] > h)) {
+            const tt = (h - y[i]) / (y[j] - y[i]);
+            xs.push(s[i] + (s[j] - s[i]) * tt);
+          }
+        }
+        if (xs.length >= 2) ivs.push([Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1])]);
+      }
+      ivs.sort((p, q) => p[0] - q[0]);
+      const merged = [];
+      for (const iv of ivs) {
+        const last = merged[merged.length - 1];
+        if (last && iv[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], iv[1]);
+        else merged.push([iv[0], iv[1]]);
+      }
+      return merged;
+    };
+    const pointCov = (cov, p) => { for (const iv of cov) if (iv[0] <= p + 1e-6 && iv[1] >= p - 1e-6) return true; return false; };
+    const supported = (covLo, covHi, s, w) => {
+      for (const p of [s - w / 2 + 0.02, s, s + w / 2 - 0.02]) {
+        if (!pointCov(covLo, p) || !pointCov(covHi, p)) return false;
+      }
+      return true;
+    };
+    const place = (s, yc, w, h, kind) => {
+      // Fallback merged planes span slightly stepped walls (offset spread up to 0.25 m).
+      // Snap each window to the constituent wall segment under it so it sits 0.06 m proud
+      // of the REAL surface (onWall <= 0.15), not the averaged plane.
+      let o = off;
+      if (snap) {
+        // Snap to the geometrically nearest wall triangle across ALL buckets (true 3D
+        // distance), then project its centroid onto this plane's normal. The window sits
+        // 0.06 m proud of the REAL surface even when the merged plane spans stepped walls.
+        const cx = nx * off + dx * s, cz = nz * off + dz * s;
+        let bd = 1e9, bpx = 0, bpz = 0;
+        for (const tr of allTris) {
+          const d2 = ptTriDist2(cx, yc, cz, pos, tr.a, tr.b, tr.c);
+          if (d2 < bd) { bd = d2; bpx = tr.px; bpz = tr.pz; }
+        }
+        if (bd < 1e9) o = nx * bpx + nz * bpz;
+      }
+      const x = nx * o + dx * s + nx * 0.06, z = nz * o + dz * s + nz * 0.06;
+      rec.placed++; if (opts.audit) opts.audit.placed++;
+      units.push({ x, y: yc, z, ry, w, h, kind, seed: Math.round((x * 73 + z * 131 + yc * 17) * 100) });
+    };
+    const margin = Math.min(0.8, len * 0.25);
+    for (let f = 0; f < floors; f++) {
+      const y = base + 0.9 + f * floorH + wh * 0.5;
+      if (y + wh * 0.5 > ymax - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
+      if (narrow) {
+        // One narrow window per floor, centred on the facet; if the centre sits over a
+        // void, scan the facet for a supported slot. Non-coplanar facets stay separate.
+        const cl = coverage(y - wh / 2 + 0.02), ch = coverage(y + wh / 2 - 0.02);
+        const sC = (smin + smax) / 2;
+        rec.candidates++;
+        let done = false;
+        if (supported(cl, ch, sC, wWin)) { place(sC, y, wWin, wh, 'window'); done = true; }
+        else for (let s = smin + wWin / 2; s <= smax - wWin / 2 + 1e-6; s += 0.2) {
+          if (supported(cl, ch, s, wWin)) { place(s, y, wWin, wh, 'window'); done = true; break; }
+        }
+        if (!done) { rec.rejCoverage++; if (opts.audit) opts.audit.kills.coverageSlots++; }
+        continue;
+      }
+      for (let c = 0; c < count; c++) {
+        const s = lerp(smin + margin, smax - margin, (c + 0.5) / count);
+        const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
+        const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : wh;
+        const yc = isDoor ? base + 1.1 : y;
+        rec.candidates++;
+        const cl = coverage(yc - h / 2 + 0.02), ch = coverage(yc + h / 2 - 0.02);
+        if (!supported(cl, ch, s, w)) {
+          rec.rejCoverage++;
+          if (opts.audit) { opts.audit.kills.coverageSlots++; if (!pointCov(cl, s)) opts.audit.coverageFail.b++; if (!pointCov(ch, s)) opts.audit.coverageFail.t++; }
+          continue;
+        }
+        place(s, yc, w, h, isDoor ? 'door' : 'window');
+      }
+    }
+    // Guarantee >=1 window on an eligible facade: scan for any fully-supported slot.
+    if (forceOne && rec.placed === 0) {
+      outer:
+      for (let f = 0; f < floors; f++) {
+        const y = base + 0.9 + f * floorH + wh * 0.5;
+        if (y + wh * 0.5 > ymax - 0.12 || y - wh * 0.5 < base) continue;
+        const cl = coverage(y - wh / 2 + 0.02), ch = coverage(y + wh / 2 - 0.02);
+        for (let s = smin + winW / 2; s <= smax - winW / 2; s += 0.25) {
+          if (supported(cl, ch, s, winW)) { place(s, y, winW, wh, 'window'); break outer; }
+        }
+      }
+    }
+    return rec.placed;
+  };
+
   const units = [];
+  const allRuns = [];   // for the coarse-plane fallback pass
+  const allTris = [];   // every kept wall tri, for fallback on-wall snapping
   for (const bk of buckets.values()) {
     let nx = bk.nxS / bk.n, nz = bk.nzS / bk.n;
     const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
@@ -223,9 +385,10 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     off /= kept.length;
     const dx = -nz, dz = nx;
     const tris = kept.map((tr) => {
+      allTris.push(tr);
       const s = [pos[tr.a] * dx + pos[tr.a + 2] * dz, pos[tr.b] * dx + pos[tr.b + 2] * dz, pos[tr.c] * dx + pos[tr.c + 2] * dz];
       const y = [pos[tr.a + 1], pos[tr.b + 1], pos[tr.c + 1]];
-      return { s, y, smin: Math.min(s[0], s[1], s[2]), smax: Math.max(s[0], s[1], s[2]), ymin: Math.min(y[0], y[1], y[2]), ymax: Math.max(y[0], y[1], y[2]) };
+      return { s, y, smin: Math.min(s[0], s[1], s[2]), smax: Math.max(s[0], s[1], s[2]), ymin: Math.min(y[0], y[1], y[2]), ymax: Math.max(y[0], y[1], y[2]), off: nx * tr.px + nz * tr.pz, a: tr.a, b: tr.b, c: tr.c };
     });
     // Split into contiguous wall runs; a gap between buildings ends a run. Windows are
     // still coverage-tested, so even inside a run nothing is placed where wall is absent.
@@ -242,90 +405,92 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     }
     for (const run of runs) {
       const len = run.smax - run.smin;
-      // Never glaze below street level: werfmuren run down to the water, and windows
-      // there would project onto the canal surface ("windows in the river").
       const base = Math.max(run.ymin, minY);
       const usable = run.ymax - base;
       const rec = opts.audit ? {
         nx, nz, off, smin: run.smin, smax: run.smax, ymin: run.ymin, ymax: run.ymax,
         len, usable, base, killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0,
-      } : null;
+      } : { killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0 };
       if (opts.audit) opts.audit.runs.push(rec);
-      if (len < 1.5 || usable < 1.8) {
-        if (rec) { rec.killed = len < 1.5 ? 'shortRun' : 'lowUsable'; opts.audit.kills[rec.killed]++; }
-        continue;
-      }
-      const count = Math.max(1, Math.floor((len - 1.5) / spacing));
-      const floors = clamp(Math.round(usable / floorH), 1, 8);
-      // Low walls get a shorter window instead of none: first row 0.9 m above base,
-      // roofline margin 0.12 m; tall walls keep the full winH.
-      const wh = Math.min(winH, usable - 1.02);
-      const ry = Math.atan2(nx, nz);
-      // Union of s-intervals where the run's wall surface exists at height h.
-      const coverage = (h) => {
-        const ivs = [];
-        for (const tr of run.tris) {
-          const s = tr.s, y = tr.y, xs = [];
-          for (let e = 0; e < 3; e++) {
-            const i = e, j = (e + 1) % 3;
-            if ((y[i] <= h && y[j] > h) || (y[j] <= h && y[i] > h)) {
-              const tt = (h - y[i]) / (y[j] - y[i]);
-              xs.push(s[i] + (s[j] - s[i]) * tt);
-            }
-          }
-          if (xs.length >= 2) ivs.push([Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1])]);
-        }
-        ivs.sort((p, q) => p[0] - q[0]);
-        const merged = [];
-        for (const iv of ivs) {
-          const last = merged[merged.length - 1];
-          if (last && iv[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], iv[1]);
-          else merged.push([iv[0], iv[1]]);
-        }
-        return merged;
-      };
-      const pointCov = (cov, p) => {
-        for (const iv of cov) if (iv[0] <= p + 1e-6 && iv[1] >= p - 1e-6) return true;
-        return false;
-      };
-      const margin = Math.min(0.8, len * 0.25);
-      for (let f = 0; f < floors; f++) {
-        const y = base + 0.9 + f * floorH + wh * 0.5;
-        if (y + wh * 0.5 > run.ymax - 0.12) { if (rec) { rec.rejRoofline++; opts.audit.kills.rooflineSlots++; } continue; }
-        for (let c = 0; c < count; c++) {
-          const s = lerp(run.smin + margin, run.smax - margin, (c + 0.5) / count);
-          const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
-          const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : wh;
-          const yc = isDoor ? base + 1.1 : y;
-          // Centre + both corners on the wall at bottom & top heights (2 heights,
-          // 3 points): pilasters/stepped walls no longer kill whole facades, but a
-          // slot spanning a gap or notch still fails (centre or corner in the void).
-          const covLo = coverage(yc - h / 2 + 0.02), covHi = coverage(yc + h / 2 - 0.02);
-          let okLo = true, okHi = true;
-          for (const p of [s - w / 2 + 0.02, s, s + w / 2 - 0.02]) {
-            if (!pointCov(covLo, p)) okLo = false;
-            if (!pointCov(covHi, p)) okHi = false;
-          }
-          if (rec) rec.candidates++;
-          if (!okLo || !okHi) {
-            if (rec) {
-              rec.rejCoverage++; opts.audit.kills.coverageSlots++;
-              if (!okLo) opts.audit.coverageFail.b++; if (!okHi) opts.audit.coverageFail.t++;
-            }
-            continue;
-          }
-          const x = nx * off + dx * s + nx * 0.06;
-          const z = nz * off + dz * s + nz * 0.06;
-          if (rec) { rec.placed++; opts.audit.placed++; }
-          units.push({
-            x, y: yc, z, ry, w, h,
-            kind: isDoor ? 'door' : 'window',
-            seed: Math.round((x * 73 + z * 131 + yc * 17) * 100),
-          });
-        }
-      }
+      glazePlane(run.tris, run.smin, run.smax, run.ymin, run.ymax, nx, nz, off, rec, false);
+      if (opts.audit && rec.killed) opts.audit.kills[rec.killed]++;
+      allRuns.push({ nx, nz, off, smin: run.smin, smax: run.smax, ymin: run.ymin, ymax: run.ymax, tris: run.tris, placed: rec.placed });
     }
   }
+  // Per-facade-plane fallback (r10): merge coplanar runs (angle 0.03 rad / offset 0.25 m,
+  // s-gap 2 m) so pilasters / stepped fragments / erkers glaze as ONE facade instead of
+  // dying as short runs. Only planes that got ZERO windows from the per-run pass and are
+  // eligible (street-scale length >= 6 m and usable height >= 5.5 m ≈ 2 floors) are glazed
+  // here, with a >= 1-window guarantee. Coverage still rejects real voids (arcades, glass).
+  const coarse = new Map();
+  for (const r of allRuns) {
+    const k = Math.round(Math.atan2(r.nx, r.nz) / 0.03) + '_' + Math.round(r.off / 0.25);
+    let g = coarse.get(k); if (!g) { g = []; coarse.set(k, g); } g.push(r);
+  }
+  for (const g of coarse.values()) {
+    g.sort((a, b) => a.smin - b.smin);
+    const merged = [];
+    for (const r of g) {
+      const last = merged[merged.length - 1];
+      if (last && r.smin <= last.smax + 2.0 && Math.abs(r.off - last.off) < 0.3) {
+        last.smax = Math.max(last.smax, r.smax);
+        last.ymin = Math.min(last.ymin, r.ymin); last.ymax = Math.max(last.ymax, r.ymax);
+        last.placed += r.placed;
+        last.tris = last.tris.concat(r.tris);
+        last.nxS += r.nx; last.nzS += r.nz; last.n++;
+        last.offS += r.off * r.tris.length; last.ntri += r.tris.length;
+        last.off = last.offS / last.ntri;
+        last.segs.push({ smin: r.smin, smax: r.smax, off: r.off });
+      } else merged.push({
+        smin: r.smin, smax: r.smax, ymin: r.ymin, ymax: r.ymax, placed: r.placed, tris: r.tris.slice(),
+        nxS: r.nx, nzS: r.nz, n: 1, offS: r.off * r.tris.length, ntri: r.tris.length, off: r.off,
+        segs: [{ smin: r.smin, smax: r.smax, off: r.off }],
+      });
+    }
+    for (const m of merged) {
+      const len = m.smax - m.smin;
+      const usable = m.ymax - Math.max(m.ymin, minY);
+      if (m.placed > 0 || len < 6 || usable < 5.5) continue;
+      let nx = m.nxS / m.n, nz = m.nzS / m.n;
+      const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+      const off = m.offS / m.ntri;
+      const rec = opts.audit ? {
+        nx, nz, off, smin: m.smin, smax: m.smax, ymin: m.ymin, ymax: m.ymax,
+        len, usable, base: Math.max(m.ymin, minY), killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0, fallback: true,
+      } : { killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0 };
+      if (opts.audit) opts.audit.runs.push(rec);
+      glazePlane(m.tris, m.smin, m.smax, m.ymin, m.ymax, nx, nz, off, rec, true, true);
+      if (opts.audit && rec.killed) opts.audit.kills[rec.killed]++;
+    }
+  }
+  // r11 narrow-facet guarantees. Operate on individual runs (NOT the coarse merge) so
+  // non-coplanar facets of a tower stay separate and each gets its own window. Windows
+  // snap to the nearest real wall triangle (onWall <= 0.15) and respect minY / roofline.
+  let bldgTop = -1e9, bldgBot = 1e9;
+  for (const r of allRuns) { if (r.ymax > bldgTop) bldgTop = r.ymax; if (r.ymin < bldgBot) bldgBot = r.ymin; }
+  const bldgH = bldgTop - bldgBot;
+  const narrowRetry = (r, w) => {
+    const len = r.smax - r.smin, usable = r.ymax - Math.max(r.ymin, minY);
+    if (len < w + 0.1 || usable < 1.5) return 0;
+    const rec = opts.audit ? {
+      nx: r.nx, nz: r.nz, off: r.off, smin: r.smin, smax: r.smax, ymin: r.ymin, ymax: r.ymax,
+      len, usable, base: Math.max(r.ymin, minY), killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0, narrow: true,
+    } : { killed: null, candidates: 0, rejRoofline: 0, rejCoverage: 0, placed: 0 };
+    if (opts.audit) opts.audit.runs.push(rec);
+    const p = glazePlane(r.tris, r.smin, r.smax, r.ymin, r.ymax, r.nx, r.nz, r.off, rec, false, true, w);
+    if (opts.audit && rec.killed) opts.audit.kills[rec.killed]++;
+    r.placed += p;
+    return p;
+  };
+  // (1) Tall buildings (h >= 9 m, >= 3 floors): a 0.7 m window on every unglazed facet
+  //     >= 0.8 m (tower pilaster strips are ~0.8-1.0 m wide), one per floor. Goal: no
+  //     tall building left with zero windows. Non-coplanar facets stay separate.
+  if (bldgH >= 9) for (const r of allRuns) if (r.placed === 0) narrowRetry(r, 0.7);
+  // (2) Small buildings (h >= 6 m) still carrying only a "couple" (< 3 windows): glaze
+  //     each unglazed facade >= 3 m with a 0.8 m window, one per floor (usable >= 1.5 m
+  //     catches ground-floor bands split by a horizontal course). Goal: no h >= 6 m
+  //     building with < 3 windows unless its facades are genuinely too short / low.
+  if (bldgH >= 6 && units.length < 3) for (const r of allRuns) if (r.placed === 0 && (r.smax - r.smin) >= 3) narrowRetry(r, 0.8);
   return units;
 }
 
