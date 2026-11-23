@@ -349,6 +349,28 @@ test('r11 narrow house: h>=6 m building with low usable bands reaches >= 3 windo
   }
 });
 
+// ---- r11b full-height high-rise bands -----------------------------------------
+
+// A high-rise facet TAPERS toward the roofline (0.9 m wide at the base, 0.55 m at the
+// top). The old 8-floor cap left every band above ~27 m blank. Rows must now run to the
+// roofline, fitting a smaller window (>=0.45 m) to the narrowing wall at each height.
+test('r11b tapering high-rise: windows fill every 3 m band up to the roofline', () => {
+  const { pos, nor } = quad([10, 3, -0.45], [10, 3, 0.45], [10, 39, 0.275], [10, 39, -0.275], [1, 0, 0]);
+  const units = facadeUnitsFromWalls(pos, nor, null);
+  assert.ok(units.length >= 10, `tapering tower facet must carry full-height rows, got ${units.length}`);
+  assert.ok(units.some(u => u.y > 30), 'must have windows in the upper half (y > 30 m)');
+  // no empty 3 m band above 6 m up to the roofline (39 m)
+  for (let lo = 6; lo < 39; lo += 3) {
+    assert.ok(units.some(u => u.y >= lo && u.y < lo + 3), `band ${lo}-${lo + 3} m must not be blank`);
+  }
+  for (const u of units) {
+    assert.ok(u.w >= 0.45 - 1e-6 && u.w <= 0.9 + 1e-6, `tapered window width 0.45-0.9, got ${u.w}`);
+    assert.ok(u.y - u.h / 2 >= 3.0 - 1e-6, 'minY respected');
+    assert.ok(u.y + u.h / 2 <= 39 - 0.12 + 1e-6, 'below roofline');
+    assert.ok(dirOf(u)[0] > 0.99, 'faces +X');
+  }
+});
+
 // ---- r10 real-data per-building regression (all 64 cells) ---------------------
 // Fixed eligibility: a building is eligible if it has >=1 STREET facade with
 // len>=6 m and floors>=2 (height/3). On that population the defect classes must be

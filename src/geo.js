@@ -113,7 +113,7 @@ export function facadeUnits(b, opts = {}) {
   const winW = opts.winW || 1.1, winH = opts.winH || 1.5;
   const spacing = opts.spacing || 2.4;
   const units = [];
-  const floors = clamp(b.floors || Math.round((b.top - b.base) / floorH), 1, 8);
+  const floors = clamp(b.floors || Math.round((b.top - b.base) / floorH), 1, 20);
   const sides = [
     { nx: 0, nz: -1, x0: b.minx, x1: b.maxx, z: b.minz, axis: 'x' }, // south face
     { nx: 0, nz: 1, x0: b.minx, x1: b.maxx, z: b.maxz, axis: 'x' },  // north face
@@ -257,11 +257,16 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     const base = Math.max(ymin, minY);
     const usable = ymax - base;
     const wWin = narrow ? (typeof narrow === 'number' ? narrow : 0.8) : winW;
-    const minLen = narrow ? wWin + 0.1 : 1.5;
+    // High-rise narrow facets (floors>=6, usable>=17 m) taper toward the roofline: allow a
+    // >=0.55 m facet and fit the window to the wall present at each height (down to 0.45 m).
+    const tallNarrow = narrow && usable >= 17;
+    const minLen = narrow ? (tallNarrow ? 0.55 : wWin + 0.1) : 1.5;
     rec.candidates = 0; rec.rejCoverage = 0; rec.rejRoofline = 0; rec.placed = 0;
     if (len < minLen || usable < (narrow ? 1.5 : 1.8)) { rec.killed = len < minLen ? 'shortRun' : 'lowUsable'; return 0; }
     const count = narrow ? 1 : Math.max(1, Math.floor((len - 1.5) / spacing));
-    const floors = clamp(Math.round(usable / floorH), 1, 8);
+    // r11b: no artificial 8-floor cap on narrow high-rise strips — rows run to the roofline.
+    // r11c: no artificial floor cap on ANY facade — rows run to the roofline gate.
+    const floors = clamp(Math.round(usable / floorH), 1, 20);
     const wh = Math.min(winH, usable - 1.02);
     const ry = Math.atan2(nx, nz);
     // Exact union of s-intervals where the wall surface exists at height h (edge crossings).
@@ -320,17 +325,27 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       const y = base + 0.9 + f * floorH + wh * 0.5;
       if (y + wh * 0.5 > ymax - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
       if (narrow) {
-        // One narrow window per floor, centred on the facet; if the centre sits over a
-        // void, scan the facet for a supported slot. Non-coplanar facets stay separate.
+        // One window per floor sized to the wall actually present at this height. High-rise
+        // facets taper, so the supported interval narrows toward the roofline: fit the window
+        // to it (down to 0.45 m on a >=0.55 m facet when floors>=6) instead of rejecting it.
         const cl = coverage(y - wh / 2 + 0.02), ch = coverage(y + wh / 2 - 0.02);
-        const sC = (smin + smax) / 2;
-        rec.candidates++;
-        let done = false;
-        if (supported(cl, ch, sC, wWin)) { place(sC, y, wWin, wh, 'window'); done = true; }
-        else for (let s = smin + wWin / 2; s <= smax - wWin / 2 + 1e-6; s += 0.2) {
-          if (supported(cl, ch, s, wWin)) { place(s, y, wWin, wh, 'window'); done = true; break; }
+        const ivs = [];
+        for (const a of cl) for (const bb of ch) {
+          const lo = Math.max(a[0], bb[0], smin), hi = Math.min(a[1], bb[1], smax);
+          if (hi > lo) ivs.push([lo, hi]);
         }
-        if (!done) { rec.rejCoverage++; if (opts.audit) opts.audit.kills.coverageSlots++; }
+        let best = null;
+        for (const iv of ivs) if (!best || iv[1] - iv[0] > best[1] - best[0]) best = iv;
+        rec.candidates++;
+        const minW = tallNarrow ? 0.45 : wWin;
+        if (best) {
+          const avail = best[1] - best[0];
+          const w = Math.min(wWin, avail - 0.06);
+          if (w >= minW && supported(cl, ch, (best[0] + best[1]) / 2, w)) {
+            place((best[0] + best[1]) / 2, y, w, wh, 'window'); continue;
+          }
+        }
+        rec.rejCoverage++; if (opts.audit) opts.audit.kills.coverageSlots++;
         continue;
       }
       for (let c = 0; c < count; c++) {
