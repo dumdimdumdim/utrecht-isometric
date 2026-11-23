@@ -1,4 +1,18 @@
 import * as THREE from 'three';
+import { PALETTE, LEGACY } from './config.js';
+
+// old baked rgb -> reference rgb (nearest legacy entry wins; unmatched colours kept).
+const RECOLOR = (() => {
+  const m = new Map();
+  const put = (old, neu) => { if (old && neu) m.set(old.map(v => v.toFixed(3)).join(','), neu); };
+  for (const k of ['walls', 'roofs', 'crown']) {
+    (LEGACY[k] || []).forEach((o, i) => put(o, (PALETTE[k] || [])[i]));
+  }
+  for (const k of ['water', 'waterDeep', 'street', 'green', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
+    put(LEGACY[k], PALETTE[k]);
+  }
+  return m;
+})();
 
 export async function fetchJSON(url) {
   const r = await fetch(url);
@@ -14,6 +28,12 @@ export function geometryFromInterleaved(f32) {
     return g;
   }
   const ib = new THREE.InterleavedBuffer(f32, 9);
+  // Recolour baked vertices to the reference palette in place.
+  for (let i = 0; i < f32.length; i += 9) {
+    const key = f32[i + 6].toFixed(3) + ',' + f32[i + 7].toFixed(3) + ',' + f32[i + 8].toFixed(3);
+    const neu = RECOLOR.get(key);
+    if (neu) { f32[i + 6] = neu[0]; f32[i + 7] = neu[1]; f32[i + 8] = neu[2]; }
+  }
   g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0));
   g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 3));
   g.setAttribute('color', new THREE.InterleavedBufferAttribute(ib, 3, 6));

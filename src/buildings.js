@@ -125,9 +125,15 @@ export class BuildingLayer {
     this._lastFacadeZoom = viewHeight;
     this._lastFacadeCells = this.cells.size;
     const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door;
-    // Keep windows roughly constant on-screen size: enlarge them when the visible world
-    // height is large (zoomed out) so they stay visible city-wide instead of sub-pixel.
-    const sf = Math.min(3, Math.max(1, viewHeight / 300));
+    // Physical window size is CONSTANT (no zoom scaling). Beyond this visible-world
+    // height the facade detail is hidden entirely — overview shows massing + roofs only,
+    // so no window dashes float over roofs / courtyards at city scale.
+    if (viewHeight > 210) {
+      this.windows.count = 0;
+      this.windows.instanceMatrix.needsUpdate = true;
+      this.stats.windows = 0;
+      return;
+    }
     let n = 0;
     // Uniform quota per visible cell -> even window density city-wide (no center blob,
     // no bare outer ring). Units are each cell's cached, evenly-sampled facade subset,
@@ -144,7 +150,7 @@ export class BuildingLayer {
         this._p.set(u.x, u.y, u.z);
         this._euler.set(0, u.ry, 0);
         this._q.setFromEuler(this._euler);
-        this._s.set(u.w * sf, u.h * sf, 1);
+        this._s.set(u.w, u.h, 1);
         this._m.compose(this._p, this._q, this._s);
         this.windows.setMatrixAt(n, this._m);
         let col;

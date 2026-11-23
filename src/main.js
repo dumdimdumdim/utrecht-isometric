@@ -115,6 +115,13 @@ async function boot() {
     life.setActivity(camera.zoom);
     life.update(t);
     buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
+    // Pilot micro-detail (kelder arches, stairs) only reads at close range; hide at city
+    // scale so it never appears as detached dark dashes floating over the canal.
+    const vh = (camera.top - camera.bottom) / camera.zoom;
+    const pg = scene.getObjectByName('pilot');
+    if (pg) for (const nm of ['werfkelders', 'stairs']) {
+      const o = pg.getObjectByName(nm); if (o) o.visible = vh <= 210;
+    }
     loadAcc += dt;
     if (loadAcc > 0.3) { loadAcc = 0; buildings.ensureAround(vc.target, 3000, 6); }
     renderer.render(scene, camera);
