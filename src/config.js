@@ -47,6 +47,7 @@ export const PALETTE = {
   window: [0.175,0.256,0.253],    // renders #4A5650 soft dark teal glass
   windowLit: [2.259,2.173,1.704], // renders #F2E6C2 warm lit window
   door: [0.397,0.294,0.216],      // renders #6E5C4A
+  shop: [0.70,0.52,0.33],         // T2 shopfront / ground-floor glazing: warm ochre, not the dark upper glass
   boat: [[1.072,0.506,0.448],[0.510,0.763,1.270],[0.628,0.938,0.549],[1.390,1.296,1.025]],
   //   #C4887A muted red  #8CA4C4 powder blue  #9AB486 sage  #DCD0B2 cream
   person: [[1.341,0.698,0.682],[0.647,1.020,1.824],[2.054,1.964,1.515],[0.846,1.380,0.881],[1.219,0.965,1.666]],
