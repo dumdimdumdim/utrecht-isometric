@@ -92,8 +92,8 @@ export const VIEWS = {
   overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Общий вид" },
   // pilot: azimuth/elevation from projection.js (shared with the T1 prerender); only
   // the target and the distance (99 m, as before) are local.
-  pilot:    { position: viewPosition([-2, 1.2, -208], 99), target: [-2, 1.2, -208], zoom: 52, label: "Oudegracht · werf" },
-  dom:      { position: [255, 62, -201], target: [97.5, 7, -175], zoom: 62, label: "Domplein · passage" },
+  pilot:    { position: viewPosition([5.71, 1.2, -198.80], 99), target: [5.71, 1.2, -198.80], zoom: 52, label: "Oudegracht · werf" },
+  dom:      { position: viewPosition([97.5, 59, -175], 170), target: [97.5, 59, -175], zoom: 62, label: "Domplein · passage" },
 };
 
 export const LOD = { facadeRadius: 260, treeRadius: 700, cellRadius: 1500, farCellRadius: 2600 };
