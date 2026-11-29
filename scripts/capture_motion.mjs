@@ -76,7 +76,7 @@ try {
   // card at desktop: centre on a real building and click it
   await page.evaluate(([x, z]) => window.__VIEWER.setViewWorld(x, z, 8), [cardB.cx, cardB.cz]);
   await settle(page);
-  await page.mouse.click(640, 360);
+  await page.mouse.click(640, 332);
   await page.waitForFunction(() => window.__VIEWER.stats().cards.open, null, { timeout: 15000 });
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(outDir, 'card-open-1280x720.png') });
@@ -91,7 +91,7 @@ try {
   await settle(mp, 400);
   await mp.evaluate(([x, z]) => window.__VIEWER.setViewWorld(x, z, 8), [cardB.cx, cardB.cz]);
   await settle(mp);
-  await mp.mouse.click(195, 400);
+  await mp.mouse.click(195, 372);
   await mp.waitForFunction(() => window.__VIEWER.stats().cards.open, null, { timeout: 15000 });
   await mp.waitForTimeout(300);
   const cardRect = await mp.evaluate(() => {
