@@ -98,11 +98,17 @@ function draw() {
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const sx = (tx * tileL0 - view.cx) * view.z + vw / 2;
     const sy = (ty * tileL0 - view.cy) * view.z + vh / 2;
-    const sw = tileL0 * view.z + 0.5;      // hairline overlap kills resampling seams
-    const sh = tileL0 * view.z + 0.5;
+    // Snap dest rects to the DEVICE pixel grid: neighbours share the exact same
+    // rounded boundary, so the grid covers the screen with no gap and no overlap.
+    // (A fractional overlap would stretch each tile and eat one source column at
+    // every seam — a visible 1 px discontinuity; exact rects at native zoom are
+    // a 1:1 copy.)
+    const X0 = Math.round(sx * dpr), X1 = Math.round((sx + tileL0 * view.z) * dpr);
+    const Y0 = Math.round(sy * dpr), Y1 = Math.round((sy + tileL0 * view.z) * dpr);
+    const dx = X0 / dpr, dy = Y0 / dpr, dw = (X1 - X0) / dpr, dh = (Y1 - Y0) / dpr;
     const t = getTile(L, tx, ty);
     if (t && t.state === 'ok') {
-      ctx.drawImage(t.img, sx, sy, sw, sh);
+      ctx.drawImage(t.img, dx, dy, dw, dh);
       continue;
     }
     ensureTile(L, tx, ty);
@@ -113,7 +119,7 @@ function draw() {
       const at = getTile(A, ax, ay);
       if (at && at.state === 'ok') {
         const sub = TILE / f;
-        ctx.drawImage(at.img, (tx - ax * f) * sub, (ty - ay * f) * sub, sub, sub, sx, sy, sw, sh);
+        ctx.drawImage(at.img, (tx - ax * f) * sub, (ty - ay * f) * sub, sub, sub, dx, dy, dw, dh);
         break;
       }
     }
