@@ -11,6 +11,7 @@
     "serve": "python3 scripts/serve.py",
     "dev": "vite",
     "build": "vite build",
+    "export:tiles": "node scripts/export_tiles.mjs",
     "preview": "vite preview"
   },
   "license": "MIT",
