@@ -1,5 +1,7 @@
 # Utrecht · изометрическая 3D-карта исторического центра
 
+**Онлайн:** https://dumdimdumdim.github.io/utrecht-isometric/
+
 Интерактивная изометрическая миниатюра Oude Binnenstad Утрехта на **реальных открытых геоданных**:
 кольцо сингелей Stadsbuitengracht, внутренние каналы (Oudegracht, Nieuwegracht, Kromme Nieuwegracht,
 Drift, Plompetorengracht), здания 3DBAG, вода/улицы/мосты/зелень PDOK BGT, деревья Bomenkaart.
