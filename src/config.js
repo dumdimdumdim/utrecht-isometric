@@ -1,4 +1,5 @@
 // Pure configuration: palette, levels, camera presets. No three imports (node-testable).
+import { AZIMUTH_DEG, ELEVATION_DEG } from './projection.js';
 // Visible build tag so a stale browser tab is immediately obvious to the user.
 export const BUILD = 'r10 · 2026-11-23';
 // r8 pastel-paper palette (Amsterdam illustrated-map reference): lighter, dustier
@@ -77,9 +78,21 @@ export const TRANSFORM = { origin_rd: [136680, 455680], origin_nap: 0 };
 export const CELL = 250;
 
 // Camera presets (orthographic). position = camera location, target = look-at, zoom = ortho half-height in metres.
+// camera position = target + distance along the shared view direction (projection.js)
+function viewPosition(target, dist) {
+  const az = AZIMUTH_DEG * Math.PI / 180, el = ELEVATION_DEG * Math.PI / 180;
+  return [
+    target[0] + Math.sin(az) * Math.cos(el) * dist,
+    target[1] + Math.sin(el) * dist,
+    target[2] + Math.cos(az) * Math.cos(el) * dist,
+  ];
+}
+
 export const VIEWS = {
   overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Общий вид" },
-  pilot:    { position: [46, 78, -168], target: [-2, 1.2, -208], zoom: 40, label: "Oudegracht · werf" },
+  // pilot: azimuth/elevation from projection.js (shared with the T1 prerender); only
+  // the target and the distance (99 m, as before) are local.
+  pilot:    { position: viewPosition([-2, 1.2, -208], 99), target: [-2, 1.2, -208], zoom: 52, label: "Oudegracht · werf" },
   dom:      { position: [255, 62, -201], target: [97.5, 7, -175], zoom: 62, label: "Domplein · passage" },
 };
 
