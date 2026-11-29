@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Utrecht · изометрическая карта исторического центра</title>
+<title>Utrecht · isometric map of the historic centre</title>
 <style>
   :root { --accent:#2f5d4a; --ink:#2a332e; --panel:rgba(250,247,238,.92); --paper:#f6f3ea; --serif:Georgia,"Times New Roman",serif; }
   * { box-sizing:border-box; }
@@ -55,29 +55,29 @@
 <div id="grain"></div>
 
 <div id="top" class="panel">
-  <h1>Utrecht · исторический центр</h1>
-  <div class="sub">Изометрическая 3D-карта на реальных геоданных · сингели, Oudegracht, Dom</div>
+  <h1>Utrecht · historic centre</h1>
+  <div class="sub">Isometric 3D map built from real open geodata · singels, Oudegracht, Dom</div>
   <div id="views"></div>
-  <div id="viewActions"><button id="reset">↺ Сбросить вид</button><button id="motion">⏸ Движение</button></div>
+  <div id="viewActions"><button id="reset">↺ Reset view</button><button id="motion">⏸ Motion</button></div>
 </div>
 
 <div id="layersPanel" class="panel">
-  <h2>Слои</h2>
+  <h2>Layers</h2>
   <div id="layers"></div>
 </div>
 
 <div id="infoPanel" class="panel"><div id="info"></div></div>
 
 <div id="help" class="panel">
-  <b>Управление</b><br>
-  ЛКМ — панорама · ПКМ — поворот<br>
-  Колесо — масштаб · кнопки — виды
+  <b>Controls</b><br>
+  Left drag — pan · right drag — rotate<br>
+  Wheel — zoom · buttons — views
 </div>
 
 <div id="loading">
   <div class="logo">Utrecht <span>isometrisch</span></div>
   <div id="track"><div id="bar"></div></div>
-  <div id="loadlabel">Инициализация…</div>
+  <div id="loadlabel">Initializing…</div>
 </div>
 
 <script type="module" src="./src/main.js"></script>

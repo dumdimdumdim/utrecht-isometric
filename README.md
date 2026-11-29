@@ -1,116 +1,115 @@
-# Utrecht · изометрическая 3D-карта исторического центра
+# Utrecht · isometric 3D map of the historic centre
 
-**Онлайн:** https://dumdimdumdim.github.io/utrecht-isometric/
+**Live:** https://dumdimdumdim.github.io/utrecht-isometric/
 
-Интерактивная изометрическая миниатюра Oude Binnenstad Утрехта на **реальных открытых геоданных**:
-кольцо сингелей Stadsbuitengracht, внутренние каналы (Oudegracht, Nieuwegracht, Kromme Nieuwegracht,
-Drift, Plompetorengracht), здания 3DBAG, вода/улицы/мосты/зелень PDOK BGT, деревья Bomenkaart.
-Пилотный отрезок Oudegracht **Maartensbrug → Stadhuisbrug** детализирован: два уровня набережной
-(werf), арки werfkelders, лестницы, болларды, анимированные люди/велосипеды/лодки; рядом Domtoren.
+An interactive isometric miniature of Utrecht's Oude Binnenstad built from **real open geodata**:
+the Stadsbuitengracht singel ring, the inner canals (Oudegracht, Nieuwegracht, Kromme Nieuwegracht,
+Drift, Plompetorengracht), 3DBAG buildings, PDOK BGT water/streets/bridges/greenery and Bomenkaart trees.
+The pilot stretch of the Oudegracht, **Maartensbrug → Stadhuisbrug**, is modelled in detail: the two-level
+quay (werf), werfkelder arches, stairs, bollards, animated people, bicycles and boats, with the Domtoren nearby.
 
-Сцена работает **локально, без API-ключей и запросов к геосервисам во время просмотра** — все меши
-подготовлены заранее и лежат в `public/data/`, three.js вендорен.
+The scene runs **fully static, with no API keys and no geoservice requests at view time**: all meshes are
+prepared in advance in `public/data/`, and three.js is vendored.
 
 ---
 
-## Быстрый старт
+## Quick start
 
-Нужны: **Node.js ≥ 18**, **Python ≥ 3.10**, npm.
+Requirements: **Node.js ≥ 18**, **Python ≥ 3.10**, npm.
 
 ```bash
 cd utrecht-isometric
 npm install                 # three (r170) + vite
 
-# 1) Данные уже подготовлены и лежат в public/data/ (~80 МБ) и data/raw/.
-#    Если нужно воспроизвести конвейер с нуля — см. раздел «Конвейер данных» ниже.
+# 1) Data is already prepared in public/data/ (~80 MB).
+#    To rebuild the pipeline from scratch, see "Data pipeline" below.
 
-# 2) Запуск (любой из трёх режимов):
-npm run serve               # без сборки: python-сервер на http://localhost:8770
-python3 scripts/serve.py 8791   # тот же сервер на любом порту: no-cache + HTTP Range
-npm run dev                 # Vite dev-сервер на http://localhost:8771
-npm run build && npm run preview   # прод-сборка в dist/ + preview на http://localhost:8772
+# 2) Run (any of three modes):
+npm run serve               # no build: python server on http://localhost:8770
+python3 scripts/serve.py 8791   # same server on any port: no-cache + HTTP Range
+npm run dev                 # Vite dev server on http://localhost:8771
+npm run build && npm run preview   # production build into dist/ + preview on http://localhost:8772
 
-# 3) Тесты (чистая логика + целостность данных):
-npm test                    # node --test tests/*.mjs  → 19 тестов
+# 3) Tests (pure logic + data integrity):
+npm test                    # node --test tests/*.mjs
 ```
 
-Откройте указанный адрес в браузере. Главный экран — сама карта.
+Open the printed address in a browser. The main screen is the map itself.
 
-> Режим `npm run serve` отдаёт корень репозитория, данные читаются из `public/data/`.
-> Режимы Vite (`dev`/`build`/`preview`) отдают `public/` в корень, данные читаются из `data/`.
-> `src/loader.js` выбирает путь автоматически по наличию `import.meta.env`.
+> `npm run serve` serves the repository root, so data is read from `public/data/`.
+> Vite modes (`dev`/`build`/`preview`) serve `public/` at the root, so data is read from `data/`.
+> `src/loader.js` picks the path automatically based on `import.meta.env`.
 
-## Управление
+## Controls
 
-| Действие | Управление |
+| Action | Control |
 |---|---|
-| Панорама | ЛКМ + перетаскивание (тач: один палец) |
-| Масштаб | колесо / щипок |
-| Поворот (ограниченный) | ПКМ + перетаскивание |
-| Виды | кнопки «Общий вид», «Oudegracht · werf», «Domplein» |
-| Сброс к обзору | «↺ Сбросить вид» |
-| Пауза движения | «⏸ Движение» (учитывается `prefers-reduced-motion`) |
-| Слои | чекбоксы: Здания, Окна/двери, Вода, Деревья, Зелень, Мосты, Werf/Dom, Люди/лодки |
+| Pan | left mouse drag (touch: one finger) |
+| Zoom | wheel / pinch |
+| Rotate (limited) | right mouse drag |
+| Views | "Overview", "Oudegracht · werf", "Domplein" buttons |
+| Back to overview | "↺ Reset view" |
+| Pause motion | "⏸ Motion" (respects `prefers-reduced-motion`) |
+| Layers | checkboxes: Buildings, Windows/doors, Water, Trees, Greenery, Bridges, Werf/Dom, People/boats |
 
-Ортографическая камера, наклон ≈ 35–45°, тёплый боковой дневной свет с мягкими тенями.
-Число активных персонажей уменьшается при отдалении (LOD). При загрузке/ошибке ассетов
-показывается индикатор прогресса и текст ошибки.
+Orthographic camera, ≈ 35–45° tilt, warm side daylight with soft shadows.
+The number of active characters drops as you zoom out (LOD). A progress indicator and error text
+are shown while assets load or if they fail.
 
-## Конвейер данных (воспроизведение с нуля)
+## Data pipeline (rebuild from scratch)
 
 ```bash
-# Python-окружение для геообработки (GDAL не требуется):
+# Python environment for geoprocessing (no GDAL needed):
 python3 -m venv .venv
 .venv/bin/pip install shapely numpy pyproj mapbox_earcut Pillow
 
-npm run fetch     # python3 scripts/fetch_data.py  → data/raw/  (3DBAG тайлы, BGT, Bomenkaart)
-npm run process   # .venv/bin/python scripts/process.py → public/data/ (меши + manifest + pilot)
+npm run fetch     # python3 scripts/fetch_data.py  → data/raw/  (3DBAG tiles, BGT, Bomenkaart)
+npm run process   # .venv/bin/python scripts/process.py → public/data/ (meshes + manifest + pilot)
 ```
 
-Этапы:
-1. **`scripts/fetch_data.py`** — граница с запасом; 16 тайлов 3DBAG CityJSON `.city.json.gz`
-   (v20250903), 7 коллекций BGT OGC GeoJSON (EPSG:28992), Bomenkaart ArcGIS JSON.
-2. **`scripts/boundary.py`** — граница сцены = внешний контур объединения ближней воды BGT
-   (`dist < 1250`, `area < 60000`) + buffer 85 м + simplify 6 м. Сохраняется в
-   `data/processed/boundary.geojson`. Все 10 ориентиров внутри (проверка).
-3. **`scripts/process.py`** — фильтрация по границе, триангуляция (mapbox_earcut),
-   сохранение целиком зданий/мостов на границе, раздельные поверхности стен/крыш,
-   экспорт interleaved Float32 (stride 9: xyz·normal·rgb) в `public/data/cell_*.bin`,
+Stages:
+1. **`scripts/fetch_data.py`**: boundary with margin; 16 3DBAG CityJSON tiles `.city.json.gz`
+   (v20250903), 7 BGT OGC GeoJSON collections (EPSG:28992), Bomenkaart ArcGIS JSON.
+2. **`scripts/boundary.py`**: scene boundary = outer outline of the union of nearby BGT water
+   (`dist < 1250`, `area < 60000`) + 85 m buffer + 6 m simplify. Saved to
+   `data/processed/boundary.geojson`. All 10 landmarks fall inside (checked).
+3. **`scripts/process.py`**: boundary filtering, triangulation (mapbox_earcut),
+   whole buildings/bridges kept at the boundary, separate wall/roof surfaces,
+   interleaved Float32 export (stride 9: xyz·normal·rgb) to `public/data/cell_*.bin`,
    `water/streets/green/terrain/bridges.bin`, `manifest.json`, `pilot.json`, `trees.json`.
 
-### Система координат (единая для всех слоёв)
+### Coordinate system (shared by all layers)
 
-- XY: **RD New `EPSG:28992`**, метры; высоты: **NAP**.
-- Общее начало: `OX, OY = 136680.0, 455680.0` (вычитается перед мешами).
-- Преобразование в three.js: `sceneX = rd_x − OX; sceneY = nap_z; sceneZ = −(rd_y − OY)`.
-- Ячейки зданий 250 м; ключ `floor(sceneX/250)_floor(sceneZ/250)`; здание не разрезается.
-- Уровни пилота: вода `0.5`, нижняя набережная (wharf) `1.3`, верхняя улица `3.0` (NAP-привязка).
+- XY: **RD New `EPSG:28992`**, metres; heights: **NAP**.
+- Common origin: `OX, OY = 136680.0, 455680.0` (subtracted before meshing).
+- To three.js: `sceneX = rd_x − OX; sceneY = nap_z; sceneZ = −(rd_y − OY)`.
+- Building cells are 250 m; key `floor(sceneX/250)_floor(sceneZ/250)`; buildings are never split.
+- Pilot levels: water `0.5`, lower quay (wharf) `1.3`, upper street `3.0` (NAP-referenced).
 
-## Источники и лицензии
+## Sources and licences
 
-| Данные | Версия / дата | Лицензия | Атрибуция |
+| Data | Version / date | Licence | Attribution |
 |---|---|---|---|
-| 3DBAG (здания LoD2.2/1.3) | v2025.09.03, CityJSON 2.0, EPSG:7415 | CC BY 4.0 | © 3DBAG / Kadaster |
-| PDOK BGT (вода, дороги, мосты, зелень) | выгрузка 2026-11-22 | CC0 | © Kadaster / PDOK |
-| Bomenkaart Utrecht (деревья) | выгрузка 2026-11-22 | © gemeente Utrecht | gemeente Utrecht |
-| three.js | r170 (вендорен) | MIT | © three.js authors |
+| 3DBAG (buildings LoD2.2/1.3) | v2025.09.03, CityJSON 2.0, EPSG:7415 | CC BY 4.0 | © 3DBAG / Kadaster |
+| PDOK BGT (water, roads, bridges, greenery) | downloaded 2026-11-22 | CC0 | © Kadaster / PDOK |
+| Bomenkaart Utrecht (trees) | downloaded 2026-11-22 | © gemeente Utrecht | gemeente Utrecht |
+| three.js | r170 (vendored) | MIT | © three.js authors |
 
-Точные строки атрибуции и условия: <https://docs.3dbag.nl/en/copyright/>,
+Exact attribution and terms: <https://docs.3dbag.nl/en/copyright/>,
 <https://www.pdok.nl/ogc-apis/-/article/basisregistratie-grootschalige-topografie-bgt->.
-Google Maps/Earth/Street View в конвейере **не использовались**.
+Google Maps/Earth/Street View were **not** used in the pipeline.
 
-## Структура
+## Layout
 
 ```
-src/            клиентские ESM-модули (config, geo, loader, scene, buildings, water, trees, pilot, life, main)
-  geo.js        чистая логика без three (node-тестируема): кривые, фасады, трансформ
+src/            client ESM modules (config, geo, loader, scene, buildings, water, trees, pilot, life, main)
+  geo.js        pure logic without three (node-testable): curves, facades, transforms
 scripts/        fetch_data.py, boundary.py, process.py, serve.py
-tests/          test_geo.mjs (10) + test_data.mjs (9)
-public/data/    готовые меши + manifest.json + pilot.json (~80 МБ)
-data/raw/       исходные выгрузки (BGT GeoJSON, Bomenkaart, тайлы 3DBAG)
-data/processed/ boundary.geojson + отладочные контуры
-vendor/three/   three r170 для режима без сборки
-review/         скриншоты и материалы ревью (см. REVIEW.md)
+tests/          node tests
+public/data/    prepared meshes + manifest.json + pilot.json (~80 MB)
+data/processed/ boundary.geojson + debug outlines
+vendor/three/   three r170 for the no-build mode
+review/         screenshots and review material (see REVIEW.md)
 ```
 
-Подробности проверки, версии, счётчики, пробелы покрытия и измеренная производительность — в **[REVIEW.md](REVIEW.md)**.
+Development notes (REVIEW.md, HANDOFF.md) are kept in Russian.

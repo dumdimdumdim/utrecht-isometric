@@ -19,7 +19,7 @@ async function boot() {
     $('bar').style.width = Math.round(p * 100) + '%';
     if (label) $('loadlabel').textContent = label;
   };
-  setProgress(0.02, 'Загрузка манифеста…');
+  setProgress(0.02, 'Loading manifest…');
   const manifest = await loadManifest();
   if (manifest.boundary_bbox && manifest.origin_rd) {
     setCityBox(manifest.boundary_bbox, manifest.origin_rd);
@@ -29,8 +29,8 @@ async function boot() {
     VIEWS.overview.position = [cx + 620, 640, cz + 620];
   }
   const [pilot, trees, meta] = await Promise.all([loadPilot(), loadTrees(), loadBuildingsMeta()]);
-  setProgress(0.1, 'Загрузка поверхностей…');
-  const surfaces = await loadSurfaces((p, name) => setProgress(0.1 + p * 0.3, 'Слой: ' + name));
+  setProgress(0.1, 'Loading surfaces…');
+  const surfaces = await loadSurfaces((p, name) => setProgress(0.1 + p * 0.3, 'Layer: ' + name));
 
   const scene = new THREE.Scene();
   scene.background = null;   // transparent: dotted cream paper shows around the city (reference style)
@@ -105,13 +105,13 @@ async function boot() {
   const motionBtn = $('motion');
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   life.motion = !reduce;
-  const markMotion = () => { motionBtn.textContent = life.motion ? '⏸ Движение' : '▶ Движение'; motionBtn.classList.toggle('active', life.motion); };
+  const markMotion = () => { motionBtn.textContent = life.motion ? '⏸ Motion' : '▶ Motion'; motionBtn.classList.toggle('active', life.motion); };
   motionBtn.onclick = () => { life.motion = !life.motion; lifeDirty = true; invalidate(); markMotion(); };
   markMotion();
 
   // UI: layer toggles
   const layerBox = $('layers');
-  const layerLabels = { buildings: 'Здания', facades: 'Окна/двери', water: 'Вода', trees: 'Деревья', green: 'Зелень', bridges: 'Мосты', pilot: 'Werf/Dom', life: 'Люди/лодки' };
+  const layerLabels = { buildings: 'Buildings', facades: 'Windows/doors', water: 'Water', trees: 'Trees', green: 'Greenery', bridges: 'Bridges', pilot: 'Werf/Dom', life: 'People/boats' };
   for (const key of Object.keys(layers)) {
     const lab = document.createElement('label');
     const cb = document.createElement('input');
@@ -129,12 +129,12 @@ async function boot() {
   // info panel
   const c = manifest.counts;
   $('info').innerHTML =
-    `<b>Зданий:</b> ${c.buildings.toLocaleString('ru')} (LoD2.2 ${c.lod['2.2']}, LoD1.3 ${c.lod['1.3']})<br>` +
-    `<b>Деревьев:</b> ${c.trees.toLocaleString('ru')} · <b>ячеек:</b> ${c.cells}<br>` +
-    `<b>Данные:</b> 3DBAG ${manifest.buildings_version || 'v2025.09.03'} · BGT · Bomenkaart<br>` +
-    `<span class="dim">3DBAG © CC BY 4.0 · BGT © CC0 · деревья © gemeente Utrecht</span>`;
+    `<b>Buildings:</b> ${c.buildings.toLocaleString('en')} (LoD2.2 ${c.lod['2.2']}, LoD1.3 ${c.lod['1.3']})<br>` +
+    `<b>Trees:</b> ${c.trees.toLocaleString('en')} · <b>cells:</b> ${c.cells}<br>` +
+    `<b>Data:</b> 3DBAG ${manifest.buildings_version || 'v2025.09.03'} · BGT · Bomenkaart<br>` +
+    `<span class="dim">3DBAG © CC BY 4.0 · BGT © CC0 · trees © gemeente Utrecht</span>`;
 
-  setProgress(0.45, 'Загрузка зданий…');
+  setProgress(0.45, 'Loading buildings…');
   await buildings.ensureAround(vc.target, 3000, 10);
   buildings.update(vc.target, (camera.top - camera.bottom) / camera.zoom);
 
@@ -167,7 +167,7 @@ async function boot() {
     bContacts.instanceMatrix.needsUpdate = true;
   }
   fillBuildingContacts();
-  setProgress(0.7, 'Подготовка сцены…');
+  setProgress(0.7, 'Preparing scene…');
 
   // ---- render loop: on-demand, animation throttled to 30 fps ----
   const clock = new THREE.Clock();
@@ -281,7 +281,7 @@ async function boot() {
     outline.setSize(sz.x, sz.y);
     invalidate();
   });
-  setProgress(1, 'Готово');
+  setProgress(1, 'Ready');
   frame();
 
   // hooks for automated QA
@@ -415,6 +415,6 @@ async function boot() {
 
 boot().catch((e) => {
   console.error(e);
-  const el = $('loadlabel'); if (el) el.textContent = 'Ошибка: ' + e.message;
+  const el = $('loadlabel'); if (el) el.textContent = 'Error: ' + e.message;
   window.__ERROR = String(e && e.stack || e);
 });

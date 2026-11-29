@@ -78,7 +78,7 @@ export const CELL = 250;
 
 // Camera presets (orthographic). position = camera location, target = look-at, zoom = ortho half-height in metres.
 export const VIEWS = {
-  overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Общий вид" },
+  overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Overview" },
   pilot:    { position: [46, 78, -168], target: [-2, 1.2, -208], zoom: 40, label: "Oudegracht · werf" },
   dom:      { position: [255, 62, -201], target: [97.5, 7, -175], zoom: 62, label: "Domplein · passage" },
 };
