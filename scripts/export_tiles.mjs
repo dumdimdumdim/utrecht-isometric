@@ -4,11 +4,16 @@
 // Levels 0..3 cover the whole boundary frame; levels 4..5 only the pilot+Dom
 // bbox (from public/data/pilot.json). Writes public/tiles/manifest.json.
 //
-// Usage: node scripts/export_tiles.mjs [url] [outDir] [--check N]
+// Usage: node scripts/export_tiles.mjs [url] [outDir] [--check N] [--skip-color]
 //   url     default http://localhost:8801/export.html
 //   outDir  default public/tiles
 //   --check N  re-render N random tiles and compare pixel-for-pixel with the
 //              saved files (determinism acceptance).
+//   --skip-color  reuse existing colour tiles; export only depth/ID/cards (T1b).
+// T1b aux layers (lossless PNG, same grid + 16 px field):
+//   depth/  metres along the camera axis in RGB 24 bit — pilot bbox, levels 3-5
+//   id/     building meta index + 1 in RGB 24 bit — levels 2-3 full, 4-5 bbox
+//   cards.json  compact building card fields (loaded by the viewer on first click)
 // If the url is not reachable and points at localhost:8801, the script starts
 // scripts/serve.py itself and stops it on exit.
 
@@ -17,11 +22,13 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
+import { levelDims, tilesForBox } from '../src/export/tiles.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const args = process.argv.slice(2);
 const checkIdx = args.indexOf('--check');
 const CHECK = checkIdx >= 0 ? +(args[checkIdx + 1] || 5) : 0;
+const SKIP_COLOR = args.includes('--skip-color');
 const pos = args.filter((a, i) => !a.startsWith('--') && !(checkIdx >= 0 && i === checkIdx + 1));
 const URL_ = pos[0] || 'http://localhost:8801/export.html';
 const OUT = path.resolve(ROOT, pos[1] || 'public/tiles');
@@ -47,10 +54,21 @@ try {
   const err = await page.evaluate(() => window.__EXPORT_ERROR || null);
   if (err) throw new Error('export page failed: ' + err);
 
-  const { frame, detailBox, plan } = await page.evaluate(() => ({
-    frame: window.__EXPORT.frame, detailBox: window.__EXPORT.detailBox, plan: window.__EXPORT.plan(),
+  const { frame, detailBox, depthRange, plan, cards } = await page.evaluate(() => ({
+    frame: window.__EXPORT.frame, detailBox: window.__EXPORT.detailBox,
+    depthRange: window.__EXPORT.depthRange, plan: window.__EXPORT.plan(),
+    cards: window.__EXPORT.cards(),
   }));
   fs.mkdirSync(OUT, { recursive: true });
+  // T1b aux plans: depth = pilot bbox at levels 3..5; ID = full grid at 2..3,
+  // pilot bbox at 4..5 (same coverage as the colour tiles there).
+  const depthLevels = {};
+  for (let L = 3; L <= 5; L++) depthLevels[L] = { tiles: tilesForBox(frame, L, detailBox) };
+  const idLevels = {};
+  for (let L = 2; L <= 5; L++) {
+    const d = levelDims(frame, L);
+    idLevels[L] = L < 4 ? { full: true, ntx: d.ntx, nty: d.nty } : { tiles: tilesForBox(frame, L, detailBox) };
+  }
   const manifest = {
     frame, detailBox, tile: 512, field: 16, quality: 0.85,
     maxLevel: plan.levels.length - 1,
@@ -59,24 +77,51 @@ try {
     levels: plan.levels.map(lv => lv.full ? lv : {
       ...lv, tiles: plan.tiles.filter(t => t.L === lv.L).map(t => [t.tx, t.ty]),
     }),
+    depth: { min: depthRange.min, max: depthRange.max, levels: depthLevels },
+    id: { levels: idLevels },
   };
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest));
+  fs.writeFileSync(path.join(OUT, 'cards.json'), JSON.stringify(cards));
 
   const t0 = Date.now();
   let bytes = 0;
-  for (let i = 0; i < plan.tiles.length; i++) {
-    const t = plan.tiles[i];
-    const dataUrl = await page.evaluate(({ L, tx, ty }) => window.__EXPORT.renderTile(L, tx, ty), t);
+  if (!SKIP_COLOR) {
+    for (let i = 0; i < plan.tiles.length; i++) {
+      const t = plan.tiles[i];
+      const dataUrl = await page.evaluate(({ L, tx, ty }) => window.__EXPORT.renderTile(L, tx, ty), t);
+      const buf = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+      const file = path.join(OUT, t.name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, buf);
+      bytes += buf.length;
+      if ((i + 1) % 40 === 0 || i === plan.tiles.length - 1) {
+        console.log(`${i + 1}/${plan.tiles.length} tiles, ${(bytes / 1048576).toFixed(1)} MiB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+      }
+    }
+    console.log(`exported ${plan.tiles.length} colour tiles (${(bytes / 1048576).toFixed(1)} MiB)`);
+  }
+  // lossless aux layers (PNG): depth + building ID
+  const auxJobs = [];
+  for (const [L, lv] of Object.entries(depthLevels)) for (const [tx, ty] of lv.tiles) auxJobs.push({ kind: 'depth', L: +L, tx, ty });
+  for (const [L, lv] of Object.entries(idLevels)) {
+    if (lv.full) { for (let ty = 0; ty < lv.nty; ty++) for (let tx = 0; tx < lv.ntx; tx++) auxJobs.push({ kind: 'id', L: +L, tx, ty }); }
+    else for (const [tx, ty] of lv.tiles) auxJobs.push({ kind: 'id', L: +L, tx, ty });
+  }
+  let auxBytes = 0;
+  for (let i = 0; i < auxJobs.length; i++) {
+    const t = auxJobs[i];
+    const dataUrl = await page.evaluate(({ kind, L, tx, ty }) =>
+      (kind === 'depth' ? window.__EXPORT.renderDepth(L, tx, ty) : window.__EXPORT.renderId(L, tx, ty)), t);
     const buf = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-    const file = path.join(OUT, t.name);
+    const file = path.join(OUT, t.kind, String(t.L), `${t.tx}_${t.ty}.png`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, buf);
-    bytes += buf.length;
-    if ((i + 1) % 40 === 0 || i === plan.tiles.length - 1) {
-      console.log(`${i + 1}/${plan.tiles.length} tiles, ${(bytes / 1048576).toFixed(1)} MiB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    auxBytes += buf.length;
+    if ((i + 1) % 60 === 0 || i === auxJobs.length - 1) {
+      console.log(`aux ${i + 1}/${auxJobs.length} (depth+id), ${(auxBytes / 1048576).toFixed(1)} MiB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     }
   }
-  console.log(`exported ${plan.tiles.length} tiles -> ${OUT} (${(bytes / 1048576).toFixed(1)} MiB)`);
+  console.log(`exported ${auxJobs.length} aux tiles + cards.json -> ${OUT} (${(auxBytes / 1048576).toFixed(1)} MiB, ${((Date.now() - t0) / 1000).toFixed(0)} s total)`);
 
   if (CHECK > 0) {
     // Determinism acceptance: re-render N random tiles, decode the saved WebP

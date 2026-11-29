@@ -4,6 +4,8 @@
 // with a loaded-ancestor fallback so panning/zooming never shows holes.
 // Shares the pure pyramid math with the exporter (src/export/tiles.js).
 import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js';
+import { createMotionLayer } from './motion.js';
+import { createCards } from './cards.js';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const $ = (id) => document.getElementById(id);
@@ -12,6 +14,8 @@ const ctx = canvas.getContext('2d');
 const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 let manifest = null, frame = null, maxLevel = 0;
+let motion = null, cards = null;
+const getState = () => ({ frame, view, vw, vh, dpr, L: levelFor(), manifest });
 let exists = [];               // per level: Set of "tx_ty" or null (= full grid)
 const cache = new Map();       // "L/tx/ty" -> {state:'loading'|'ok'|'fail', img}
 const queue = [];
@@ -126,6 +130,7 @@ function draw() {
   }
 }
 function requestDraw() {
+  if (motion) motion.start();   // re-evaluate sprite visibility on any view change
   if (raf) return;
   raf = requestAnimationFrame(() => { raf = 0; draw(); });
 }
@@ -136,6 +141,7 @@ function resize() {
   canvas.height = Math.round(vh * dpr);
   canvas.style.width = vw + 'px';
   canvas.style.height = vh + 'px';
+  if (motion) motion.resize(vw, vh, dpr);
   if (frame) { clampView(); requestDraw(); }
 }
 
@@ -144,7 +150,7 @@ const pointers = new Map();
 let pinch = null;
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now() });
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -173,7 +179,16 @@ canvas.addEventListener('pointermove', (e) => {
     clampView(); requestDraw();
   }
 });
-const endPointer = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; };
+const endPointer = (e) => {
+  const p = pointers.get(e.pointerId);
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  // tap (no drag, single finger) = building click -> card
+  if (p && pointers.size === 0 && cards &&
+      Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 5 && performance.now() - p.t0 < 500) {
+    cards.openAt(e.clientX, e.clientY);
+  }
+};
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', (e) => {
@@ -220,6 +235,14 @@ async function boot() {
   ready = true;
   $('loading').classList.add('hidden');
   window.__READY = true;
+  // T1b: motion layer (routes + depth occlusion) and building cards. Routes are
+  // a few KB; depth/ID tiles stay lazy (only when sprites are on screen / click).
+  motion = createMotionLayer($('motion'), getState);
+  motion.loadDepthMeta(manifest);
+  cards = createCards(getState);
+  motion.resize(vw, vh, dpr);
+  await motion.loadRoutes();
+  motion.start();
 }
 
 window.__VIEWER = {
@@ -235,8 +258,12 @@ window.__VIEWER = {
     ready, level: levelFor(), zoom: +view.z.toFixed(3), draws,
     tilesLoaded: [...cache.values()].filter(t => t.state === 'ok').length,
     pending: queue.length + active, maxLevel, dpr,
+    motion: motion ? motion.qa.stats() : null,
+    cards: cards ? cards.stats() : null,
   }),
   manifest: () => manifest,
+  motion: () => motion && motion.qa,
+  cards: () => cards,
 };
 window.__NO_CELLS = true;   // measure_cold.mjs: no cell streaming in the viewer
 
