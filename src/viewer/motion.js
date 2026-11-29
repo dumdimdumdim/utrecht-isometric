@@ -7,7 +7,7 @@
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
 import { PALETTE } from '../config.js';
-import { worldToPixel, TILE } from '../export/tiles.js';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -154,7 +154,13 @@ export function createMotionLayer(canvas, getState) {
       const gx0 = Math.round(sx * dpr - w / 2), gy0 = Math.round(sy * dpr - h + 2);
       // per-pixel occlusion against the depth tile (same camera)
       if (L >= 3 && depthMeta) {
-        const anchor = (p[0] - frame.C[0]) * frame.d[0] + (p[1] - frame.C[1]) * frame.d[1] + (p[2] - frame.C[2]) * frame.d[2];
+        // Expected depth of the sprite's own surface per pixel: the ray through the
+        // pixel meets the route's height plane (water / deck) there. A pixel is hidden
+        // only when the depth tile has something nearer than that plane. Comparing
+        // with the anchor depth alone hid most of a 6 m boat, because a horizontal
+        // plane seen at this elevation spans ~3 m of depth.
+        const dir = frame.d, C = frame.C;
+        const planeY = p[1];
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const o = (y * w + x) * 4;
@@ -163,7 +169,12 @@ export function createMotionLayer(canvas, getState) {
             const px = ((gx / dpr - vw / 2) / view.z + view.cx) * k;
             const py = ((gy / dpr - vh / 2) / view.z + view.cy) * k;
             const sd = sceneDepth(L, px, py);
-            if (sd !== null && sd > anchor + 0.05) img.data[o + 3] = 0;
+            if (sd === null || Math.abs(dir[1]) < 1e-6) continue;
+            const P0 = pixelToWorld(frame, L, px, py);
+            const tPl = (planeY - P0[1]) / dir[1];
+            const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2]
+                           + tPl * (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+            if (sd < expected - 0.25) img.data[o + 3] = 0;
           }
         }
         // make sure every depth tile under the sprite is requested
