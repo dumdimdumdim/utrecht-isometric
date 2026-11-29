@@ -92,15 +92,22 @@ try {
     for (const t of picks) {
       const b64 = fs.readFileSync(path.join(OUT, t.name)).toString('base64');
       const res = await page.evaluate(async ({ L, tx, ty, b64 }) => {
-        const fresh = window.__EXPORT.renderTilePixels(L, tx, ty);
-        const img = new Image();
-        img.src = 'data:image/webp;base64,' + b64;
-        await img.decode();
-        const cv = document.createElement('canvas');
-        cv.width = img.width; cv.height = img.height;
-        const cx = cv.getContext('2d', { willReadFrequently: true });
-        cx.drawImage(img, 0, 0);
-        const saved = cx.getImageData(0, 0, cv.width, cv.height).data;
+        // Re-EXPORT: render + WebP-encode again, then decode BOTH the saved and
+        // the fresh file through the same lossy pipeline and compare pixels.
+        // (Raw render pixels vs lossy-decoded pixels would always differ.)
+        const freshUrl = window.__EXPORT.renderTile(L, tx, ty);
+        const decode = async (src) => {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          const cv = document.createElement('canvas');
+          cv.width = img.width; cv.height = img.height;
+          const cx = cv.getContext('2d', { willReadFrequently: true });
+          cx.drawImage(img, 0, 0);
+          return cx.getImageData(0, 0, cv.width, cv.height).data;
+        };
+        const fresh = await decode(freshUrl);
+        const saved = await decode('data:image/webp;base64,' + b64);
         let diff = 0, maxAbs = 0;
         for (let i = 0; i < fresh.length; i++) {
           const d = Math.abs(fresh[i] - saved[i]);
