@@ -1,4 +1,5 @@
 // Pure configuration: palette, levels, camera presets. No three imports (node-testable).
+import { AZIMUTH_DEG, ELEVATION_DEG } from './projection.js';
 // Visible build tag so a stale browser tab is immediately obvious to the user.
 export const BUILD = 'r10 · 2026-11-23';
 // r8 pastel-paper palette (Amsterdam illustrated-map reference): lighter, dustier
@@ -32,7 +33,7 @@ export const PALETTE = {
   waterEmissive: [0.0,0.0,0.02],  // added in water.js: teal without runaway albedo
   waterDeep: [0.410,0.949,0.943], // renders #8CC6BE
   street: [1.084,1.026,0.891],    // renders #D9CDB6 warm sand paving
-  street2: [0.954,0.885,0.766],   // renders #CDC0AA secondary paving (baked color2)
+  street2: [0.560,0.520,0.470],   // T2: cool grey-brown cobble (was #CDC0AA, too close to street); renders darker than street
   green: [0.814,1.094,0.669],     // renders #BFD3A0 soft park green
   green2: [0.661,0.906,0.548],    // renders #AEC292 deeper park green (baked color2)
   ground: [1.261,1.239,1.052],    // renders #E8DFC4 cream terrain
@@ -46,6 +47,7 @@ export const PALETTE = {
   window: [0.175,0.256,0.253],    // renders #4A5650 soft dark teal glass
   windowLit: [2.259,2.173,1.704], // renders #F2E6C2 warm lit window
   door: [0.397,0.294,0.216],      // renders #6E5C4A
+  shop: [0.70,0.52,0.33],         // T2 shopfront / ground-floor glazing: warm ochre, not the dark upper glass
   boat: [[1.072,0.506,0.448],[0.510,0.763,1.270],[0.628,0.938,0.549],[1.390,1.296,1.025]],
   //   #C4887A muted red  #8CA4C4 powder blue  #9AB486 sage  #DCD0B2 cream
   person: [[1.341,0.698,0.682],[0.647,1.020,1.824],[2.054,1.964,1.515],[0.846,1.380,0.881],[1.219,0.965,1.666]],
@@ -77,10 +79,22 @@ export const TRANSFORM = { origin_rd: [136680, 455680], origin_nap: 0 };
 export const CELL = 250;
 
 // Camera presets (orthographic). position = camera location, target = look-at, zoom = ortho half-height in metres.
+// camera position = target + distance along the shared view direction (projection.js)
+function viewPosition(target, dist) {
+  const az = AZIMUTH_DEG * Math.PI / 180, el = ELEVATION_DEG * Math.PI / 180;
+  return [
+    target[0] + Math.sin(az) * Math.cos(el) * dist,
+    target[1] + Math.sin(el) * dist,
+    target[2] + Math.cos(az) * Math.cos(el) * dist,
+  ];
+}
+
 export const VIEWS = {
   overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Overview" },
-  pilot:    { position: [46, 78, -168], target: [-2, 1.2, -208], zoom: 40, label: "Oudegracht · werf" },
-  dom:      { position: [255, 62, -201], target: [97.5, 7, -175], zoom: 62, label: "Domplein · passage" },
+  // pilot: azimuth/elevation from projection.js (shared with the T1 prerender); only
+  // the target and the distance (99 m, as before) are local.
+  pilot:    { position: viewPosition([5.71, 1.2, -198.80], 99), target: [5.71, 1.2, -198.80], zoom: 52, label: "Oudegracht · werf" },
+  dom:      { position: viewPosition([97.5, 59, -175], 170), target: [97.5, 59, -175], zoom: 62, label: "Domplein · passage" },
 };
 
 export const LOD = { facadeRadius: 260, treeRadius: 700, cellRadius: 1500, farCellRadius: 2600 };

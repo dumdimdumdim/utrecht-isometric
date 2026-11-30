@@ -360,7 +360,9 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
           if (opts.audit) { opts.audit.kills.coverageSlots++; if (!pointCov(cl, s)) opts.audit.coverageFail.b++; if (!pointCov(ch, s)) opts.audit.coverageFail.t++; }
           continue;
         }
-        place(s, yc, w, h, isDoor ? 'door' : 'window');
+        // T2: ground-floor units on low-based facades are shopfronts (own colour), so
+        // the street level reads differently from the upper windows.
+        place(s, yc, w, h, isDoor ? 'door' : (f === 0 && base < 4.0 ? 'shop' : 'window'));
       }
     }
     // Guarantee >=1 window on an eligible facade: scan for any fully-supported slot.
