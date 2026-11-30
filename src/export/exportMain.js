@@ -188,7 +188,12 @@ async function boot() {
     const key = L + ':' + tx + ':' + ty;
     if (key === lodKey) return;
     lodKey = key;
-    const [x, , z] = pixelToWorld(frame, L, tx * TILE + TILE / 2, ty * TILE + TILE / 2);
+    // pixelToWorld gives a point on the frame plane through C, not on the ground:
+    // slide it along the view direction down to y = 0, otherwise tiles far from the
+    // frame centre row put the LOD target hundreds of metres off and lose their windows.
+    const P = pixelToWorld(frame, L, tx * TILE + TILE / 2, ty * TILE + TILE / 2);
+    const t = P[1] / frame.d[1];
+    const x = P[0] - frame.d[0] * t, z = P[2] - frame.d[2] * t;
     buildings.update(new THREE.Vector3(x, 0, z), windowVh(levelParams(frame, L).vh));
   }
 
