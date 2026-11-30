@@ -20,6 +20,12 @@ import {
 import { createExportCamera, applyLevel, applyTile, configureShadow } from './camera.js';
 
 const WEBP_QUALITY = 0.85;
+// Window LOD for export. Levels 0..1 nominally sit in the buildings.js 'overview'
+// tier (vh > 600) where windows are removed on purpose, so the city-wide AI
+// repaint would bake in blank facades. Clamp the window tier to 'district'
+// (210 < vh <= 600: decimated, >= 1 window per facade). Interactive view unchanged.
+const EXPORT_WINDOW_VH = 400;
+const windowVh = (vh) => Math.min(vh, EXPORT_WINDOW_VH);
 
 async function boot() {
   const manifest = await loadManifest();
@@ -158,7 +164,7 @@ async function boot() {
     // Zoom-dependent params frozen per LEVEL (not per tile): window LOD tier,
     // outline ink strength / depth threshold, pilot micro-detail visibility.
     const target = L >= DETAIL_FROM ? detailCenter : center;
-    buildings.update(target, par.vh);
+    buildings.update(target, windowVh(par.vh));
     outline.uniforms.strength.value = par.strength;
     outline.uniforms.depthThr.value = par.depthThr;
     for (const o of detailParts) o.visible = par.detailVisible;
@@ -183,7 +189,7 @@ async function boot() {
     if (key === lodKey) return;
     lodKey = key;
     const [x, , z] = pixelToWorld(frame, L, tx * TILE + TILE / 2, ty * TILE + TILE / 2);
-    buildings.update(new THREE.Vector3(x, 0, z), levelParams(frame, L).vh);
+    buildings.update(new THREE.Vector3(x, 0, z), windowVh(levelParams(frame, L).vh));
   }
 
   // Crop canvas: 544 render -> 512 tile (16 px field discarded). drawImage runs
