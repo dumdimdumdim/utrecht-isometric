@@ -1,0 +1,98 @@
+{
+ "overview": {
+  "screen": [
+   390,
+   844
+  ],
+  "rects": [
+   {
+    "id": "top",
+    "x": 16,
+    "y": 16,
+    "w": 260,
+    "h": 298
+   },
+   {
+    "id": "infoPanel",
+    "x": 16,
+    "y": 709,
+    "w": 360,
+    "h": 119
+   },
+   {
+    "id": "buildbadge",
+    "x": 111,
+    "y": 817,
+    "w": 167,
+    "h": 21
+   }
+  ],
+  "panelAreaFrac": 0.3706,
+  "coveredRowsFrac": 0.5059,
+  "topBarHeightFrac": 0.3531
+ },
+ "pilot": {
+  "screen": [
+   390,
+   844
+  ],
+  "rects": [
+   {
+    "id": "top",
+    "x": 16,
+    "y": 16,
+    "w": 260,
+    "h": 298
+   },
+   {
+    "id": "infoPanel",
+    "x": 16,
+    "y": 709,
+    "w": 360,
+    "h": 119
+   },
+   {
+    "id": "buildbadge",
+    "x": 111,
+    "y": 817,
+    "w": 167,
+    "h": 21
+   }
+  ],
+  "panelAreaFrac": 0.3706,
+  "coveredRowsFrac": 0.5059,
+  "topBarHeightFrac": 0.3531
+ },
+ "dom": {
+  "screen": [
+   390,
+   844
+  ],
+  "rects": [
+   {
+    "id": "top",
+    "x": 16,
+    "y": 16,
+    "w": 260,
+    "h": 298
+   },
+   {
+    "id": "infoPanel",
+    "x": 16,
+    "y": 709,
+    "w": 360,
+    "h": 119
+   },
+   {
+    "id": "buildbadge",
+    "x": 111,
+    "y": 817,
+    "w": 167,
+    "h": 21
+   }
+  ],
+  "panelAreaFrac": 0.3706,
+  "coveredRowsFrac": 0.5059,
+  "topBarHeightFrac": 0.3531
+ }
+}
