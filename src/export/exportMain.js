@@ -14,7 +14,7 @@ import { makeContactTexture } from '../crown.js';
 import { createPilot } from '../pilot.js';
 import { BuildingLayer } from '../buildings.js';
 import {
-  computeFrame, cityBoxFromManifest, detailBoxFromPilot, buildPlan,
+  computeFrame, cityBoxFromManifest, detailBoxFromPilot, buildPlan, pixelToWorld,
   levelParams, frameToManifest, TILE, FIELD, RENDER, MAX_LEVEL, DETAIL_FROM,
 } from './tiles.js';
 import { createExportCamera, applyLevel, applyTile, configureShadow } from './camera.js';
@@ -27,7 +27,10 @@ async function boot() {
   const surfaces = await loadSurfaces();
 
   const cityBox = cityBoxFromManifest(manifest);
-  const detailBox = detailBoxFromPilot(pilot);
+  // ?detail=city: levels 4..5 (and their LOD / shadow region) cover the whole city
+  // instead of the pilot+Dom bbox. Default (no param) is unchanged.
+  const detailMode = new URLSearchParams(location.search).get('detail');
+  const detailBox = detailMode === 'city' ? cityBox : detailBoxFromPilot(pilot);
   const frame = computeFrame(cityBox);
   const plan = buildPlan(frame, detailBox);
 
@@ -170,6 +173,19 @@ async function boot() {
     }
   }
 
+  // ?detail=city only: at levels 4..5 the window LOD follows the tile being rendered
+  // (full facade detail within facadeRadius of the tile centre) instead of one
+  // city-wide target, which would decimate every building beyond 260 m of the centre.
+  let lodKey = '';
+  function followTile(L, tx, ty) {
+    if (detailMode !== 'city' || L < DETAIL_FROM) return;
+    const key = L + ':' + tx + ':' + ty;
+    if (key === lodKey) return;
+    lodKey = key;
+    const [x, , z] = pixelToWorld(frame, L, tx * TILE + TILE / 2, ty * TILE + TILE / 2);
+    buildings.update(new THREE.Vector3(x, 0, z), levelParams(frame, L).vh);
+  }
+
   // Crop canvas: 544 render -> 512 tile (16 px field discarded). drawImage runs
   // synchronously right after outline.render(), so preserveDrawingBuffer:false
   // is safe (the buffer has not been presented yet).
@@ -179,6 +195,7 @@ async function boot() {
 
   function renderTile(L, tx, ty) {
     setLevel(L);
+    followTile(L, tx, ty);
     applyTile(camera, frame, L, tx, ty);
     outline.render();
     cropCtx.clearRect(0, 0, TILE, TILE);
@@ -189,6 +206,7 @@ async function boot() {
   // Raw RGBA of a freshly rendered tile (for the pixel-identity re-export check).
   function renderTilePixels(L, tx, ty) {
     setLevel(L);
+    followTile(L, tx, ty);
     applyTile(camera, frame, L, tx, ty);
     outline.render();
     cropCtx.clearRect(0, 0, TILE, TILE);
@@ -272,6 +290,7 @@ async function boot() {
   });
   function renderAux(mat, objects, clearHex, L, tx, ty) {
     setLevel(L);
+    followTile(L, tx, ty);
     applyTile(camera, frame, L, tx, ty);
     const hidden = [];
     for (const o of depthObjects) if (!objects.includes(o)) { o.visible = false; hidden.push(o); }

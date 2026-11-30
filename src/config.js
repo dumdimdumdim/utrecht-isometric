@@ -90,7 +90,7 @@ function viewPosition(target, dist) {
 }
 
 export const VIEWS = {
-  overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Общий вид" },
+  overview: { position: [620, 640, 620], target: [0, 0, -120], zoom: 760, label: "Overview" },
   // pilot: azimuth/elevation from projection.js (shared with the T1 prerender); only
   // the target and the distance (99 m, as before) are local.
   pilot:    { position: viewPosition([5.71, 1.2, -198.80], 99), target: [5.71, 1.2, -198.80], zoom: 52, label: "Oudegracht · werf" },
