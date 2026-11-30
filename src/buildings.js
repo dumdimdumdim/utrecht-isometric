@@ -546,7 +546,7 @@ export class BuildingLayer {
     this._lastFacadeCells = this.cells.size;
     this._lastFacadeVisible = visibleCells;
     this._lastFacadeTier = tier;
-    const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door;
+    const win = PALETTE.window, lit = PALETTE.windowLit, door = PALETTE.door, shop = PALETTE.shop;
     // Overview: massing + roofs only — no window dashes float over roofs at city scale.
     if (tier === 2) {
       this.windows.count = 0;
@@ -571,7 +571,7 @@ export class BuildingLayer {
       this._s.set(u.w, u.h, 1);
       this._m.compose(this._p, this._q, this._s);
       this.windows.setMatrixAt(n, this._m);
-      const col = u.kind === 'door' ? door : (hash01(u.seed) < 0.14 ? lit : win);
+      const col = u.kind === 'door' ? door : u.kind === 'shop' ? shop : (hash01(u.seed) < 0.14 ? lit : win);
       this._c.setRGB(col[0], col[1], col[2]);
       this.windows.setColorAt(n, this._c);
       n++;

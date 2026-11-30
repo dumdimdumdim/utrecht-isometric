@@ -56,7 +56,7 @@ test('facadeUnits within bbox footprint, floors respected', () => {
     assert.ok(w.x >= b.minx-0.2 && w.x <= b.maxx+0.2);
     assert.ok(w.z >= b.minz-0.2 && w.z <= b.maxz+0.2);
     assert.ok(w.y >= b.base && w.y <= b.top);
-    assert.ok(['window','door'].includes(w.kind));
+    assert.ok(['window','door','shop'].includes(w.kind));
   }
   assert.ok(u.some(w => w.kind === 'door'));
   // taller building -> more windows
@@ -74,7 +74,7 @@ test('facadeUnitsFromWalls places windows on the real wall plane, ignores roofs'
     assert.ok(w.x >= 10.0 && w.x <= 10.2, 'window sits on wall plane x=10 (+0.06 offset)');
     assert.ok(w.z >= 0.7 && w.z <= 11.3);
     assert.ok(w.y >= 0 && w.y <= 9);
-    assert.ok(['window','door'].includes(w.kind));
+    assert.ok(['window','door','shop'].includes(w.kind));
   }
   assert.ok(u.some(w => w.kind === 'door'));
   // a horizontal roof triangle (normal +Y) must yield no windows
