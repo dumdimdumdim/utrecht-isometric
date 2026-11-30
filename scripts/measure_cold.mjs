@@ -56,7 +56,12 @@ async function measureRun() {
     });
     // cells64 may land after the 20 s byte window; keep waiting for the
     // timestamp (byte accounting below stays anchored to the 20 s mark).
-    await page.waitForFunction(() => window.__T0 && window.__T0.cells > 0, null, { timeout: 70000 }).catch(() => {});
+    // T1 extension: pages without cell streaming (tile viewer) declare
+    // window.__NO_CELLS = true; the cells wait is skipped, msToCells64 = null.
+    const noCells = await page.evaluate(() => window.__NO_CELLS === true);
+    if (!noCells) {
+      await page.waitForFunction(() => window.__T0 && window.__T0.cells > 0, null, { timeout: 70000 }).catch(() => {});
+    }
 
     const snap = await page.evaluate(() => {
       const res = performance.getEntriesByType('resource')
@@ -66,7 +71,7 @@ async function measureRun() {
       return {
         t0: window.__T0,
         entries: doc.concat(res),
-        appOk: !!(window.__APP && window.__APP.stats),
+        appOk: !!(window.__APP && window.__APP.stats) || !!window.__VIEWER,
         cellsFinal: (() => { try { return window.__APP.stats().cellsLoaded; } catch (e) { return -1; } })(),
       };
     });

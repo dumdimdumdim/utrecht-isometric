@@ -11,6 +11,8 @@ quay (werf), werfkelder arches, stairs, bollards, animated people, bicycles and 
 The scene runs **fully static, with no API keys and no geoservice requests at view time**: all meshes are
 prepared in advance in `public/data/`, and three.js is vendored.
 
+Пререндер-просмотрщик (тайлы, маршруты, карточки зданий): [viewer.html](viewer.html), локально `python3 scripts/serve.py 8801`, затем http://localhost:8801/viewer.html.
+
 ---
 
 ## Quick start

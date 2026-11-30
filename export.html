@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Utrecht · tile export</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f6f3ea; overflow: hidden; }
+  #export { position: fixed; left: 0; top: 0; width: 544px; height: 544px; display: block; }
+  #status { position: fixed; left: 8px; bottom: 8px; font: 12px ui-monospace, monospace; color: #7a6f5c; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/examples/jsm/": "./vendor/three/examples/jsm/",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="export" width="544" height="544"></canvas>
+<div id="status">export: loading…</div>
+<script type="module" src="./src/export/exportMain.js"></script>
+</body>
+</html>

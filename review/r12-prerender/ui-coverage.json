@@ -1,0 +1,28 @@
+{
+ "viewer": {
+  "screen": [
+   390,
+   844
+  ],
+  "rects": [
+   {
+    "id": "controls",
+    "x": 338,
+    "y": 746,
+    "w": 40,
+    "h": 86
+   },
+   {
+    "id": "attr",
+    "x": 12,
+    "y": 804,
+    "w": 310,
+    "h": 30
+   }
+  ],
+  "panelAreaFrac": 0.0387,
+  "coveredRowsFrac": 0.1043,
+  "topBarHeightFrac": null,
+  "controlsHeightFrac": 0.1019
+ }
+}

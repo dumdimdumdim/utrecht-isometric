@@ -2,15 +2,19 @@
 // (DPR 2) for overview/pilot/dom, plus the same three at 390x844 WITH UI to
 // show how much screen the panels occupy. Uses __APP.hideUI/snapView only.
 //
-// Usage: node scripts/capture_views.mjs <url> <outdir>
+// Usage: node scripts/capture_views.mjs <url> <outdir> [mode]
+//   mode 'app' (default): the live three.js app (unchanged T0 behaviour).
+//   mode 'viewer' (T1): the tile viewer — overview at both widths, max zoom at
+//     Oudegracht/Domplein, 4 tile-seam crops (levels 2 and 4), mobile UI coverage.
 // Also writes <outdir>/ui-coverage.json (mobile panel occupancy metrics).
 
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
+import { frameFromManifest, worldToPixel, levelDims, TILE } from '../src/export/tiles.js';
 
-const [url, outDir] = process.argv.slice(2);
-if (!url || !outDir) { console.error('usage: capture_views.mjs <url> <outdir>'); process.exit(2); }
+const [url, outDir, mode = 'app'] = process.argv.slice(2);
+if (!url || !outDir) { console.error('usage: capture_views.mjs <url> <outdir> [app|viewer]'); process.exit(2); }
 fs.mkdirSync(outDir, { recursive: true });
 const VIEWS = ['overview', 'pilot', 'dom'];
 
@@ -25,9 +29,8 @@ async function openLoaded(browser, width, height, dpr) {
 }
 
 // Union coverage of visible fixed UI rectangles over the pixel grid.
-const COVERAGE = () => {
+const COVERAGE = (ids = ['top', 'layersPanel', 'infoPanel', 'help', 'buildbadge']) => {
   const w = innerWidth, h = innerHeight;
-  const ids = ['top', 'layersPanel', 'infoPanel', 'help', 'buildbadge'];
   const rects = ids.map((id) => {
     const el = document.getElementById(id);
     if (!el) return null;
@@ -60,6 +63,75 @@ const COVERAGE = () => {
 
 const browser = await chromium.launch();
 try {
+  if (mode === 'viewer') {
+    // ---- T1 tile viewer acceptance frames ----
+    const settle = async (page) => {
+      await page.waitForTimeout(200);
+      await page.waitForFunction(() => window.__VIEWER.stats().pending === 0, null, { timeout: 30000 });
+      await page.waitForTimeout(120);
+    };
+    const openViewer = async (width, height, dpr) => {
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr });
+      const page = await context.newPage();
+      await page.goto(url, { waitUntil: 'commit' });
+      await page.waitForFunction(() => window.__READY === true || window.__VIEWER_ERROR, null, { timeout: 60000 });
+      const err = await page.evaluate(() => window.__VIEWER_ERROR || null);
+      if (err) throw new Error('viewer failed: ' + err);
+      await settle(page);
+      return { context, page };
+    };
+    const desktop = await openViewer(1280, 720, 2);
+    const page = desktop.page;
+    await page.screenshot({ path: path.join(outDir, 'overview-1280x720.png') });
+    console.log(path.join(outDir, 'overview-1280x720.png'));
+    for (const [name, x, z] of [['oudegracht', 6.5, -211], ['domplein', 97.5, -175]]) {
+      await page.evaluate(([x, z]) => window.__VIEWER.setViewWorld(x, z, 32), [x, z]);
+      await settle(page);
+      const file = path.join(outDir, `${name}-max-1280x720.png`);
+      await page.screenshot({ path: file });
+      console.log(file);
+    }
+    // Tile-seam crops: centre the view exactly on a tile boundary at the level's
+    // native zoom and crop 280x280 around screen centre. A visible seam would
+    // show as a straight line through the crop.
+    const man = await page.evaluate(() => window.__VIEWER.manifest());
+    const frame = frameFromManifest(man.frame);
+    const cityC = frame.C;
+    const detailC = [(man.detailBox.x0 + man.detailBox.x1) / 2, 0, (man.detailBox.z0 + man.detailBox.z1) / 2];
+    const shots = [
+      ['seam-l2-vertical', 2, 2, true, cityC],
+      ['seam-l2-horizontal', 2, 2, false, cityC],
+      ['seam-l4-vertical', 4, 8, true, detailC],
+      ['seam-l4-horizontal', 4, 8, false, detailC],
+    ];
+    for (const [name, L, z, vertical, wc] of shots) {
+      const [px, py] = worldToPixel(frame, L, wc);
+      const k = Math.round((vertical ? px : py) / TILE);
+      const b = (k * TILE) / 2 ** L;
+      const [dcx, dcy] = worldToPixel(frame, 0, wc);
+      await page.evaluate(([cx, cy, zz]) => window.__VIEWER.setViewL0(cx, cy, zz),
+        [vertical ? b : dcx, vertical ? dcy : b, z]);
+      await settle(page);
+      const file = path.join(outDir, name + '.png');
+      await page.screenshot({ path: file, clip: { x: 640 - 140, y: 360 - 140, width: 280, height: 280 } });
+      console.log(file);
+    }
+    await desktop.context.close();
+
+    const mob = await openViewer(390, 844, 3);
+    await mob.page.screenshot({ path: path.join(outDir, 'overview-390x844.png') });
+    console.log(path.join(outDir, 'overview-390x844.png'));
+    const cov = await mob.page.evaluate(COVERAGE, ['controls', 'attr']);
+    const ctrl = cov.rects.find(r => r.id === 'controls');
+    cov.controlsHeightFrac = ctrl ? +(ctrl.h / 844).toFixed(4) : null;
+    await mob.page.evaluate(() => window.__VIEWER.setViewWorld(6.5, -211, 32));
+    await settle(mob.page);
+    await mob.page.screenshot({ path: path.join(outDir, 'oudegracht-max-390x844.png') });
+    console.log(path.join(outDir, 'oudegracht-max-390x844.png'));
+    fs.writeFileSync(path.join(outDir, 'ui-coverage.json'), JSON.stringify({ viewer: cov }, null, 1));
+    console.log(path.join(outDir, 'ui-coverage.json'));
+    await mob.context.close();
+  } else {
   // Desktop, clean frames (UI hidden).
   const { context, page } = await openLoaded(browser, 1280, 720, 2);
   await page.evaluate(() => window.__APP.hideUI(true));
@@ -86,6 +158,7 @@ try {
   fs.writeFileSync(path.join(outDir, 'ui-coverage.json'), JSON.stringify(coverage, null, 1));
   console.log(path.join(outDir, 'ui-coverage.json'));
   await mob.context.close();
+  }
 } finally {
   await browser.close();
 }
