@@ -17,7 +17,17 @@ function mulberry32(a) {
   };
 }
 
-test('depth tile matches scene raycast within 0.05 m on 20 random pilot pixels', async () => {
+// The export page must be served on localhost:8801 (npm run serve -- 8801, or
+// scripts/export_tiles.mjs which starts it). Without it the test is skipped, not failed.
+async function reachable(url) {
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(3000) }); return r.ok; }
+  catch { return false; }
+}
+
+test('depth tile matches scene raycast within 0.05 m on 20 random pilot pixels', async (t) => {
+  if (!(await reachable('http://localhost:8801/export.html'))) {
+    return t.skip('localhost:8801 not serving export.html (start: python3 scripts/serve.py 8801)');
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 600, height: 600 } });

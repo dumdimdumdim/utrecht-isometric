@@ -55,11 +55,27 @@ export function createCards(getState) {
     const c = cards[idx];
     if (!c) return hide();
     openIdx = idx;
-    body.innerHTML =
-      `<div class="cid">${c.id}</div>` +
-      `<div class="row"><span>Built</span><b>${c.jaar != null ? c.jaar : 'unknown'}</b></div>` +
-      `<div class="row"><span>Height</span><b>${c.h != null ? c.h.toFixed(1) + ' m' : 'unknown'}</b></div>` +
-      `<div class="row"><span>Floors</span><b>${c.floors != null ? c.floors : 'unknown'}</b></div>`;
+    // id comes from the data file: set it as text, never as HTML
+    body.textContent = '';
+    const cid = document.createElement('div');
+    cid.className = 'cid';
+    cid.textContent = String(c.id);
+    body.appendChild(cid);
+    const rows = [
+      ['Built', c.jaar != null ? String(c.jaar) : 'unknown'],
+      ['Height', c.h != null ? c.h.toFixed(1) + ' m' : 'unknown'],
+      ['Floors', c.floors != null ? String(c.floors) : 'unknown'],
+    ];
+    for (const [label, value] of rows) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const span = document.createElement('span');
+      span.textContent = label;
+      const b = document.createElement('b');
+      b.textContent = value;
+      row.append(span, b);
+      body.appendChild(row);
+    }
     link.href = 'https://bagviewer.kadaster.nl/lvbag/bag-viewer/?objectId=' + encodeURIComponent(c.id);
     el.hidden = false;
     el.classList.remove('swiping');

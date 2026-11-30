@@ -5,11 +5,3 @@ data/raw/
 .DS_Store
 *.log
 
-# T1: commit only pyramid levels 0-2; deeper levels are reproducible via npm run export:tiles
-public/tiles/3/
-public/tiles/4/
-public/tiles/5/
-public/tiles/depth/
-public/tiles/id/3/
-public/tiles/id/4/
-public/tiles/id/5/
