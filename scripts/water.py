@@ -772,8 +772,17 @@ def cut_water(layers, simp=0.6, minarea=4.0, open_m=0.0):
         out.append((g, props))
     return out
 
-streets_layers = cut_water(load_layer("wegdeel") + load_layer("ondersteunendwegdeel"), open_m=0.6)
-green_layers = cut_water(load_layer("begroeidterreindeel"))
+# r13 step 2: relatieve_hoogteligging. Level 0 = on the ground; >0 = on a bridge/viaduct
+# (the deck is drawn in bridges.bin); <0 = under a bridge or in a cutting. Only ground-level
+# pieces belong in the ground surface, otherwise an elevated road is painted on the canal bank
+# and an underpass is painted over the street above it.
+def _ground_only(layers):
+    return [(g, p) for g, p in layers if int(p.get('relatieve_hoogteligging') or 0) == 0]
+_roads_all = load_layer("wegdeel") + load_layer("ondersteunendwegdeel")
+_roads_gnd = _ground_only(_roads_all)
+print("road pieces: all", len(_roads_all), "ground-level", len(_roads_gnd))
+streets_layers = cut_water(_roads_gnd, open_m=0.6)
+green_layers = cut_water(_ground_only(load_layer("begroeidterreindeel")))
 streets = surface_mesh(streets_layers, GROUND_Z + 0.02, (0.800, 0.700, 0.620),
                        (0.740, 0.640, 0.560), clip=False, simp=0.0, minarea=4)
 green = surface_mesh(green_layers, GROUND_Z + 0.01, (0.659, 0.753, 0.565),
