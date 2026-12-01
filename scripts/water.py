@@ -826,6 +826,16 @@ for gc, p, a, b, L, short in kept:
     tx, ty = -sy, sx                                     # deck width direction (along the canal)
     umin, umax = _ext(sx, sy); vmin, vmax = _ext(tx, ty)
     if vmax - vmin < 2.0: continue
+    # r13 step 4: the spandrel faces are built on the deck's bounding box, so on a SKEW deck
+    # (footprint long axis more than 15 deg off the span axis) they become the brown wedges.
+    # Such decks keep the flat slab and get no spandrels/arches.
+    _r = gc.minimum_rotated_rectangle; _cs = list(_r.exterior.coords)
+    _e = max([(_cs[i], _cs[i + 1]) for i in range(4)], key=lambda ab: math.hypot(ab[1][0] - ab[0][0], ab[1][1] - ab[0][1]))
+    _lx, _ly = _e[1][0] - _e[0][0], _e[1][1] - _e[0][1]
+    _cos = abs(_lx * sx + _ly * sy) / (math.hypot(_lx, _ly) or 1.0)
+    if _cos < math.cos(math.radians(15)):
+        n_skew = globals().get('n_skew', 0) + 1; globals()['n_skew'] = n_skew
+        continue
     # wet intervals along the span line (rendered water)
     line = LineString([(c.x + sx * umin, c.y + sy * umin), (c.x + sx * umax, c.y + sy * umax)])
     wet = line.intersection(_cut) if _cut is not None else line.intersection(FINAL_WATER)
@@ -877,7 +887,7 @@ for gc, p, a, b, L, short in kept:
             for t in ([S[0], S[1], S[2]], [S[0], S[2], S[3]]):
                 t = np.array([t]); bridges.add(t, n3, BRIDGE_COL); bridges.add(t[:, ::-1, :], n3, BRIDGE_COL)
         n_arches += 1
-print("bridge arches:", n_arches)
+print("bridge arches:", n_arches, "| skew decks left flat:", globals().get("n_skew", 0))
 nb = bridges.write(os.path.join(OUT, "bridges.bin"))
 
 # ---------- pilot.json: update banks/centerline only, preserve everything else ----------
