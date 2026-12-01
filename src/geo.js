@@ -260,7 +260,8 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     // High-rise narrow facets (floors>=6, usable>=17 m) taper toward the roofline: allow a
     // >=0.55 m facet and fit the window to the wall present at each height (down to 0.45 m).
     const tallNarrow = narrow && usable >= 17;
-    const minLen = narrow ? (tallNarrow ? 0.55 : wWin + 0.1) : 1.5;
+    // r13 rule 3: a wall under ~2.4 m long (one window bay) gets no windows at all.
+    const minLen = narrow ? (tallNarrow ? 0.55 : 2.4) : 3.0;
     rec.candidates = 0; rec.rejCoverage = 0; rec.rejRoofline = 0; rec.placed = 0;
     if (len < minLen || usable < (narrow ? 1.5 : 1.8)) { rec.killed = len < minLen ? 'shortRun' : 'lowUsable'; return 0; }
     const count = narrow ? 1 : Math.max(1, Math.floor((len - 1.5) / spacing));
@@ -320,10 +321,14 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       rec.placed++; if (opts.audit) opts.audit.placed++;
       units.push({ x, y: yc, z, ry, w, h, kind, seed: Math.round((x * 73 + z * 131 + yc * 17) * 100) });
     };
+    // r13 rule 4: gables and hip triangles get no windows. A window is only placed where the
+    // wall is fully present across its width at its bottom AND top edge (coverage test below),
+    // so the sloped apex of a gable never receives a window.
+    const roofCap = ymax;
     const margin = Math.min(0.8, len * 0.25);
     for (let f = 0; f < floors; f++) {
       const y = base + 0.9 + f * floorH + wh * 0.5;
-      if (y + wh * 0.5 > ymax - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
+      if (y + wh * 0.5 > roofCap - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
       if (narrow) {
         // One window per floor sized to the wall actually present at this height. High-rise
         // facets taper, so the supported interval narrows toward the roofline: fit the window
@@ -348,9 +353,11 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
         rec.rejCoverage++; if (opts.audit) opts.audit.kills.coverageSlots++;
         continue;
       }
+      // r13 rule 5: a ground-floor shopfront needs a wall >= 4 m; only one door per wall >= 11.5 m (12 m with triangulation tolerance).
+      if (f === 0 && base < 4.0 && len < 4.0) continue;
       for (let c = 0; c < count; c++) {
         const s = lerp(smin + margin, smax - margin, (c + 0.5) / count);
-        const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
+        const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35 && len >= 11.5);
         const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : wh;
         const yc = isDoor ? base + 1.1 : y;
         rec.candidates++;
@@ -366,7 +373,7 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       }
     }
     // Guarantee >=1 window on an eligible facade: scan for any fully-supported slot.
-    if (forceOne && rec.placed === 0) {
+    if (false && forceOne && rec.placed === 0) { // r13 rule 6: no window placed in an empty wall
       outer:
       for (let f = 0; f < floors; f++) {
         const y = base + 0.9 + f * floorH + wh * 0.5;
@@ -502,12 +509,14 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
   // (1) Tall buildings (h >= 9 m, >= 3 floors): a 0.7 m window on every unglazed facet
   //     >= 0.8 m (tower pilaster strips are ~0.8-1.0 m wide), one per floor. Goal: no
   //     tall building left with zero windows. Non-coplanar facets stay separate.
-  if (bldgH >= 9) for (const r of allRuns) if (r.placed === 0) narrowRetry(r, 0.7);
+  // r13 rule 6: the forced retry passes (tall-building and small-building "at least N windows")
+  // are disabled. They put windows on pilasters and blank walls; a bare wall is correct.
+  if (false && bldgH >= 9) for (const r of allRuns) if (r.placed === 0) narrowRetry(r, 0.7);
   // (2) Small buildings (h >= 6 m) still carrying only a "couple" (< 3 windows): glaze
   //     each unglazed facade >= 3 m with a 0.8 m window, one per floor (usable >= 1.5 m
   //     catches ground-floor bands split by a horizontal course). Goal: no h >= 6 m
   //     building with < 3 windows unless its facades are genuinely too short / low.
-  if (bldgH >= 6 && units.length < 3) for (const r of allRuns) if (r.placed === 0 && (r.smax - r.smin) >= 3) narrowRetry(r, 0.8);
+  if (false && bldgH >= 6 && units.length < 3) for (const r of allRuns) if (r.placed === 0 && (r.smax - r.smin) >= 3) narrowRetry(r, 0.8);
   return units;
 }
 
