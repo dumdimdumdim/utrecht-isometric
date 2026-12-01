@@ -76,7 +76,18 @@ def load_layer(name):
     p = os.path.join(RAW, "bgt", name + ".geojson")
     if not os.path.exists(p): return []
     gj = json.load(open(p)); out = []
+    # r13: the PDOK OGC download holds EVERY version of each object. Keep only the
+    # newest version per lokaal_id, and only if it is still current (no
+    # eind_registratie); retired versions drew old roads/water/green on top of the
+    # current ones (z-fighting patches, roads in canals, phantom water).
+    best = {}
     for f in gj['features']:
+        pr = f.get('properties', {})
+        lid = pr.get('lokaal_id') or id(f)
+        key = (pr.get('tijdstip_registratie') or '', pr.get('lv_publicatiedatum') or '')
+        if lid not in best or key > best[lid][0]: best[lid] = (key, f)
+    for _, f in best.values():
+        if f.get('properties', {}).get('eind_registratie'): continue
         g = shape(f['geometry'])
         if g.is_empty: continue
         if not g.is_valid: g = g.buffer(0)
@@ -234,6 +245,7 @@ def span_axis(g):
     return (x0, y0), (x1, y1), L0, short
 
 _br_raw = load_layer("overbruggingsdeel")
+_br_raw_n = len(json.load(open(os.path.join(RAW, "bgt", "overbruggingsdeel.geojson")))["features"])   # all versions, for the report
 _br_alive = dedup_alive(_br_raw)
 _sup_geoms = [g for g, p in _br_alive if p.get('type_overbruggingsdeel') in ('pijler', 'landhoofd', 'sloof')]
 _sup_union = unary_union(_sup_geoms) if _sup_geoms else None
@@ -406,6 +418,7 @@ def remove_puddles(W, minarea=600.0):
     return unary_union(keep), removed
 
 FINAL_WATER, puddles_removed = remove_puddles(FINAL_WATER, minarea=1500.0)
+print("FINAL_WATER comps:", [(round(c.area), round(c.centroid.x - OX), round(-(c.centroid.y - OY))) for c in comps(FINAL_WATER)])
 PREP_WATER = prepared.prep(FINAL_WATER)
 FINAL_BUF2 = FINAL_WATER.buffer(2.0)   # precomputed once (deck trim/core)
 FINAL_BUF05 = FINAL_WATER.buffer(0.5)  # tighter core for stubborn low-wet decks
@@ -728,7 +741,9 @@ if WERF is not None and not WERF.is_empty:
 nt = gm.write(os.path.join(OUT, "terrain.bin"))
 
 # ---------- water mesh ----------
-water = surface_mesh([(FINAL_WATER, {})], WATER_Z, (0.420, 0.720, 0.720), clip=True, simp=0.25, minarea=5)
+# r13: triangulate the SAME footprint the terrain/streets/green subtract (_cut), with no
+# second simplification, so water and land share one edge (no sliver overlaps)
+water = surface_mesh([(_cut, {})], WATER_Z, (0.420, 0.720, 0.720), clip=False, simp=0.0, minarea=5)
 nw = water.write(os.path.join(OUT, "water.bin"))
 
 # ---------- streets / green: subtract RENDERED water so no ground hides water ----------
@@ -893,7 +908,7 @@ def deck_metrics(gc, a, b, L):
 
 # ---------- report ----------
 report = {
-    "raw_bridge_features": len(_br_raw),
+    "raw_bridge_features": _br_raw_n,
     "alive_dedup_bridge_features": len(_br_alive),
     "kept_decks": len(kept),
     "dropped": [{"id": lid, "scene": sc, "reason": r} for lid, sc, r in dropped],
@@ -904,7 +919,7 @@ report = {
     "connector_skipped_over_land": conn_skipped,
     "small_gaps_closed": n_closed,
     "puddles_removed": puddles_removed,
-    "water_components": len(comps(FINAL_WATER)),
+    "water_components": len(comps(_cut)),          # r13: the RENDERED network (clipped to the boundary)
     "water_touches_boundary": bool(FINAL_WATER.distance(B.boundary) < 0.5),
     "verts": {"water": nw, "terrain": nt, "bridges": nb, "streets": ns, "green": ng},
 }

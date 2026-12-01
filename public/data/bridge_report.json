@@ -708,14 +708,6 @@
    "reason": "outside-boundary"
   },
   {
-   "id": "G0344.99498623deab438aae5c6401c9c4a20d",
-   "scene": [
-    -721.1,
-    178.3
-   ],
-   "reason": "floating deck fully over water, no supports"
-  },
-  {
    "id": "G0344.cfeab9ff275e416eba559d832b81e2b7",
    "scene": [
     -324.9,
@@ -978,6 +970,14 @@
     -276.8
    ],
    "reason": "outside-boundary"
+  },
+  {
+   "id": "G0344.5c32f98f3f324d3e9b6c3e5b87556ad9",
+   "scene": [
+    -716.9,
+    -319.0
+   ],
+   "reason": "unclassified deck over dry land"
   },
   {
    "id": "G0344.fef3b103e57240b4839bf8c0d9a6fa6b",
@@ -2396,12 +2396,12 @@
    "reason": "deck over dry land after flooding (wet<0.3)"
   },
   {
-   "id": "G0344.5c32f98f3f324d3e9b6c3e5b87556ad9",
+   "id": "G0344.99498623deab438aae5c6401c9c4a20d",
    "scene": [
-    -716.9,
-    -319.0
+    -721.1,
+    178.3
    ],
-   "reason": "deck cannot reach wet>=0.6 (over land / longitudinal quay)"
+   "reason": "deck over dry land after flooding (wet<0.3)"
   },
   {
    "id": "G0344.648c33e72b9f452d8df4cf6adda8e1d8",
@@ -2534,7 +2534,7 @@
    "area_m2": 27,
    "span_m": 7.8,
    "hoort_bij": "brug",
-   "span_water_fraction": 1.0,
+   "span_water_fraction": 0.78,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
@@ -2795,26 +2795,26 @@
    "id": "G0344.68e9fe4f32c74a9db933731f88919508",
    "scene": [
     278.7,
-    -359.0
+    -358.9
    ],
    "rd": [
     136958.7,
-    456039.0
+    456038.9
    ],
-   "area_m2": 41,
-   "span_m": 11.1,
+   "area_m2": 40,
+   "span_m": 10.7,
    "hoort_bij": "brug",
-   "span_water_fraction": 0.89,
+   "span_water_fraction": 0.78,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
     [
-     276.3,
-     -353.8
+     280.8,
+     -363.5
     ],
     [
-     281.0,
-     -363.9
+     276.3,
+     -353.8
     ]
    ]
   },
@@ -2912,7 +2912,7 @@
    "area_m2": 52,
    "span_m": 8.8,
    "hoort_bij": "brug",
-   "span_water_fraction": 0.89,
+   "span_water_fraction": 0.78,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
@@ -3182,7 +3182,7 @@
    "area_m2": 43,
    "span_m": 7.7,
    "hoort_bij": "brug",
-   "span_water_fraction": 1.0,
+   "span_water_fraction": 0.89,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
@@ -3334,14 +3334,14 @@
   {
    "id": "G0344.d4977c3e103d44c38094ce2508e83a70",
    "scene": [
-    401.5,
-    185.9
+    401.4,
+    186.0
    ],
    "rd": [
-    137081.5,
-    455494.1
+    137081.4,
+    455494.0
    ],
-   "area_m2": 113,
+   "area_m2": 114,
    "span_m": 11.7,
    "hoort_bij": "brug",
    "span_water_fraction": 0.89,
@@ -3349,12 +3349,12 @@
    "end_gap_m": 0.0,
    "span_ends_scene": [
     [
-     406.4,
-     182.9
+     396.3,
+     188.9
     ],
     [
-     396.4,
-     188.9
+     406.4,
+     183.0
     ]
    ]
   },
@@ -4046,7 +4046,7 @@
    "area_m2": 17,
    "span_m": 5.5,
    "hoort_bij": "brug",
-   "span_water_fraction": 1.0,
+   "span_water_fraction": 0.89,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
@@ -4279,27 +4279,27 @@
   {
    "id": "G0344.84731ed8338348ebbdb6b520dff4f50a",
    "scene": [
-    -334.2,
-    -35.9
+    -333.9,
+    -36.2
    ],
    "rd": [
-    136345.8,
-    455715.9
+    136346.1,
+    455716.2
    ],
-   "area_m2": 471,
-   "span_m": 23.7,
+   "area_m2": 455,
+   "span_m": 21.8,
    "hoort_bij": null,
-   "span_water_fraction": 0.89,
+   "span_water_fraction": 1.0,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
     [
-     -345.3,
-     -29.5
+     -328.5,
+     -26.7
     ],
     [
-     -324.7,
-     -41.3
+     -339.3,
+     -45.7
     ]
    ]
   },
@@ -4316,7 +4316,7 @@
    "area_m2": 66,
    "span_m": 16.0,
    "hoort_bij": null,
-   "span_water_fraction": 0.78,
+   "span_water_fraction": 0.67,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
@@ -4387,14 +4387,14 @@
   {
    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
    "scene": [
-    -211.3,
+    -211.5,
     -483.6
    ],
    "rd": [
-    136468.7,
+    136468.5,
     456163.6
    ],
-   "area_m2": 475,
+   "area_m2": 462,
    "span_m": 26.7,
    "hoort_bij": "brug",
    "span_water_fraction": 1.0,
@@ -4402,12 +4402,12 @@
    "end_gap_m": 0.0,
    "span_ends_scene": [
     [
-     -205.2,
-     -471.2
+     -205.4,
+     -471.1
     ],
     [
-     -216.9,
-     -495.2
+     -217.1,
+     -495.1
     ]
    ]
   },
@@ -4441,14 +4441,14 @@
   {
    "id": "G0344.c4139956dfbc4cd7ac8f06ac6a6ff848",
    "scene": [
-    156.1,
-    305.2
+    156.2,
+    305.1
    ],
    "rd": [
-    136836.1,
-    455374.8
+    136836.2,
+    455374.9
    ],
-   "area_m2": 305,
+   "area_m2": 299,
    "span_m": 23.1,
    "hoort_bij": "brug",
    "span_water_fraction": 1.0,
@@ -4456,12 +4456,12 @@
    "end_gap_m": 0.0,
    "span_ends_scene": [
     [
-     154.2,
-     297.4
+     154.4,
+     297.3
     ],
     [
-     159.5,
-     319.9
+     159.7,
+     319.8
     ]
    ]
   },
@@ -4792,27 +4792,27 @@
   {
    "id": "G0344.05f976243d7f43ebbe9440207a539f35",
    "scene": [
-    -182.8,
-    -301.1
+    -182.9,
+    -301.0
    ],
    "rd": [
-    136497.2,
-    455981.1
+    136497.1,
+    455981.0
    ],
-   "area_m2": 294,
-   "span_m": 22.1,
+   "area_m2": 298,
+   "span_m": 22.3,
    "hoort_bij": "brug",
-   "span_water_fraction": 1.0,
+   "span_water_fraction": 0.89,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
     [
-     -188.9,
-     -291.6
-    ],
-    [
      -177.0,
      -310.2
+    ],
+    [
+     -189.0,
+     -291.4
     ]
    ]
   },
@@ -4937,7 +4937,7 @@
    "area_m2": 29,
    "span_m": 10.3,
    "hoort_bij": "brug",
-   "span_water_fraction": 0.89,
+   "span_water_fraction": 0.78,
    "holes": 0,
    "end_gap_m": 0.0,
    "span_ends_scene": [
@@ -5033,31 +5033,26 @@
    ]
   }
  ],
- "water_area_before_m2": 542948,
- "water_area_after_m2": 557002,
- "gap_connectors": 94,
+ "water_area_before_m2": 258846,
+ "water_area_after_m2": 275868,
+ "gap_connectors": 92,
  "connector_skipped_over_land": [
   "G0344.c95d773915694a6caeb8331bf1ac7481",
   "G0344.e908d0184a3f43bf8deafde6f26ef4fd",
   "G0344.ebe1317b044042a89c153badde2bc4a5",
+  "G0344.645e8830bdca4a7f9217393945565954",
   "G0344.8e26d7b2c2f3434286ac0cb9e4f10f5e",
+  "G0344.bf6011c3164846c98bea6b5aff9b1dda",
   "G0344.c150a27419924ca9a9c9bf077f5890f1",
   "G0344.5db13a22871e479aafc9c1cedee33dc1",
   "G0344.6ef54044a5334a8f959b1b5a9ee36b34",
-  "G0344.5c32f98f3f324d3e9b6c3e5b87556ad9",
+  "G0344.99498623deab438aae5c6401c9c4a20d",
   "G0344.648c33e72b9f452d8df4cf6adda8e1d8",
   "G0344.57bd071000c84fd18320ead489026fed",
   "G0344.e044c88648404693bff4be76df40c24f"
  ],
- "small_gaps_closed": 7,
+ "small_gaps_closed": 6,
  "puddles_removed": [
-  {
-   "scene": [
-    -906.7,
-    856.6
-   ],
-   "area_m2": 1432.3
-  },
   {
    "scene": [
     -596.1,
@@ -5074,17 +5069,10 @@
   },
   {
    "scene": [
-    -520.2,
-    507.7
+    -906.7,
+    856.6
    ],
-   "area_m2": 330.6
-  },
-  {
-   "scene": [
-    -268.5,
-    941.2
-   ],
-   "area_m2": 39.3
+   "area_m2": 1432.3
   },
   {
    "scene": [
@@ -5092,15 +5080,22 @@
     -743.4
    ],
    "area_m2": 51.8
+  },
+  {
+   "scene": [
+    -855.2,
+    204.7
+   ],
+   "area_m2": 1336.1
   }
  ],
- "water_components": 2,
+ "water_components": 1,
  "water_touches_boundary": true,
  "verts": {
-  "water": 10461,
-  "terrain": 131325,
-  "bridges": 38856,
-  "streets": 622272,
-  "green": 104556
+  "water": 10842,
+  "terrain": 128097,
+  "bridges": 38832,
+  "streets": 164796,
+  "green": 31464
  }
 }
