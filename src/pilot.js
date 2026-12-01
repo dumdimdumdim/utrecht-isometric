@@ -116,7 +116,12 @@ export function createPilot(pilot) {
   const outerAt = (i, sign) => innerAt(i, sign) + sign * ww;
   const acc = new Acc();
   const wharfCol = PALETTE.wharf, muurCol = PALETTE.werfmuur, stone = PALETTE.stone;
-  for (const sign of [1, -1]) {
+  // r13: when the werf comes from AHN (pilot.werf_source === 'ahn'), the terrace, quay walls
+  // and werfmuur along the WHOLE Oudegracht are baked into terrain.bin by scripts/water.py.
+  // The hand-built pilot ribbons/stairs/bollards are then skipped and the werfkelder doors
+  // are placed from pilot.werf_arches (x, z, rotY) along the real werfmuur.
+  const ahn = pilot.werf_source === 'ahn' && Array.isArray(pilot.werf_arches);
+  for (const sign of (ahn ? [] : [1, -1])) {
     const inner = frames.map((_, i) => innerAt(i, sign));
     const outer = frames.map((_, i) => outerAt(i, sign));
     const o0 = inner.map((v, i) => Math.min(v, outer[i])), o1 = inner.map((v, i) => Math.max(v, outer[i]));
@@ -136,15 +141,20 @@ export function createPilot(pilot) {
   const archGeo = archGeometry(1.7, 1.6);
   const archMat = new THREE.MeshLambertMaterial({ color: 0x2a2622, side: THREE.DoubleSide });
   const archPositions = [];
-  for (const sign of [1, -1]) {
+  for (const sign of (ahn ? [] : [1, -1])) {
     for (let s = 4; s < frames.total - 4; s += 6.5) {
       const idx = Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)));
       const f = frames[idx];
       archPositions.push({ f, sign, outer: outerAt(idx, sign) });
     }
   }
-  const arches = new THREE.InstancedMesh(archGeo, archMat, archPositions.length);
+  const nArch = ahn ? pilot.werf_arches.length : archPositions.length;
+  const arches = new THREE.InstancedMesh(archGeo, archMat, nArch);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  if (ahn) pilot.werf_arches.forEach(([x, z, ry], i) => {
+    p.set(x, wy + 0.05, z); q.setFromEuler(new THREE.Euler(0, ry, 0));
+    m.compose(p, q, sc); arches.setMatrixAt(i, m);
+  });
   archPositions.forEach((a, i) => {
     const face = a.outer - a.sign * 0.06;
     p.set(a.f.x + a.f.nx * face, wy + 0.05, a.f.z + a.f.nz * face);
@@ -160,7 +170,7 @@ export function createPilot(pilot) {
   const stairGeo = stairGeometry(2.2, sy - wy, 3.0, 7);
   const stairMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(...stone) });
   const stairPos = [];
-  for (const sign of [1, -1]) {
+  for (const sign of (ahn ? [] : [1, -1])) {
     for (let s = 12; s < frames.total - 8; s += 34) {
       const idx = Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)));
       const f = frames[idx];
@@ -183,7 +193,7 @@ export function createPilot(pilot) {
   bolGeo.translate(0, 0.35, 0);
   const bolMat = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
   const bolPos = [];
-  for (const sign of [1, -1]) {
+  for (const sign of (ahn ? [] : [1, -1])) {
     for (let s = 3; s < frames.total - 3; s += 7) {
       const idx = Math.min(frames.length - 1, Math.round(s / frames.total * (frames.length - 1)));
       const f = frames[idx];
@@ -198,7 +208,7 @@ export function createPilot(pilot) {
   group.add(createDomtoren(pilot.domtoren));
   for (const b of pilot.bridges) group.add(createBridge(b, frames, hw, sy));
 
-  return { group, frames, stats: { arches: archPositions.length, stairs: stairPos.length, bollards: bolPos.length } };
+  return { group, frames, stats: { arches: nArch, stairs: stairPos.length, bollards: bolPos.length } };
 }
 
 export function createBridge(b, frames, hw, sy) {

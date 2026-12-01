@@ -5034,7 +5034,7 @@
   }
  ],
  "water_area_before_m2": 542948,
- "water_area_after_m2": 558136,
+ "water_area_after_m2": 557002,
  "gap_connectors": 94,
  "connector_skipped_over_land": [
   "G0344.c95d773915694a6caeb8331bf1ac7481",
@@ -5097,10 +5097,10 @@
  "water_components": 2,
  "water_touches_boundary": true,
  "verts": {
-  "water": 7080,
-  "terrain": 52962,
+  "water": 10461,
+  "terrain": 131325,
   "bridges": 2868,
-  "streets": 560106,
-  "green": 103512
+  "streets": 707283,
+  "green": 104556
  }
 }

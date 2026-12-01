@@ -32,7 +32,8 @@ Run: python scripts/water.py
 import json, os, math, hashlib
 import numpy as np
 import mapbox_earcut as earcut
-from shapely.geometry import shape, Polygon, MultiPolygon, Point, box, LineString, MultiPoint
+from shapely.geometry import shape, Polygon, MultiPolygon, Point, box, LineString, MultiPoint, mapping
+from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely import prepared
 
@@ -506,10 +507,121 @@ try:
 except Exception as e:
     print("pilot reconciliation skipped:", e)
 
+# ---------- r13: Oudegracht werf (lower wharf) from AHN heights ----------
+# BGT stores the werf at street level (and in places inside the water polygon), so the
+# two-level canal cannot be read from it. AHN 0.5 m (data/raw/ahn, PDOK WCS dtm_05m /
+# dsm_05m) shows it clearly: water ~NAP 0.6, werf ~NAP 0.8-1.6, street ~NAP 3.5-6.
+# A werf = ground-classified (DTM) low strip that touches the Oudegracht water AND the
+# street-level ground behind its wall. Result: WERF polygon. Water, terrain, streets and
+# green are cut by it; a terrace is drawn at wharf level; quay walls and werfkelder
+# arches go on its land edge (the werfmuur).
+WERF = None; WERF_STATS = {}
+OUDE_AXIS_RD = [(136870, 455200), (136840, 455450), (136810, 455600), (136790, 455680),
+                (136748, 455720), (136714, 455826), (136703, 455881), (136659, 455957),
+                (136630, 455975), (136520, 455980), (136470, 456030), (136455, 456150),
+                (136440, 456350), (136430, 456490)]
+AHN_DIR = os.path.join(RAW, "ahn")
+def _werf_from_ahn():
+    try:
+        import tifffile
+        from scipy import ndimage
+        from rasterio import features as rfeat
+        from rasterio.transform import from_origin
+    except ImportError as e:
+        print("werf: missing python package (%s), skipping AHN werf" % e); return None
+    fd, fs = os.path.join(AHN_DIR, "dtm_05m_oudegracht.tif"), os.path.join(AHN_DIR, "dsm_05m_oudegracht.tif")
+    if not os.path.exists(fd):
+        print("werf: no AHN tiles in", AHN_DIR, "- skipping"); return None
+    pg0 = tifffile.TiffFile(fd).pages[0]
+    sx, sy = pg0.tags['ModelPixelScaleTag'].value[:2]; tp = pg0.tags['ModelTiepointTag'].value
+    T = from_origin(tp[3], tp[4], sx, sy)
+    dtm = pg0.asarray().astype(np.float64); dtm[dtm > 1e30] = np.nan
+    shp = dtm.shape
+    oude = _cut.intersection(LineString(OUDE_AXIS_RD).buffer(40))
+    wat = rfeat.rasterize([(mapping(oude), 1)], out_shape=shp, transform=T).astype(bool)
+    near = ndimage.distance_transform_edt(~wat) * sx <= 9.0           # within 9 m of the canal
+    low = ~np.isnan(dtm) & (dtm > 0.6) & (dtm < 1.9) & near
+    if os.path.exists(fs):
+        # DTM drops werf pixels under terraces/furniture; take the DSM there, but only on
+        # land (outside the canal polygon) so moored boats never grow the werf into the water
+        dsm = tifffile.imread(fs).astype(np.float64); dsm[dsm > 1e30] = np.nan
+        low |= np.isnan(dtm) & ~np.isnan(dsm) & (dsm > 0.6) & (dsm < 1.9) & near & ~wat
+    high = ~np.isnan(dtm) & (dtm >= 2.6)
+    low = ndimage.binary_closing(low, iterations=2) & near
+    low = ndimage.binary_opening(low, iterations=1)
+    low = ndimage.binary_fill_holes(low)
+    lab, n = ndimage.label(low)
+    wat_d = ndimage.binary_dilation(wat, iterations=3)                  # touches water (1.5 m)
+    high_d = ndimage.binary_dilation(high, iterations=3)               # touches the wall/street
+    keep = np.zeros(n + 1, bool)
+    idx = np.arange(1, n + 1)
+    area = ndimage.sum(np.ones(shp), lab, idx) * sx * sy
+    tw = ndimage.maximum(wat_d, lab, idx) > 0
+    th = ndimage.maximum(high_d, lab, idx) > 0
+    keep[1:] = (area >= 15) & tw & th
+    mask = keep[lab]
+    # inside the canal polygon only pixels the lidar actually classified as ground count
+    # (closing/hole-filling must not grow the werf over open water)
+    mask &= ~wat | ~np.isnan(dtm)
+    mask = ndimage.binary_opening(mask, iterations=1)
+    polys = [shape(g) for g, v in rfeat.shapes(mask.astype(np.uint8), mask=mask, transform=T) if v == 1]
+    if not polys: return None
+    W = unary_union(polys).buffer(0.3, join_style=2).buffer(-0.3, join_style=2)
+    W = W.simplify(0.3, preserve_topology=True).intersection(B)
+    # never take the canal core: under bridges the lidar sees the water surface (~NAP 0.8)
+    # right across the canal, which would cut the water network in two
+    core = _cut.buffer(-4.0)
+    if not core.is_empty: W = W.difference(core)
+    W = unary_union([g for g in comps(W) if g.area >= 15])
+    return W
+
+def _polys_only(g):   # difference() may return a GeometryCollection with slivers/lines
+    if g.geom_type in ('Polygon', 'MultiPolygon'): return g
+    return unary_union([x for x in getattr(g, 'geoms', []) if x.geom_type in ('Polygon', 'MultiPolygon')])
+WERF = _werf_from_ahn()
+if WERF is not None and not WERF.is_empty:
+    inside = WERF.intersection(_cut).area
+    WERF_STATS = {"area_m2": round(WERF.area), "parts": len(comps(WERF)),
+                  "inside_bgt_water_m2": round(inside)}
+    print("werf from AHN:", WERF_STATS)
+    json.dump({"type": "Feature", "properties": WERF_STATS, "geometry": mapping(WERF)},
+              open(os.path.join(PROC, "werf.geojson"), "w"))
+    # the werf is land: carve it out of the rendered water everywhere downstream
+    # a werf part may only take water from the canal if that does not split the network
+    _base = len(comps(_cut)); _fb = len(comps(FINAL_WATER)); _parts = []
+    for _p in comps(WERF):
+        _in = _p.intersection(_cut)
+        if _in.area > 0.5 and (len(comps(_polys_only(_cut.difference(_p)))) > _base or
+                               len(comps(_polys_only(FINAL_WATER.difference(_p)))) > _fb):
+            _p = _polys_only(_p.difference(_cut.buffer(0.02)))
+        _parts += [x for x in comps(_p) if x.area >= 15]
+    WERF = unary_union(_parts)
+    print("water comps before werf cut:", _base, _fb)
+    _cut = _polys_only(_cut.difference(WERF))
+    FINAL_WATER = _polys_only(FINAL_WATER.difference(WERF))
+    print("water after werf cut:", len(comps(_cut)), len(comps(FINAL_WATER)))
+    WERF_STATS.update({"area_m2": round(WERF.area), "parts": len(comps(WERF))})
+    json.dump({"type": "Feature", "properties": WERF_STATS, "geometry": mapping(WERF)},
+              open(os.path.join(PROC, "werf.geojson"), "w"))
+    PILOT_CORRIDOR = None          # the hand-built pilot corridor is replaced by the AHN werf
+    # trees standing on the werf (BGT/gemeente points inside the AHN terrace) are seated
+    # at the wharf level instead of floating at street height
+    from shapely.prepared import prep as _prep
+    _tp = os.path.join(OUT, "trees.json"); _wp = _prep(WERF)
+    if os.path.exists(_tp):
+        _trees = json.load(open(_tp)); _nw = 0
+        for _t in _trees:
+            _t.pop("lv", None)
+            if _wp.contains(Point(_t["x"] + 136680.0, 455680.0 - _t["z"])): _t["lv"] = "wharf"; _nw += 1
+        json.dump(_trees, open(_tp, "w"))
+        WERF_STATS["trees_on_werf"] = _nw
+
 # ---------- terrain (boundary minus RENDERED water minus wharf corridor) ----------
 _corridor = LineString(OUDE_RD).buffer(6.0 + 2.8, resolution=8)
 if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty:
     _corridor = PILOT_CORRIDOR
+if WERF is not None and not WERF.is_empty:
+    _corridor = WERF
 ground_poly = B.difference(_cut.buffer(0.02)).difference(_corridor)
 gm = Mesh()
 for ext, holes in poly_tris(ground_poly):
@@ -532,6 +644,8 @@ WHARF_Z = 1.3
 WALL_COL = (0.612, 0.533, 0.471)      # LEGACY.werfmuur -> recoloured to PALETTE.werfmuur
 _bnd = B.exterior
 _pc = PILOT_CORRIDOR.buffer(0.3) if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty else None
+if WERF is not None and not WERF.is_empty:
+    _pc = WERF.buffer(0.3)
 _pcp = prepared.prep(_pc) if _pc is not None else None
 QUAY_WALL_M = 0.0
 for pg in comps(_cut):
@@ -554,6 +668,57 @@ for pg in comps(_cut):
                              [qs[0], qs[2], qs[1]], [qs[0], qs[3], qs[2]]]), n, WALL_COL)
             QUAY_WALL_M += L
 print(f"quay walls: {QUAY_WALL_M:.0f} m")
+
+# ---------- r13: werf terrace + werfmuur + werfkelder arch placements ----------
+WERF_ARCHES = []
+if WERF is not None and not WERF.is_empty:
+    WHARF_COL = (0.800, 0.753, 0.659)       # LEGACY.wharf -> PALETTE.wharf
+    # the water mesh is built from FINAL_WATER with its own simplification; keep the terrace
+    # strictly off that rendered footprint so no werf triangle covers water
+    _wfp = layer_footprint([(FINAL_WATER, {})], clip=True, simp=0.25, minarea=5)
+    _terr = WERF if _wfp is None else _polys_only(WERF.difference(_wfp.buffer(0.05)))
+    for pg in comps(_terr):
+        if pg.area < 0.5: continue
+        for ext, holes in poly_tris(pg):
+            flat = ext[:, :2].astype(np.float64); verts = [flat]; ringlens = [len(flat)]
+            for hh in holes:
+                hh2 = hh[:, :2].astype(np.float64); verts.append(hh2); ringlens.append(len(hh2))
+            allv2d = np.vstack(verts); rings = np.cumsum(ringlens).astype(np.uint32)
+            try: idx = np.array(earcut.triangulate_float64(allv2d, rings), dtype=np.int32).reshape(-1, 3)
+            except Exception: continue
+            allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), WHARF_Z)])
+            gm.add(to_scene(allpts[idx].reshape(-1, 3)).reshape(-1, 3, 3), np.array([0, 1, 0]), WHARF_COL)
+    # werfmuur: werf edges that do NOT face the water, from the terrace up to the street
+    _wnear = prepared.prep(_cut.buffer(0.4))
+    WERFMUUR_M = 0.0; acc_s = 0.0
+    for pg in comps(WERF):
+        pg = orient(pg, 1.0)                  # werf on the LEFT of every ring
+        for ring in [pg.exterior] + list(pg.interiors):
+            c = np.array(ring.coords)
+            for i in range(len(c) - 1):
+                a, b = c[i], c[i + 1]
+                dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy)
+                if L < 0.05: continue
+                mid = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                if _wnear.contains(mid) or _bnd.distance(mid) < 0.6: continue
+                nrd = (-dy / L, dx / L)               # into the werf
+                n = np.array([nrd[0], 0.0, -nrd[1]])
+                q = [(a[0], a[1], WHARF_Z - 0.05), (b[0], b[1], WHARF_Z - 0.05), (b[0], b[1], GROUND_Z - 0.05), (a[0], a[1], GROUND_Z - 0.05)]
+                qs = to_scene(np.array(q))
+                gm.add(np.array([[qs[0], qs[1], qs[2]], [qs[0], qs[2], qs[3]],
+                                 [qs[0], qs[2], qs[1]], [qs[0], qs[3], qs[2]]]), n, WALL_COL)
+                WERFMUUR_M += L
+                # werfkelder doors every ~6.5 m of wall, only on pieces long enough to hold one
+                t = 6.5 - acc_s
+                while t <= L:
+                    if 0.0 <= t <= L:
+                        px, py = a[0] + dx / L * t, a[1] + dy / L * t
+                        ry = math.atan2(n[0], n[2])               # door faces the werf
+                        WERF_ARCHES.append([round(px - OX + n[0] * 0.04, 2), round(-(py - OY) + n[2] * 0.04, 2), round(ry, 4)])
+                    t += 6.5
+                acc_s = (acc_s + L) % 6.5
+    WERF_STATS["werfmuur_m"] = round(WERFMUUR_M); WERF_STATS["arches"] = len(WERF_ARCHES)
+    print("werf terrace/walls:", WERF_STATS)
 nt = gm.write(os.path.join(OUT, "terrain.bin"))
 
 # ---------- water mesh ----------
@@ -562,6 +727,8 @@ nw = water.write(os.path.join(OUT, "water.bin"))
 
 # ---------- streets / green: subtract RENDERED water so no ground hides water ----------
 CUT_BUF = _cut.buffer(0.02) if _cut is not None else None   # precomputed once
+if WERF is not None and not WERF.is_empty and CUT_BUF is not None:
+    CUT_BUF = CUT_BUF.union(WERF.buffer(0.02))                 # r13: streets/green stay off the werf
 
 def cut_water(layers, simp=0.6, minarea=4.0):
     out = []
@@ -597,6 +764,10 @@ nb = bridges.write(os.path.join(OUT, "bridges.bin"))
 try:
     pj_path = os.path.join(OUT, "pilot.json")
     pj = json.load(open(pj_path))
+    if WERF is not None and not WERF.is_empty:
+        pj["werf_source"] = "ahn"; pj["werf_arches"] = WERF_ARCHES; pj["werf_stats"] = WERF_STATS
+    else:
+        for k in ("werf_source", "werf_arches", "werf_stats"): pj.pop(k, None)
     if PILOT_BANKS is not None:
         pj["banks"] = PILOT_BANKS
         pj["centerline"] = NEW_CL
