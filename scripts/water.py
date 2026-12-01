@@ -56,8 +56,14 @@ class Mesh:
             for p in t:
                 self.v.extend([float(p[0]), float(p[1]), float(p[2]),
                                float(n[0]), float(n[1]), float(n[2]), col[0], col[1], col[2]])
-    def write(self, path):
-        a = np.array(self.v, dtype=np.float32); a.tofile(path); return len(a) // 9
+    def write(self, path, drop_degenerate=False):
+        a = np.array(self.v, dtype=np.float32).reshape(-1, 27)
+        if not drop_degenerate: a.tofile(path); return a.size // 9
+        # drop degenerate (zero-area) triangles: they carry no surface and confuse
+        # point-in-triangle tests (r13 street opening can leave collapsed slivers)
+        p0, p1, p2 = a[:, 0:3], a[:, 9:12], a[:, 18:21]
+        a = a[np.linalg.norm(np.cross(p1 - p0, p2 - p0), axis=1) > 1e-6]
+        a.tofile(path); return a.size // 9
 
 def to_scene(pts_rd):
     out = np.empty_like(pts_rd)
@@ -730,7 +736,7 @@ CUT_BUF = _cut.buffer(0.02) if _cut is not None else None   # precomputed once
 if WERF is not None and not WERF.is_empty and CUT_BUF is not None:
     CUT_BUF = CUT_BUF.union(WERF.buffer(0.02))                 # r13: streets/green stay off the werf
 
-def cut_water(layers, simp=0.6, minarea=4.0):
+def cut_water(layers, simp=0.6, minarea=4.0, open_m=0.0):
     out = []
     for g, props in layers:
         try: g = g.intersection(B)
@@ -742,22 +748,112 @@ def cut_water(layers, simp=0.6, minarea=4.0):
         if CUT_BUF is not None:
             try: g = g.difference(CUT_BUF)
             except Exception: pass
+        if open_m > 0 and not g.is_empty:
+            # r13: morphological opening drops kerb slivers and spikes narrower than
+            # 2*open_m (they read as dark tears on the paving); terrain shows below
+            try: g = g.buffer(-open_m, join_style=2).buffer(open_m, join_style=2).intersection(g)
+            except Exception: pass
         if g.is_empty or g.area < minarea: continue
         out.append((g, props))
     return out
 
-streets_layers = cut_water(load_layer("wegdeel") + load_layer("ondersteunendwegdeel"))
+streets_layers = cut_water(load_layer("wegdeel") + load_layer("ondersteunendwegdeel"), open_m=0.6)
 green_layers = cut_water(load_layer("begroeidterreindeel"))
 streets = surface_mesh(streets_layers, GROUND_Z + 0.02, (0.800, 0.700, 0.620),
                        (0.740, 0.640, 0.560), clip=False, simp=0.0, minarea=4)
 green = surface_mesh(green_layers, GROUND_Z + 0.01, (0.659, 0.753, 0.565),
                      (0.565, 0.659, 0.424), clip=False, simp=0.0, minarea=4)
-ns = streets.write(os.path.join(OUT, "streets.bin"))
+ns = streets.write(os.path.join(OUT, "streets.bin"), drop_degenerate=True)
 ng = green.write(os.path.join(OUT, "green.bin"))
 
 # ---------- bridge mesh (kept decks only, solid) ----------
 bridges = surface_mesh([(g, p) for g, p, a, b, L, s in kept], GROUND_Z + 0.35,
                        (0.800, 0.769, 0.702), clip=False, simp=0.05, minarea=2)
+# r13: bridge spandrels + arches. Each kept deck gets a brick face on both long sides
+# from the water up to the deck, with one (or, on wide canals, several) elliptical
+# arch openings over the wet part of the span, and a barrel vault joining the two faces.
+BRIDGE_COL = (0.612, 0.533, 0.471)          # LEGACY.werfmuur -> PALETTE.werfmuur
+DECK_Y = GROUND_Z + 0.35
+def _arch_outline(u0, u1, spring, apex, n=14):
+    r = (u1 - u0) / 2; m = (u0 + u1) / 2; rise = apex - spring
+    pts = [(u0, WATER_Z - 0.1), (u0, spring)]
+    for k in range(1, n):
+        a = math.pi - math.pi * k / n
+        pts.append((m + r * math.cos(a), spring + rise * math.sin(a)))
+    pts += [(u1, spring), (u1, WATER_Z - 0.1)]
+    return pts
+n_arches = 0
+for gc, p, a, b, L, short in kept:
+    c = gc.centroid
+    coords = [co for pg in comps(gc) if pg.geom_type == 'Polygon' for co in pg.exterior.coords]
+    _W = _cut if _cut is not None else FINAL_WATER
+    def _ext(ux, uy):
+        us = [(x - c.x) * ux + (y - c.y) * uy for x, y in coords]
+        return min(us), max(us)
+    def _crosses(ux, uy):
+        # the span axis is the one that lands on dry ground at BOTH ends of the deck
+        u0, u1 = _ext(ux, uy)
+        e0 = Point(c.x + ux * (u0 - 1.0), c.y + uy * (u0 - 1.0)); e1 = Point(c.x + ux * (u1 + 1.0), c.y + uy * (u1 + 1.0))
+        return not _W.contains(e0) and not _W.contains(e1)
+    sx, sy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    if not _crosses(sx, sy):
+        if _crosses(-sy, sx): sx, sy = -sy, sx
+        else: continue                                   # no clear bank-to-bank span: leave the slab plain
+    tx, ty = -sy, sx                                     # deck width direction (along the canal)
+    umin, umax = _ext(sx, sy); vmin, vmax = _ext(tx, ty)
+    if vmax - vmin < 2.0: continue
+    # wet intervals along the span line (rendered water)
+    line = LineString([(c.x + sx * umin, c.y + sy * umin), (c.x + sx * umax, c.y + sy * umax)])
+    wet = line.intersection(_cut) if _cut is not None else line.intersection(FINAL_WATER)
+    segs = []
+    for w in (wet.geoms if hasattr(wet, 'geoms') else [wet]):
+        if w.is_empty or w.geom_type != 'LineString' or w.length < 2.5: continue
+        uu = [(x - c.x) * sx + (y - c.y) * sy for x, y in w.coords]
+        segs.append((min(uu), max(uu)))
+    if not segs: continue
+    openings = []
+    for w0, w1 in segs:
+        span = w1 - w0
+        k = max(1, math.ceil(span / 16.0))              # piers every <=16 m on wide water
+        pier = 1.2 if k > 1 else 0.0
+        ow = (span - 0.8 - pier * (k - 1)) / k
+        if ow < 1.5: continue
+        for j in range(k):
+            o0 = w0 + 0.4 + j * (ow + pier)
+            apex = DECK_Y - 0.55
+            spring = max(WATER_Z + 0.3, apex - min(ow / 2, 1.8))
+            openings.append(_arch_outline(o0, o0 + ow, spring, apex))
+    if not openings: continue
+    face = Polygon([(umin, WATER_Z - 0.1), (umax, WATER_Z - 0.1), (umax, DECK_Y), (umin, DECK_Y)])
+    face = face.difference(unary_union([Polygon(o) for o in openings]))
+    for side, vv in ((1, vmax), (-1, vmin)):
+        n3 = np.array([tx * side, 0.0, -ty * side])   # RD (x, y) -> scene (x, -z)
+        for pg in comps(face):
+            if pg.geom_type != 'Polygon' or pg.area < 0.05: continue
+            ext = np.array(pg.exterior.coords)[:, :2]; verts = [ext]; rl = [len(ext)]
+            for hh in pg.interiors: h2 = np.array(hh.coords)[:, :2]; verts.append(h2); rl.append(len(h2))
+            v2 = np.vstack(verts).astype(np.float64)
+            try: idx = np.array(earcut.triangulate_float64(v2, np.cumsum(rl).astype(np.uint32)), dtype=np.int32).reshape(-1, 3)
+            except Exception: continue
+            P3 = np.column_stack([c.x + sx * v2[:, 0] + tx * vv, c.y + sy * v2[:, 0] + ty * vv, v2[:, 1]])
+            tri = to_scene(P3[idx].reshape(-1, 3)).reshape(-1, 3, 3)
+            bridges.add(tri, n3, BRIDGE_COL); bridges.add(tri[:, ::-1, :], n3, BRIDGE_COL)
+    # barrel vault + jambs: quads between the two faces along each opening outline
+    for o in openings:
+        for (u0, h0), (u1, h1) in zip(o[:-1], o[1:]):
+            mx, mh = (u0 + u1) / 2, (h0 + h1) / 2
+            ex, eh = u1 - u0, h1 - h0; ln = math.hypot(ex, eh) or 1.0
+            nu, nh = eh / ln, -ex / ln                  # inward normal of the outline (toward the opening)
+            om = (o[0][0] + o[-1][0]) / 2
+            if (om - mx) * nu + (DECK_Y - 1.5 - mh) * nh < 0: nu, nh = -nu, -nh
+            Q = [(u0, h0, vmin), (u1, h1, vmin), (u1, h1, vmax), (u0, h0, vmax)]
+            P3 = np.array([[c.x + sx * u + tx * v, c.y + sy * u + ty * v, h] for u, h, v in Q])
+            S = to_scene(P3)
+            n3 = np.array([sx * nu, nh, -sy * nu])
+            for t in ([S[0], S[1], S[2]], [S[0], S[2], S[3]]):
+                t = np.array([t]); bridges.add(t, n3, BRIDGE_COL); bridges.add(t[:, ::-1, :], n3, BRIDGE_COL)
+        n_arches += 1
+print("bridge arches:", n_arches)
 nb = bridges.write(os.path.join(OUT, "bridges.bin"))
 
 # ---------- pilot.json: update banks/centerline only, preserve everything else ----------

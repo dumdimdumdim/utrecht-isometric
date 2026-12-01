@@ -139,7 +139,7 @@ export function createPilot(pilot) {
 
   // ---- instanced werfkelder arches on the werfmuur ----
   const archGeo = archGeometry(1.7, 1.6);
-  const archMat = new THREE.MeshLambertMaterial({ color: 0x2a2622, side: THREE.DoubleSide });
+  const archMat = new THREE.MeshLambertMaterial({ color: 0x6b5646, side: THREE.DoubleSide }); // r13: deep brick, not a black hole
   const archPositions = [];
   for (const sign of (ahn ? [] : [1, -1])) {
     for (let s = 4; s < frames.total - 4; s += 6.5) {
@@ -296,58 +296,95 @@ export function createDomtoren(dom) {
   const ry = Math.atan2(ax, az);
   const P = Object.assign({ width: 6.8, spring: 4.0, apex: 7.4, block_h: 12 }, dom.passage || {});
   const add = (mesh, y) => { mesh.position.y = base + y; mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
+  // r13 massing from the 3DBAG LoD2.2 tower (pand 0344100000039864): ~19.5 m square
+  // footprint, two square stages, an open octagonal lantern and a crown to 112.5 m.
+  const W1 = 19.0, W2 = 16.0, H1 = 50, H2 = 70, H3 = 96;
   // lower block (0..block_h) with the THROUGH-ARCH: Domplein side -> Pandhof side.
   // DoubleSide guards the vault faces against winding surprises; the hole is open at
   // both ends (no caps), so the passage is genuinely walkable/visible through.
   const passageMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.dom), side: THREE.DoubleSide });
-  const block = add(new THREE.Mesh(passageBlockGeometry(11, 11, P.block_h, P.width, P.spring), passageMat), 0);
+  const block = add(new THREE.Mesh(passageBlockGeometry(W1, W1, P.block_h, P.width, P.spring), passageMat), 0);
   block.name = 'domtoren_passage';
   // paved floor inside the passage
-  const floor = add(new THREE.Mesh(new THREE.BoxGeometry(P.width - 0.04, 0.12, 11), stoneDark), 0.06);
+  const floor = add(new THREE.Mesh(new THREE.BoxGeometry(P.width - 0.04, 0.12, W1), stoneDark), 0.06);
   floor.name = 'domtoren_passage_floor';
   // archivolt rings on both faces — thick, proud and DARK so the opening reads
-  // clearly against the light tower stone in the 'dom' preset (was a faint 0.45 m
-  // ring in the same pale stone; now a 0.9 m contrasting frame around a wider arch).
+  // clearly against the light tower stone.
   const archivoltMat = new THREE.MeshLambertMaterial({ color: 0x3a332b });
   const ringGeo = archivoltGeometry(P.width, P.spring, 0.9);
   for (const side of [1, -1]) {
     const ring = new THREE.Mesh(ringGeo, archivoltMat);
-    ring.position.set(0, base, side > 0 ? 5.5 - 0.1 : -5.5 - 0.4);
+    ring.position.set(0, base, side > 0 ? W1 / 2 - 0.1 : -W1 / 2 - 0.4);
     ring.castShadow = true; ring.name = 'domtoren_archivolt';
     g.add(ring);
   }
-  // upper shaft (block_h..40), slightly tapered via two blocks
-  add(new THREE.Mesh(new THREE.BoxGeometry(11, 40 - P.block_h, 11), stone), P.block_h + (40 - P.block_h) / 2);
-  add(new THREE.Mesh(new THREE.BoxGeometry(10, 24, 10), stone), 40 + 12);
-  // corner buttresses (flank the passage, never block it: |x| >= 4.4 > opening r)
+  // recessed lancet panel on all four faces of a square stage (dark = window depth)
+  const lancet = (w, h) => {
+    const sh = new THREE.Shape(); const r = w / 2;
+    sh.moveTo(-r, 0); sh.lineTo(-r, h - r * 1.6); sh.quadraticCurveTo(-r, h - r * 0.4, 0, h);
+    sh.quadraticCurveTo(r, h - r * 0.4, r, h - r * 1.6); sh.lineTo(r, 0); sh.closePath();
+    return new THREE.ShapeGeometry(sh, 6);
+  };
+  const facePanels = (half, y0, w, h, xs) => {
+    const geo = lancet(w, h);
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2;
+      for (const x of xs) {
+        const m = new THREE.Mesh(geo, dark);
+        m.position.set(Math.cos(a) * x + Math.sin(a) * (half + 0.03), base + y0, -Math.sin(a) * x + Math.cos(a) * (half + 0.03));
+        m.rotation.y = a; g.add(m);
+      }
+    }
+  };
+  // stage 1 (block_h..H1): 19 m square, corner buttresses, two tall lancets per face
+  add(new THREE.Mesh(new THREE.BoxGeometry(W1, H1 - P.block_h, W1), stone), P.block_h + (H1 - P.block_h) / 2);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 64, 1.6), stoneDark), 32).position.set(sx * 5.2, base + 32, sz * 5.2);
+    add(new THREE.Mesh(new THREE.BoxGeometry(2.2, H1, 2.2), stoneDark), H1 / 2).position.set(sx * (W1 / 2 - 0.6), base + H1 / 2, sz * (W1 / 2 - 0.6));
   }
-  // horizontal bands
-  for (const y of [18, 40, 64]) add(new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.8, 11.4), stoneDark), y);
-  // belfry (octagonal) 64..92 with tall bell openings
-  const belfry = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.8, 28, 8), stone);
-  add(belfry, 64 + 14);
-  for (let i = 0; i < 8; i++) {
-    const a = i / 8 * Math.PI * 2 + Math.PI / 8;
-    const open = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 9), dark);
-    open.position.set(Math.cos(a) * 5.45, base + 78, Math.sin(a) * 5.45);
-    open.rotation.y = -a + Math.PI / 2;
-    g.add(open);
+  facePanels(W1 / 2, 26, 2.6, 20, [-3.6, 3.6]);
+  facePanels(W1 / 2, 14, 1.4, 6, [-5.2, 5.2]);
+  // stage 2 (H1..H2): 16 m square set back, three tall lancets per face, clock
+  add(new THREE.Mesh(new THREE.BoxGeometry(W2, H2 - H1, W2), stone), H1 + (H2 - H1) / 2);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    add(new THREE.Mesh(new THREE.BoxGeometry(1.8, H2 - H1 + 4, 1.8), stoneDark), H1 + (H2 - H1 + 4) / 2).position.set(sx * (W2 / 2 - 0.4), base + H1 + (H2 - H1 + 4) / 2, sz * (W2 / 2 - 0.4));
   }
-  // clock face
-  const clock = new THREE.Mesh(new THREE.CircleGeometry(1.8, 20), new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }));
-  clock.position.set(0, base + 58, 5.05); g.add(clock);
-  // lantern 92..106
-  add(new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 14, 8), stone), 92 + 7);
+  facePanels(W2 / 2, 53, 2.2, 15, [-4.2, 0, 4.2]);
+  const clock = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }));
+  clock.position.set(0, base + 50.5 - 0.2, W1 / 2 + 0.05); clock.position.y = base + 47; g.add(clock);
+  // cornices
+  for (const [y, w] of [[P.block_h, W1 + 0.6], [H1, W1 + 0.8], [H2, W2 + 0.8]]) add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, w), stoneDark), y);
+  // corner pinnacles on stage 2 (the four little spires around the lantern)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const pin = add(new THREE.Mesh(new THREE.ConeGeometry(0.9, 9, 4), stone), H2 + 4 + 4.5);
+    pin.position.set(sx * (W2 / 2 - 0.4), base + H2 + 4 + 4.5, sz * (W2 / 2 - 0.4)); pin.rotation.y = Math.PI / 4;
+  }
+  // open octagonal lantern H2..H3: plinth, 8 piers with tall openings between them, pinnacles
+  const R3 = 6.6;
+  add(new THREE.Mesh(new THREE.CylinderGeometry(R3 + 0.4, R3 + 0.4, 2, 8), stoneDark), H2 + 1).rotation.y = Math.PI / 8;
+  const core = add(new THREE.Mesh(new THREE.CylinderGeometry(R3 - 1.2, R3 - 1.2, H3 - H2 - 2, 8), dark), H2 + 2 + (H3 - H2 - 2) / 2);
+  core.rotation.y = Math.PI / 8;
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2;
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 12, 6), stoneDark);
-    col.position.set(Math.cos(a) * 3.3, base + 99, Math.sin(a) * 3.3); g.add(col);
+    const pier = add(new THREE.Mesh(new THREE.BoxGeometry(1.5, H3 - H2 - 2, 1.5), stone), H2 + 2 + (H3 - H2 - 2) / 2);
+    pier.position.set(Math.cos(a) * R3, pier.position.y, Math.sin(a) * R3); pier.rotation.y = -a;
+    const pn = add(new THREE.Mesh(new THREE.ConeGeometry(0.6, 5, 4), stone), H3 + 2.5);
+    pn.position.set(Math.cos(a) * R3, pn.position.y, Math.sin(a) * R3);
   }
-  // cupola + finial to 112.5
-  add(new THREE.Mesh(new THREE.ConeGeometry(3.4, 7, 8), roof), 106 + 3.5);
-  add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), roof), 112);
+  // lantern tracery heads + top ring
+  add(new THREE.Mesh(new THREE.CylinderGeometry(R3 + 0.3, R3 + 0.3, 3, 8, 1, true), stone), H3 - 1.5).rotation.y = Math.PI / 8;
+  add(new THREE.Mesh(new THREE.CylinderGeometry(R3 + 0.6, R3 + 0.6, 0.8, 8), stoneDark), H3).rotation.y = Math.PI / 8;
+  // crown H3..104: smaller octagon with openings, then the ogee roof and finial to 112.5
+  add(new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.4, 8, 8), stone), H3 + 4).rotation.y = Math.PI / 8;
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    const open = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 4.5), dark);
+    open.position.set(Math.cos(a) * 4.25, base + H3 + 4.2, Math.sin(a) * 4.25);
+    open.rotation.y = -a + Math.PI / 2; g.add(open);
+  }
+  add(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.6, 8), stoneDark), H3 + 8.3).rotation.y = Math.PI / 8;
+  add(new THREE.Mesh(new THREE.SphereGeometry(3.6, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), roof), H3 + 8.6);
+  add(new THREE.Mesh(new THREE.ConeGeometry(1.2, 4.6, 8), roof), H3 + 8.6 + 3.6 + 2.0 - 1.4);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), roof), H - 0.4);
   g.position.set(dom.pos[0], 0, dom.pos[1]);
   g.rotation.y = ry;
   g.userData.passage = { axis: [ax, az], ry, width: P.width, spring: P.spring, apex: P.spring + P.width / 2, blockH: P.block_h };

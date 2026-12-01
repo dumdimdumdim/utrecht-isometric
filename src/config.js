@@ -33,7 +33,7 @@ export const PALETTE = {
   waterEmissive: [0.0,0.0,0.02],  // added in water.js: teal without runaway albedo
   waterDeep: [0.410,0.949,0.943], // renders #8CC6BE
   street: [1.084,1.026,0.891],    // renders #D9CDB6 warm sand paving
-  street2: [0.560,0.520,0.470],   // T2: cool grey-brown cobble (was #CDC0AA, too close to street); renders darker than street
+  street2: [0.680,0.630,0.560],   // r13: lighter cobble (T2 0.56/0.52/0.47 read as dark tears on thin BGT strips)
   green: [0.814,1.094,0.669],     // renders #BFD3A0 soft park green
   green2: [0.661,0.906,0.548],    // renders #AEC292 deeper park green (baked color2)
   ground: [1.261,1.239,1.052],    // renders #E8DFC4 cream terrain
