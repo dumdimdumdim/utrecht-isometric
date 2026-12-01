@@ -503,7 +503,10 @@ export class BuildingLayer {
       this.group.add(g);
       // r13: a cell can be empty after out-of-boundary buildings were dropped (2_-5, -4_2);
       // an empty geometry has no interleaved buffer, so skip facade extraction for it.
-      const units = wm.geometry.attributes.position.count ? this._cellFacadeUnits(wm.geometry) : { full: [], decim: [] };
+      // r13: buildings outside the old centre (beyond the Singel line) are outline only:
+      // their wall triangles never feed the facade-unit (window/door) pass.
+      const cellGhost = this.meta.filter((b) => b.cell === c.key && b.ghost);
+      const units = wm.geometry.attributes.position.count ? this._cellFacadeUnits(wm.geometry, cellGhost) : { full: [], decim: [] };
       this.cells.set(c.key, { group: g, center: this.cellCenter(c), units: units.full, unitsDecim: units.decim });
       this.stats.cellsLoaded++;
     } catch (e) {
@@ -516,8 +519,24 @@ export class BuildingLayer {
   // Full-detail facade units (bounded) plus a decimated subset that keeps >= 1 window
   // per facade plane, cached at load time. The decimated set drives the district tier so
   // every building reads as glazed at medium zoom; the full set drives street-level detail.
-  _cellFacadeUnits(g) {
-    const all = facadeUnitsFromWalls(tight3(g.attributes.position), tight3(g.attributes.normal), g.index ? g.index.array : null);
+  _cellFacadeUnits(g, ghost = []) {
+    let P = tight3(g.attributes.position), N = tight3(g.attributes.normal);
+    let idx = g.index ? g.index.array : null;
+    if (ghost.length) {
+      // drop the wall triangles of ghost buildings (w0 .. w0+wn, triangle indices)
+      const nTri = idx ? idx.length / 3 : P.length / 9, drop = new Uint8Array(nTri);
+      for (const b of ghost) for (let t = b.w0; t < b.w0 + b.wn && t < nTri; t++) drop[t] = 1;
+      if (idx) {
+        const k = []; for (let t = 0; t < nTri; t++) if (!drop[t]) k.push(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]);
+        idx = Uint32Array.from(k);
+      } else {
+        const keep = []; for (let t = 0; t < nTri; t++) if (!drop[t]) keep.push(t);
+        const P2 = new Float32Array(keep.length * 9), N2 = new Float32Array(keep.length * 9);
+        keep.forEach((t, i) => { P2.set(P.subarray(t * 9, t * 9 + 9), i * 9); N2.set(N.subarray(t * 9, t * 9 + 9), i * 9); });
+        P = P2; N = N2;
+      }
+    }
+    const all = facadeUnitsFromWalls(P, N, idx);
     let full = all;
     if (all.length > MAX_PER_CELL) {
       full = new Array(MAX_PER_CELL);
