@@ -501,7 +501,9 @@ export class BuildingLayer {
         this.stats.roofRepairs += repairs.length;
       }
       this.group.add(g);
-      const units = this._cellFacadeUnits(wm.geometry);
+      // r13: a cell can be empty after out-of-boundary buildings were dropped (2_-5, -4_2);
+      // an empty geometry has no interleaved buffer, so skip facade extraction for it.
+      const units = wm.geometry.attributes.position.count ? this._cellFacadeUnits(wm.geometry) : { full: [], decim: [] };
       this.cells.set(c.key, { group: g, center: this.cellCenter(c), units: units.full, unitsDecim: units.decim });
       this.stats.cellsLoaded++;
     } catch (e) {
