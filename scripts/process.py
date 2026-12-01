@@ -162,6 +162,7 @@ def to_scene(pts_rd):
 # ---------- boundary ----------
 B=shape(json.load(open(os.path.join(PROC,"boundary.geojson")))['geometry'])
 Bprep=B.buffer(2)  # keep whole buildings touching boundary
+OUTSIDE_KEEP_M=12.0  # r13: see building loop
 
 # ---------- trees: species+age size model ----------
 # Bomenkaart (data/raw/bomen/bomen.geojson) carries species (Legenda=genus,
@@ -352,6 +353,10 @@ for p in sorted(glob.glob(os.path.join(RAW,"3dbag","*.gz"))):
         maxx=float(fp[:,0].max()); maxy=float(fp[:,1].max())
         fb=box(minx,miny,maxx,maxy)
         if not Bprep.intersects(fb): continue
+        # r13: a huge bbox can touch the boundary while the building itself stands far
+        # outside it, floating without ground. Keep only buildings whose centre is inside
+        # the boundary or at most OUTSIDE_KEEP_M beyond it.
+        if B.exterior.distance(Point((minx+maxx)/2,(miny+maxy)/2))>OUTSIDE_KEEP_M and not B.contains(Point((minx+maxx)/2,(miny+maxy)/2)): continue
         # keep whole building
         used_lod=chosen[0][2]
         # prefer 2.2 if any part has it
@@ -482,7 +487,7 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
             for h in holes:
                 hh=h[:,:2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
             allv2d=np.vstack(verts).astype(np.float64)
-            rings=np.array(ringlens,dtype=np.uint32)
+            rings=np.cumsum(ringlens).astype(np.uint32)  # earcut wants cumulative ring ENDS
             try: idx=np.array(earcut.triangulate_float64(allv2d,rings),dtype=np.int32).reshape(-1,3)
             except Exception: continue
             allpts=np.column_stack([allv2d[:,0],allv2d[:,1],np.full(len(allv2d),z)])
@@ -590,7 +595,7 @@ for ext,holes in poly_tris(ground_poly):
     flat=ext[:,:2].astype(np.float64); verts=[flat]; ringlens=[len(flat)]
     for h in holes:
         hh=h[:,:2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
-    allv2d=np.vstack(verts).astype(np.float64); rings=np.array(ringlens,dtype=np.uint32)
+    allv2d=np.vstack(verts).astype(np.float64); rings=np.cumsum(ringlens).astype(np.uint32)  # earcut wants cumulative ring ENDS
     try: idx=np.array(earcut.triangulate_float64(allv2d,rings),dtype=np.int32).reshape(-1,3)
     except Exception: continue
     allpts=np.column_stack([allv2d[:,0],allv2d[:,1],np.full(len(allv2d),GROUND_Z-0.05)])

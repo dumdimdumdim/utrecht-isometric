@@ -162,7 +162,10 @@ _wpolys = [g for g, _p in _wlayers if not g.is_empty and g.area > 5]
 WATER_UNION = unary_union(_wpolys) if _wpolys else None
 _pilot_axis_rd = LineString([(136714, 455826), (136703, 455881), (136659, 455957)])
 _pilot_corridor_rd = _pilot_axis_rd.buffer(5.5, resolution=8)
-PILOT_WATER = WATER_UNION.union(_pilot_corridor_rd) if WATER_UNION is not None else _pilot_corridor_rd
+# r13: the straight 5.5 m corridor along the pilot axis is NOT unioned into the water any
+# more. Where the real Oudegracht bends (Lijnmarktbrug -> Stadhuisbrug) it added ~625 m2 of
+# fake water under the west-bank houses, so they appeared to stand in the canal.
+PILOT_WATER = WATER_UNION if WATER_UNION is not None else _pilot_corridor_rd
 
 # ---------- pilot reconciliation helpers (replicate process.py) ----------
 OUDE_RD = [(136778, 455600), (136748, 455720), (136714, 455826), (136703, 455881),
@@ -519,6 +522,38 @@ for ext, holes in poly_tris(ground_poly):
     allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), GROUND_Z - 0.05)])
     tris = allpts[idx]; ts = to_scene(tris.reshape(-1, 3)).reshape(-1, 3, 3)
     gm.add(ts, np.array([0, 1, 0]), (0.930, 0.890, 0.800))
+# ---------- r13: vertical quay walls along every water edge ----------
+# Water sits at WATER_Z and the ground at GROUND_Z; without a wall between them the
+# 2.5 m step is a see-through slit (black seams in the tile export). Walls follow the
+# RENDERED water edge, are skipped where the edge runs along the map boundary, and stop
+# at the wharf level inside the pilot wharf corridor (the werf terrace sits there).
+from shapely.geometry.polygon import orient
+WHARF_Z = 1.3
+WALL_COL = (0.612, 0.533, 0.471)      # LEGACY.werfmuur -> recoloured to PALETTE.werfmuur
+_bnd = B.exterior
+_pc = PILOT_CORRIDOR.buffer(0.3) if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty else None
+_pcp = prepared.prep(_pc) if _pc is not None else None
+QUAY_WALL_M = 0.0
+for pg in comps(_cut):
+    pg = orient(pg, 1.0)                 # exterior CCW, holes CW -> water is always on the LEFT
+    for ring in [pg.exterior] + list(pg.interiors):
+        c = np.array(ring.coords)
+        for i in range(len(c) - 1):
+            a, b = c[i], c[i + 1]
+            dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy)
+            if L < 0.05: continue
+            mid = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if _bnd.distance(mid) < 0.6: continue          # map edge, not a quay
+            top = WHARF_Z if (_pcp is not None and _pcp.contains(mid)) else GROUND_Z - 0.05
+            nrd = (-dy / L, dx / L)                          # left normal = into the water
+            n = np.array([nrd[0], 0.0, -nrd[1]])             # RD -> scene (z = -y)
+            q = [(a[0], a[1], WATER_Z - 0.1), (b[0], b[1], WATER_Z - 0.1), (b[0], b[1], top), (a[0], a[1], top)]
+            qs = to_scene(np.array(q))
+            # both windings: whichever faces the camera survives FrontSide culling
+            gm.add(np.array([[qs[0], qs[1], qs[2]], [qs[0], qs[2], qs[3]],
+                             [qs[0], qs[2], qs[1]], [qs[0], qs[3], qs[2]]]), n, WALL_COL)
+            QUAY_WALL_M += L
+print(f"quay walls: {QUAY_WALL_M:.0f} m")
 nt = gm.write(os.path.join(OUT, "terrain.bin"))
 
 # ---------- water mesh ----------
