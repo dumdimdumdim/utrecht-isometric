@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadCell } from './loader.js';
 import { facadeUnitsFromWalls, hash01 } from './geo.js';
+import { facadeUnitsFootprint } from './facades.js';
 import { PALETTE, LOD, CELL } from './config.js';
 
 // Wall shells have MIXED baked winding (most outward, ~20% inward); DoubleSide renders
@@ -15,7 +16,7 @@ const winMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
 //   district(210 < vh <= 600): every cell shows a DECIMATED set (>= 1 window per facade);
 //   overview(vh > 600): massing + roofs only, no windows.
 // All tiers share ONE InstancedMesh -> +0 draw calls. Idle renders stay 0 (on-demand).
-const WIN_CAP = 110000;
+const WIN_CAP = 240000;     // r14: footprint facades give ~25 openings per building; the old 110k cap cut the city
 const MAX_PER_CELL = 8000;    // cached full-detail facade units per cell
 const DECIM_SPACING = 8;      // decimated tier: ~1 window per 8 m of facade (>= 1 per facade)
 const DECIM_QUOTA = 1500;     // district tier: decimated windows per visible cell
@@ -561,13 +562,15 @@ export class BuildingLayer {
         P = P2; N = N2; owner = Int32Array.from(keep.map((t) => owner[t]));
       }
     }
-    const all = facadeUnitsFromWalls(P, N, idx, { triOwner: owner });
+    // Footprint rules (src/facades.js): one window set per building wall, identical at every
+    // zoom, so the district and street tiers both draw the full set (see rebuildFacades).
+    const all = facadeUnitsFootprint(P, N, idx, owner, cellAll);
     let full = all;
     if (all.length > MAX_PER_CELL) {
       full = new Array(MAX_PER_CELL);
       for (let j = 0; j < MAX_PER_CELL; j++) full[j] = all[Math.floor(j * all.length / MAX_PER_CELL)];
     }
-    return { full: full.concat(churchUnits), decim: decimateFacadeUnits(all).concat(churchUnits) };
+    return { full: full.concat(churchUnits), decim: full.concat(churchUnits) };
   }
 
   updateVisibility(target) {
@@ -625,14 +628,14 @@ export class BuildingLayer {
     for (const { cell, d } of list) {
       let units, quota;
       if (tier === 1) {
-        // District: decimated set guarantees >= 1 window per facade -> no blank buildings.
-        units = cell.unitsDecim; quota = Math.min(units.length, DECIM_QUOTA);
+        // District: same window set as street level (identical at every zoom).
+        units = cell.unitsDecim; quota = units.length;
       } else if (d < LOD.facadeRadius) {
         // Street, near: FULL detail so focused buildings never read as a "couple" of windows.
         units = cell.units; quota = units.length;
       } else {
         // Street, far: decimated sprinkle to bound instance count.
-        units = cell.unitsDecim; quota = Math.min(units.length, FAR_DECIM_QUOTA);
+        units = cell.unitsDecim; quota = units.length;
       }
       if (!units || !units.length) continue;
       for (let j = 0; j < quota; j++) {
