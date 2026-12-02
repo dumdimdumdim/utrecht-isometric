@@ -1,0 +1,37 @@
+[
+ {
+  "key": "domkerk",
+  "zoom": 13.333333333333334,
+  "cells": 64
+ },
+ {
+  "key": "watertoren_lauwerhof",
+  "zoom": 16.666666666666668,
+  "cells": 64
+ },
+ {
+  "key": "sonnenborgh",
+  "zoom": 33.333333333333336,
+  "cells": 64
+ },
+ {
+  "key": "inktpot",
+  "zoom": 15.384615384615385,
+  "cells": 64
+ },
+ {
+  "key": "bibliotheek_neude",
+  "zoom": 33.333333333333336,
+  "cells": 64
+ },
+ {
+  "key": "willibrordkerk",
+  "zoom": 20,
+  "cells": 64
+ },
+ {
+  "key": "stadskraan",
+  "zoom": 50,
+  "cells": 64
+ }
+]
