@@ -505,7 +505,7 @@ export class BuildingLayer {
       // an empty geometry has no interleaved buffer, so skip facade extraction for it.
       // r13: buildings outside the old centre (beyond the Singel line) are outline only:
       // their wall triangles never feed the facade-unit (window/door) pass.
-      const cellGhost = this.meta.filter((b) => b.cell === c.key && b.ghost);
+      const cellGhost = this.meta.filter((b) => b.cell === c.key && (b.ghost || b.nofacade));   // nofacade: no window pass, colour untouched
       // r13 church style: buildings with meta.style === 'church' get their own window pass.
       const cellChurch = this.meta.filter((b) => b.cell === c.key && !b.ghost && b.style);   // church / glass / big
       const cellAll = this.meta.filter((b) => b.cell === c.key);
