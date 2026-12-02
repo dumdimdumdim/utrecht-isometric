@@ -32,11 +32,11 @@ export const PALETTE = {
   water: [0.519,1.105,1.112],     // renders #9CD4CC calm mint (blue lifted by waterEmissive)
   waterEmissive: [0.0,0.0,0.02],  // added in water.js: teal without runaway albedo
   waterDeep: [0.410,0.949,0.943], // renders #8CC6BE
-  street: [0.780,0.440,0.400],    // footpaths and sidewalks: red-pink brick (r14, was warm sand #D9CDB6)
-  street2: [0.660,0.360,0.340],   // park paths and trails: slightly deeper brick (r14)
-  brick: [0.740,0.300,0.280],     // bike lanes: red-pink brick (r14 owner request; was 0.710,0.140,0.110)
+  street: [0.796,0.518,0.486],    // footpaths and sidewalks: red-pink brick (r14, was warm sand #D9CDB6)
+  street2: [0.741,0.494,0.478],   // park paths and trails: slightly deeper brick (r14)
+  brick: [0.498,0.235,0.224],     // bike lanes: red-pink brick (r14 owner request; was 0.710,0.140,0.110)
   landmarkBrick: [0.620,0.340,0.260], // r14: Sonnenborgh turrets, Lauwerhof cornice, Stadskraan house = brick (metal domes stay grey)
-  asphalt: [0.400,0.410,0.450],   // round 3: flat dark grey asphalt, from your reference photo
+  asphalt: [0.604,0.455,0.455],   // round 3: flat dark grey asphalt, from your reference photo
   green: [0.814,1.094,0.669],     // renders #BFD3A0 soft park green
   green2: [0.661,0.906,0.548],    // renders #AEC292 deeper park green (baked color2)
   ground: [1.261,1.239,1.052],    // renders #E8DFC4 cream terrain
