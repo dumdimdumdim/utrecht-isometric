@@ -14,6 +14,8 @@ const RECOLOR = (() => {
   };
   const walls = pairMap(LEGACY.walls, PALETTE.walls);
   const roofs = pairMap(LEGACY.roofs, PALETTE.roofs);
+  // r14: landmark bodies (Sonnenborgh turrets, Lauwerhof cornice, Stadskraan house) -> brick
+  for (const k of ['lmPlaster', 'lmWeather', 'lmCornice']) roofs.set(key(LEGACY[k]), PALETTE.landmarkBrick);
   const surf = new Map();
   // crown keys first; green/green2 share two of them and must win for park surfaces
   LEGACY.crown.forEach((o, i) => { if (o && PALETTE.crown[i]) surf.set(key(o), PALETTE.crown[i]); });
