@@ -41,11 +41,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROC = os.path.join(ROOT, "data", "processed")
 OUT = os.path.join(ROOT, "public", "data"); os.makedirs(OUT, exist_ok=True)
 RAW = os.path.join(ROOT, "data", "raw")
+RAW = "/Users/Kos/projects/utrecht isometric map/utrecht-isometric/data/raw"   # temp copy: project raw data
 if not os.path.isdir(os.path.join(RAW, "bgt")):
     cand = os.path.join(os.path.dirname(ROOT), "utrecht-isometric", "data", "raw")
     if os.path.isdir(os.path.join(cand, "bgt")): RAW = cand
 OX, OY, OZ = 136680.0, 455680.0, 0.0
-GROUND_Z = 3.0; WATER_Z = 0.5
+GROUND_Z = 3.0; WATER_Z = 1.3 - 0.5   # pin fixes: water 0.5 m below the werf top (WHARF_Z 1.3) = NAP 0.8
 
 def hseed(s): return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)
 
@@ -71,6 +72,48 @@ def to_scene(pts_rd):
     return out
 
 B = shape(json.load(open(os.path.join(PROC, "boundary.geojson")))['geometry'])
+
+# ---------- round 2 (item 3): street-level ground height field (scripts/ground_field.py) ----------
+GROUND_FIELD = None
+_gj = os.path.join(OUT, "ground.json")
+if os.path.exists(_gj):
+    _gm = json.load(open(_gj))
+    GROUND_FIELD = (_gm, np.fromfile(os.path.join(OUT, "ground.bin"), dtype=np.float32).reshape(_gm["nz"], _gm["nx"]))
+def gz(x_rd, y_rd):
+    """ground height (NAP) at RD points (arrays ok); GROUND_Z when no field"""
+    x = np.asarray(x_rd, dtype=np.float64) - OX; z = -(np.asarray(y_rd, dtype=np.float64) - OY)
+    if GROUND_FIELD is None: return np.full(np.shape(x), GROUND_Z)
+    g, G = GROUND_FIELD
+    fx = np.clip((x - g["x0"]) / g["cell"], 0, g["nx"] - 1.001); fz = np.clip((z - g["z0"]) / g["cell"], 0, g["nz"] - 1.001)
+    i0 = np.floor(fx).astype(int); j0 = np.floor(fz).astype(int); tx = fx - i0; tz = fz - j0
+    return (G[j0, i0] * (1 - tx) * (1 - tz) + G[j0, i0 + 1] * tx * (1 - tz) + G[j0 + 1, i0] * (1 - tx) * tz + G[j0 + 1, i0 + 1] * tx * tz)
+def grid_pieces(g, cell=24.0):
+    """cut a polygon into pieces no larger than one grid cell, so draped triangles stay small"""
+    import shapely
+    x0, y0, x1, y1 = g.bounds
+    xs = np.arange(np.floor(x0 / cell) * cell, x1 + cell, cell); ys = np.arange(np.floor(y0 / cell) * cell, y1 + cell, cell)
+    boxes = [box(x, y, x + cell, y + cell) for x in xs[:-1] for y in ys[:-1]]
+    if len(boxes) <= 1: return [g]
+    out = []
+    for q in shapely.intersection(np.array(boxes, dtype=object), g):
+        if q.is_empty: continue
+        for c in getattr(q, 'geoms', [q]):
+            if c.geom_type == 'Polygon' and c.area > 0.01: out.append(c)
+    return out
+def drape(tris_rd, off, maxe=40.0):
+    """split triangles (N,3,3 RD) until every edge <= maxe, then set z = ground + off"""
+    T = np.asarray(tris_rd, dtype=np.float64)[:, :, :2]
+    for _ in range(12):
+        e = np.stack([np.linalg.norm(T[:, 1] - T[:, 0], axis=1), np.linalg.norm(T[:, 2] - T[:, 1], axis=1), np.linalg.norm(T[:, 0] - T[:, 2], axis=1)], 1)
+        big = e.max(1) > maxe
+        if not big.any(): break
+        keep = T[~big]; S = T[big]; k = e[big].argmax(1)
+        S = np.stack([np.roll(S[i], -k[i], axis=0) for i in range(len(S))]) if len(S) else S   # longest edge = v0->v1
+        mid = (S[:, 0] + S[:, 1]) / 2
+        A = np.stack([S[:, 0], mid, S[:, 2]], 1); Bq = np.stack([mid, S[:, 1], S[:, 2]], 1)
+        T = np.concatenate([keep, A, Bq])
+    z = gz(T[:, :, 0], T[:, :, 1]) + off
+    return np.concatenate([T, z[:, :, None]], 2)
 
 def load_layer(name):
     p = os.path.join(RAW, "bgt", name + ".geojson")
@@ -103,7 +146,7 @@ def poly_tris(g):
         rings.append((ext, [np.array(h.coords) for h in pg.interiors]))
     return rings
 
-def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0):
+def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0, drape_off=None):
     m = Mesh()
     for g, props in layers:
         if clip:
@@ -114,6 +157,8 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
             try: g = g.simplify(simp, preserve_topology=True)
             except Exception: pass
         if g.area < minarea: continue
+        if drape_off is not None and GROUND_FIELD is not None:
+            _pcs = grid_pieces(g); g = MultiPolygon(_pcs) if len(_pcs) > 1 else g
         for ext, holes in poly_tris(g):
             flat = ext[:, :2].astype(np.float64)
             verts = [flat]; ringlens = [len(flat)]
@@ -125,6 +170,7 @@ def surface_mesh(layers, z, color, color2=None, clip=True, simp=0.4, minarea=2.0
             except Exception: continue
             allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), z)])
             tris = allpts[idx]; n = np.array([0, 1, 0])
+            if drape_off is not None and GROUND_FIELD is not None: tris = drape(tris, drape_off)
             ts = to_scene(tris.reshape(-1, 3)).reshape(-1, 3, 3)
             col = color
             if color2 and (hseed(props.get('lokaal_id', 'x')) % 5 == 0): col = color2
@@ -272,7 +318,9 @@ for g, p in _br_alive:
         dropped.append((lid, sc, 'long deck over dry land (viaduct)')); continue
     has_sup = _sup_union is not None and _sup_union.distance(g) < 3.0
     real_wet = (gc.intersection(WATER_UNION).area / gc.area) if WATER_UNION is not None else 0.0
-    if L > 30 and not p.get('brug_naam') and not has_sup and real_wet > 0.98:
+    # pin fixes (bridges): decks fully over water without BGT supports are real bridges
+    # (pins 'где мост', long covered stretch); only drop them when longer than 90 m
+    if L > 90 and not p.get('brug_naam') and not has_sup and real_wet > 0.98:
         dropped.append((lid, sc, 'floating deck fully over water, no supports')); continue
     candidates.append((gc, p, a, b, L, short, has_sup))
 
@@ -314,8 +362,10 @@ def deck_connector(gc, W):
     if dm is None or dp is None:
         return None                                 # deck over dry land -> no fake flood
     w = min(width_along(W, pm, sx, sy), width_along(W, pp, sx, sy))
-    hw = max(3.0, min(8.0, w / 2.0 if w > 0 else 5.0))
-    return LineString([(pm.x, pm.y), (pp.x, pp.y)]).buffer(hw, resolution=8)
+    # pin fixes (bridges): the connector is the canal itself under the deck, as wide as the
+    # canal on both sides and with FLAT ends, so no round pools bulge out next to bridges
+    hw = max(2.0, min(10.0, w / 2.0 if w > 0 else 4.0))
+    return LineString([(pm.x, pm.y), (pp.x, pp.y)]).buffer(hw, cap_style=2, join_style=2)
 
 # explicit canal axes for big culvert gaps (scene coords -> RD), traced through
 # the real water polygons on both sides.
@@ -356,6 +406,15 @@ for gc, p, a, b, L, short, has_sup in candidates:
     else:
         conn_skipped.append(p.get('lokaal_id'))
 
+# pin fixes (quays, pin 347b4118 'no canal here for a long time'): the hand-drawn west
+# corridor drew ~0.9 km of canal over dry land west of the station. Keep only the parts that
+# lie on real (BGT) water; drop the dry pieces within 150 m of the pin.
+_pin_station = Point(-762 + OX, OY + 311)
+_wc_dry = WEST_CORRIDOR.difference(WATER_UNION.buffer(0.5))
+_wc_drop = unary_union([p for p in comps(_wc_dry) if p.distance(_pin_station) < 150])
+WEST_CORRIDOR_DROPPED_M2 = round(_wc_drop.area) if not _wc_drop.is_empty else 0
+if not _wc_drop.is_empty: WEST_CORRIDOR = WEST_CORRIDOR.difference(_wc_drop.buffer(0.3))
+print("west corridor: dropped dry canal m2", WEST_CORRIDOR_DROPPED_M2)
 EXTRA_WATER = unary_union([NW_CORRIDOR, NORTH_CORRIDOR, WEST_CORRIDOR, WEST_BRANCH, EAST_CHAIN, SOUTH_BEND, SOUTH_ARM] + deck_corridors)
 FINAL_WATER = PILOT_WATER.union(EXTRA_WATER)
 
@@ -418,6 +477,10 @@ def remove_puddles(W, minarea=600.0):
     return unary_union(keep), removed
 
 FINAL_WATER, puddles_removed = remove_puddles(FINAL_WATER, minarea=1500.0)
+# pin fixes (quays, pin 347b4118): leftover stub of the filled station canal
+_fw = comps(FINAL_WATER); _main = max(_fw, key=lambda c: c.area)
+_stub = [c for c in _fw if c is not _main and c.area < 2000 and c.distance(_pin_station) < 150]
+if _stub: FINAL_WATER = unary_union([c for c in _fw if all(c is not x for x in _stub)]); print("station canal stub removed m2", round(sum(c.area for c in _stub)))
 print("FINAL_WATER comps:", [(round(c.area), round(c.centroid.x - OX), round(-(c.centroid.y - OY))) for c in comps(FINAL_WATER)])
 PREP_WATER = prepared.prep(FINAL_WATER)
 FINAL_BUF2 = FINAL_WATER.buffer(2.0)   # precomputed once (deck trim/core)
@@ -493,6 +556,42 @@ for gc, p, a, b, L, short, has_sup in candidates:
         dropped.append((lid, sc, 'deck cannot reach wet>=0.6 (over land / longitudinal quay)')); continue
     kept.append((gc, p, a, b, L, short))
 
+# ---------- round 2 (item 2): bridge decks from OSM bridge outlines ----------
+# BGT stores some bridges as several overlapping/odd deck pieces (cross shapes, gaps between
+# pieces). Where OSM maps the bridge as a man_made=bridge outline, every kept deck that lies
+# mostly inside it is replaced by that one outline.
+OSM_BRIDGES = "/private/tmp/claude-502/-Users-Kos-projects-utrecht-isometric-map/7ee5eceb-3b5e-4d4c-a417-0a93d67f01f5/scratchpad/osm_bridges_rd.json"
+OSM_DECKS_REPLACED = 0; OSM_DECKS_NEW = 0
+USE_OSM_BRIDGES = False   # tried: the outlines match BGT almost 1:1 (86 for 87) and skew decks lost their arches
+if USE_OSM_BRIDGES and os.path.exists(OSM_BRIDGES):
+    _ob = []
+    for e in json.load(open(OSM_BRIDGES))["elements"]:
+        g = e.get("geometry") or []
+        if len(g) >= 4 and g[0]["lat"] == g[-1]["lat"] and g[0]["lon"] == g[-1]["lon"]:
+            pg = Polygon([(q["x"], q["y"]) for q in g]).buffer(0)
+            if pg.area >= 8: _ob.append((pg, e.get("tags", {}).get("name")))
+    for pg, nm in _ob:
+        hit = [i for i, k in enumerate(kept) if k[0].intersection(pg).area > 0.5 * k[0].area]
+        if not hit: continue
+        gc = pg.intersection(B)
+        if gc.is_empty or gc.area < 8: continue
+        if water_frac(*span_axis(gc)[:2]) < 0.3: continue        # outline over land: keep BGT decks
+        p0 = dict(kept[hit[0]][1]); p0['osm_outline'] = nm or True
+        a, b, L, short = span_axis(gc)
+        for i in sorted(hit, reverse=True): kept.pop(i)
+        kept.append((gc, p0, a, b, L, short))
+        OSM_DECKS_REPLACED += len(hit); OSM_DECKS_NEW += 1
+print("bridge decks from OSM outlines:", OSM_DECKS_NEW, "outlines replace", OSM_DECKS_REPLACED, "BGT decks")
+# round 2 (item 2): BGT decks with scalloped / notched outlines (rounded pier bumps, small cut-outs)
+# become their clean minimum rectangle when that rectangle is at most 20 % larger than the deck
+DECKS_SQUARED = 0
+for i, (gc, p, a, b, L, short) in enumerate(kept):
+    r = gc.minimum_rotated_rectangle
+    if gc.area > 0 and 0.80 <= gc.area / r.area < 0.985:
+        g2 = r.intersection(B)
+        if not g2.is_empty and g2.area >= 8:
+            a2, b2, L2, s2 = span_axis(g2); kept[i] = (g2, p, a2, b2, L2, s2); DECKS_SQUARED += 1
+print("bridge decks squared to clean rectangles:", DECKS_SQUARED)
 # ---------- rendered water = topology-cleaned union (puddles already removed) ----------
 # Render directly from FINAL_WATER so water.bin, the subtracted footprint and the
 # pilot banks all share ONE edge; removed puddles are gone from every layer.
@@ -539,7 +638,7 @@ OUDE_AXIS_RD = [(136870, 455200), (136840, 455450), (136810, 455600), (136790, 4
                 (136748, 455720), (136714, 455826), (136703, 455881), (136659, 455957),
                 (136630, 455975), (136520, 455980), (136470, 456030), (136455, 456150),
                 (136440, 456350), (136430, 456490)]
-AHN_DIR = os.path.join(RAW, "ahn")
+AHN_DIR = "/Users/Kos/projects/utrecht isometric map/ahn"   # temp copy: AHN lives in the project root
 def _werf_from_ahn():
     try:
         import tifffile
@@ -554,7 +653,8 @@ def _werf_from_ahn():
     pg0 = tifffile.TiffFile(fd).pages[0]
     sx, sy = pg0.tags['ModelPixelScaleTag'].value[:2]; tp = pg0.tags['ModelTiepointTag'].value
     T = from_origin(tp[3], tp[4], sx, sy)
-    dtm = pg0.asarray().astype(np.float64); dtm[dtm > 1e30] = np.nan
+    _npy = '/private/tmp/claude-502/-Users-Kos-projects-utrecht-isometric-map/7ee5eceb-3b5e-4d4c-a417-0a93d67f01f5/scratchpad/ahn_npy/'   # temp copy: AHN pre-read with Pillow (tifffile needs imagecodecs)
+    dtm = np.load(_npy + 'dtm.npy').astype(np.float64); dtm[dtm > 1e30] = np.nan
     shp = dtm.shape
     oude = _cut.intersection(LineString(OUDE_AXIS_RD).buffer(40))
     wat = rfeat.rasterize([(mapping(oude), 1)], out_shape=shp, transform=T).astype(bool)
@@ -563,7 +663,7 @@ def _werf_from_ahn():
     if os.path.exists(fs):
         # DTM drops werf pixels under terraces/furniture; take the DSM there, but only on
         # land (outside the canal polygon) so moored boats never grow the werf into the water
-        dsm = tifffile.imread(fs).astype(np.float64); dsm[dsm > 1e30] = np.nan
+        dsm = np.load(_npy + 'dsm.npy').astype(np.float64); dsm[dsm > 1e30] = np.nan
         low |= np.isnan(dtm) & ~np.isnan(dsm) & (dsm > 0.6) & (dsm < 1.9) & near & ~wat
     high = ~np.isnan(dtm) & (dtm >= 2.6)
     low = ndimage.binary_closing(low, iterations=2) & near
@@ -585,11 +685,17 @@ def _werf_from_ahn():
     mask = ndimage.binary_opening(mask, iterations=1)
     polys = [shape(g) for g, v in rfeat.shapes(mask.astype(np.uint8), mask=mask, transform=T) if v == 1]
     if not polys: return None
-    W = unary_union(polys).buffer(0.3, join_style=2).buffer(-0.3, join_style=2)
-    W = W.simplify(0.3, preserve_topology=True).intersection(B)
-    # never take the canal core: under bridges the lidar sees the water surface (~NAP 0.8)
-    # right across the canal, which would cut the water network in two
+    # quay fix: round closing + 0.5 m simplify removes the 0.5 m AHN pixel stair steps that
+    # made the werf edge (and the water edge cut by it) zigzag
+    W = unary_union(polys).buffer(0.8, join_style=1).buffer(-0.8, join_style=1)
+    W = W.simplify(0.5, preserve_topology=True).intersection(B)
+    # never take the canal core UNDER BRIDGES: there the lidar sees the water surface
+    # (~NAP 0.8) right across the canal, which would cut the water network in two.
+    # quay fix: the core cut used to apply along the whole canal and removed werf strips
+    # that BGT stores inside the water polygon (>4 m from its edge); now only near decks.
     core = _cut.buffer(-4.0)
+    _decks = unary_union([g for g, p in _br_alive if p.get('type_overbruggingsdeel') == 'dek'])
+    if not core.is_empty and not _decks.is_empty: core = core.intersection(_decks.buffer(6.0))
     if not core.is_empty: W = W.difference(core)
     W = unary_union([g for g in comps(W) if g.area >= 15])
     return W
@@ -598,6 +704,35 @@ def _polys_only(g):   # difference() may return a GeometryCollection with sliver
     if g.geom_type in ('Polygon', 'MultiPolygon'): return g
     return unary_union([x for x in getattr(g, 'geoms', []) if x.geom_type in ('Polygon', 'MultiPolygon')])
 WERF = _werf_from_ahn()
+# ---------- pin fixes (quays): werf contours from OSM '... aan de Werf' paths ----------
+# The AHN strip ends at RD y 455200 and misses werf under terraces; OSM maps the werf paths
+# ('Oudegracht / Nieuwegracht / Twijnstraat aan de Werf') along every werf. Each path runs
+# roughly along the middle of its werf, so the werf is the band from the water edge to the
+# same distance on the land side of the path (only where the path is within 7 m of water).
+OSM_WERF_FILE = "/private/tmp/claude-502/-Users-Kos-projects-utrecht-isometric-map/7ee5eceb-3b5e-4d4c-a417-0a93d67f01f5/scratchpad/osm_werf_locks_rd.json"   # OSM werf paths + lock gates, pre-projected to RD (EPSG:28992)
+WERF_OSM_STATS = {}
+if os.path.exists(OSM_WERF_FILE):
+    _tr = None
+    _osm = json.load(open(OSM_WERF_FILE))["elements"]
+    _wpaths = [LineString([(q["x"], q["y"]) for q in e["geometry"]]) for e in _osm
+               if e.get("tags", {}).get("name", "").endswith("aan de Werf") and len(e.get("geometry", [])) > 1]
+    _wedge = _cut.boundary
+    _pieces = []
+    for _ln in _wpaths:
+        n = max(2, int(_ln.length // 2) + 1)
+        for i in range(n - 1):
+            seg = LineString([_ln.interpolate(i / (n - 1), normalized=True), _ln.interpolate((i + 1) / (n - 1), normalized=True)])
+            if seg.length < 0.05: continue
+            d = seg.centroid.distance(_wedge)
+            if _cut.contains(seg.centroid) or d > 7.0: continue
+            _pieces.append(seg.buffer(d + 0.4, cap_style=1))
+    if _pieces:
+        _wo = unary_union(_pieces).buffer(0.6).buffer(-0.6).simplify(0.4).intersection(B)
+        # the werf never reaches beyond 2x its half-width from the water (no street on top of it)
+        WERF_OSM_STATS = {"paths": len(_wpaths), "area_m2": round(_wo.area),
+                          "new_m2": round(_wo.difference(WERF).area) if WERF is not None and not WERF.is_empty else round(_wo.area)}
+        WERF = _wo if WERF is None or WERF.is_empty else unary_union([WERF, _wo])
+    print("werf from OSM paths:", WERF_OSM_STATS)
 if WERF is not None and not WERF.is_empty:
     inside = WERF.intersection(_cut).area
     WERF_STATS = {"area_m2": round(WERF.area), "parts": len(comps(WERF)),
@@ -618,7 +753,7 @@ if WERF is not None and not WERF.is_empty:
     print("water comps before werf cut:", _base, _fb)
     _cut = _polys_only(_cut.difference(WERF))
     FINAL_WATER = _polys_only(FINAL_WATER.difference(WERF))
-    print("water after werf cut:", len(comps(_cut)), len(comps(FINAL_WATER)))
+    print("water after werf cut:", len(comps(_cut)), len(comps(FINAL_WATER)), sorted([(round(c.area), round(c.centroid.x - OX), round(-(c.centroid.y - OY))) for c in comps(FINAL_WATER)])[:3])
     WERF_STATS.update({"area_m2": round(WERF.area), "parts": len(comps(WERF))})
     json.dump({"type": "Feature", "properties": WERF_STATS, "geometry": mapping(WERF)},
               open(os.path.join(PROC, "werf.geojson"), "w"))
@@ -635,6 +770,44 @@ if WERF is not None and not WERF.is_empty:
         json.dump(_trees, open(_tp, "w"))
         WERF_STATS["trees_on_werf"] = _nw
 
+# ---------- round 3: sloped banks from AHN (Singel and other canals inside the AHN strip) ----------
+# Where AHN shows the ground climbing from the water to the street over more than 3 m (a grass
+# bank, not a wall), the vertical quay wall is replaced by a sloped green bank, and the ground
+# surfaces are cut back over that strip so the slope is visible.
+SLOPE_SEGS = set(); SLOPE_QUADS = []; SLOPE_ZONE = None; SLOPE_M = 0.0
+_dtm_s = np.load("/private/tmp/claude-502/-Users-Kos-projects-utrecht-isometric-map/7ee5eceb-3b5e-4d4c-a417-0a93d67f01f5/scratchpad/ahn_npy/dtm.npy").astype(np.float64); _dtm_s[_dtm_s > 1e30] = np.nan
+_AX0, _AY1 = 136400.0, 456750.0; _AH, _AW = _dtm_s.shape
+def _ahn(x, y):
+    r, c = int((_AY1 - y) * 2), int((x - _AX0) * 2)
+    return _dtm_s[r, c] if 0 <= r < _AH and 0 <= c < _AW else np.nan
+_wp = WERF.buffer(1.5) if WERF is not None and not WERF.is_empty else None
+_slope_polys = []
+for pg in comps(_cut):
+    pg = orient(pg, 1.0)
+    for ring in [pg.exterior] + list(pg.interiors):
+        c = np.array(ring.coords)
+        for i in range(len(c) - 1):
+            a, b = c[i], c[i + 1]; dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy)
+            if L < 0.05: continue
+            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            if _wp is not None and _wp.contains(Point(mx, my)): continue
+            nx, ny = dy / L, -dx / L                         # right normal = into the land (water on the left)
+            prof = [(t, _ahn(mx + nx * t, my + ny * t)) for t in np.arange(0.0, 12.5, 0.5)]
+            vals = [v for t, v in prof if not np.isnan(v) and v < 9]
+            if len(vals) < 8: continue
+            top = float(np.percentile(vals, 90))
+            if top - WATER_Z < 1.0: continue
+            lo = next((t for t, v in prof if not np.isnan(v) and v > WATER_Z + 0.5), None)
+            hi = next((t for t, v in prof if not np.isnan(v) and v > top - 0.5), None)
+            if lo is None or hi is None or hi - lo <= 3.0: continue
+            run = float(min(max(hi, 2.0), 8.0))
+            SLOPE_SEGS.add((round(mx, 2), round(my, 2)))
+            A2 = (a[0] + nx * run, a[1] + ny * run); B2 = (b[0] + nx * run, b[1] + ny * run)
+            SLOPE_QUADS.append((tuple(a), tuple(b), B2, A2)); SLOPE_M += L
+            _slope_polys.append(Polygon([tuple(a), tuple(b), B2, A2]).buffer(0.05))
+if _slope_polys:
+    SLOPE_ZONE = unary_union(_slope_polys)
+print(f"sloped banks: {SLOPE_M:.0f} m of bank")
 # ---------- terrain (boundary minus RENDERED water minus wharf corridor) ----------
 _corridor = LineString(OUDE_RD).buffer(6.0 + 2.8, resolution=8)
 if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty:
@@ -642,8 +815,10 @@ if PILOT_CORRIDOR is not None and not PILOT_CORRIDOR.is_empty:
 if WERF is not None and not WERF.is_empty:
     _corridor = WERF
 ground_poly = B.difference(_cut.buffer(0.02)).difference(_corridor)
+if SLOPE_ZONE is not None: ground_poly = _polys_only(ground_poly.difference(SLOPE_ZONE))   # round 3: the bank slope replaces the flat ground there
 gm = Mesh()
-for ext, holes in poly_tris(ground_poly):
+_gp = MultiPolygon([q for pg in comps(ground_poly) for q in grid_pieces(pg)]) if GROUND_FIELD is not None else ground_poly
+for ext, holes in poly_tris(_gp):
     flat = ext[:, :2].astype(np.float64); verts = [flat]; ringlens = [len(flat)]
     for h in holes:
         hh = h[:, :2].astype(np.float64); verts.append(hh); ringlens.append(len(hh))
@@ -651,7 +826,9 @@ for ext, holes in poly_tris(ground_poly):
     try: idx = np.array(earcut.triangulate_float64(allv2d, rings), dtype=np.int32).reshape(-1, 3)
     except Exception: continue
     allpts = np.column_stack([allv2d[:, 0], allv2d[:, 1], np.full(len(allv2d), GROUND_Z - 0.05)])
-    tris = allpts[idx]; ts = to_scene(tris.reshape(-1, 3)).reshape(-1, 3, 3)
+    tris = allpts[idx]
+    if GROUND_FIELD is not None: tris = drape(tris, -0.30)   # base sheet well below streets/green: no poke-through on slopes
+    ts = to_scene(tris.reshape(-1, 3)).reshape(-1, 3, 3)
     gm.add(ts, np.array([0, 1, 0]), (0.930, 0.890, 0.800))
 # ---------- r13: vertical quay walls along every water edge ----------
 # Water sits at WATER_Z and the ground at GROUND_Z; without a wall between them the
@@ -677,15 +854,23 @@ for pg in comps(_cut):
             if L < 0.05: continue
             mid = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
             if _bnd.distance(mid) < 0.6: continue          # map edge, not a quay
-            top = WHARF_Z if (_pcp is not None and _pcp.contains(mid)) else GROUND_Z - 0.05
+            if (round(mid.x, 2), round(mid.y, 2)) in SLOPE_SEGS: continue   # round 3: sloped bank instead of a wall
+            werfside = _pcp is not None and _pcp.contains(mid)
+            ta = WHARF_Z if werfside else float(gz(a[0], a[1])) - 0.05
+            tb = WHARF_Z if werfside else float(gz(b[0], b[1])) - 0.05
             nrd = (-dy / L, dx / L)                          # left normal = into the water
             n = np.array([nrd[0], 0.0, -nrd[1]])             # RD -> scene (z = -y)
-            q = [(a[0], a[1], WATER_Z - 0.1), (b[0], b[1], WATER_Z - 0.1), (b[0], b[1], top), (a[0], a[1], top)]
+            q = [(a[0], a[1], WATER_Z - 0.1), (b[0], b[1], WATER_Z - 0.1), (b[0], b[1], tb), (a[0], a[1], ta)]
             qs = to_scene(np.array(q))
             # both windings: whichever faces the camera survives FrontSide culling
             gm.add(np.array([[qs[0], qs[1], qs[2]], [qs[0], qs[2], qs[3]],
                              [qs[0], qs[2], qs[1]], [qs[0], qs[3], qs[2]]]), n, WALL_COL)
             QUAY_WALL_M += L
+for (a, b, B2, A2) in SLOPE_QUADS:
+    q = [(a[0], a[1], WATER_Z - 0.1), (b[0], b[1], WATER_Z - 0.1), (B2[0], B2[1], float(gz(B2[0], B2[1])) - 0.02), (A2[0], A2[1], float(gz(A2[0], A2[1])) - 0.02)]
+    qs = to_scene(np.array(q)); e1 = qs[1] - qs[0]; e2 = qs[3] - qs[0]; nn = np.cross(e2, e1); nn = nn / (np.linalg.norm(nn) or 1)
+    if nn[1] < 0: nn = -nn
+    gm.add(np.array([[qs[0], qs[1], qs[2]], [qs[0], qs[2], qs[3]], [qs[0], qs[2], qs[1]], [qs[0], qs[3], qs[2]]]), nn, (0.659, 0.753, 0.565))
 print(f"quay walls: {QUAY_WALL_M:.0f} m")
 
 # ---------- r13: werf terrace + werfmuur + werfkelder arch placements ----------
@@ -722,7 +907,7 @@ if WERF is not None and not WERF.is_empty:
                 if _wnear.contains(mid) or _bnd.distance(mid) < 0.6: continue
                 nrd = (-dy / L, dx / L)               # into the werf
                 n = np.array([nrd[0], 0.0, -nrd[1]])
-                q = [(a[0], a[1], WHARF_Z - 0.05), (b[0], b[1], WHARF_Z - 0.05), (b[0], b[1], GROUND_Z - 0.05), (a[0], a[1], GROUND_Z - 0.05)]
+                q = [(a[0], a[1], WHARF_Z - 0.05), (b[0], b[1], WHARF_Z - 0.05), (b[0], b[1], float(gz(b[0], b[1])) - 0.05), (a[0], a[1], float(gz(a[0], a[1])) - 0.05)]
                 qs = to_scene(np.array(q))
                 gm.add(np.array([[qs[0], qs[1], qs[2]], [qs[0], qs[2], qs[3]],
                                  [qs[0], qs[2], qs[1]], [qs[0], qs[3], qs[2]]]), n, WALL_COL)
@@ -748,6 +933,7 @@ nw = water.write(os.path.join(OUT, "water.bin"))
 
 # ---------- streets / green: subtract RENDERED water so no ground hides water ----------
 CUT_BUF = _cut.buffer(0.02) if _cut is not None else None   # precomputed once
+if SLOPE_ZONE is not None and CUT_BUF is not None: CUT_BUF = CUT_BUF.union(SLOPE_ZONE)   # round 3: streets/green stay off the slopes
 if WERF is not None and not WERF.is_empty and CUT_BUF is not None:
     CUT_BUF = CUT_BUF.union(WERF.buffer(0.02))                 # r13: streets/green stay off the werf
 
@@ -783,16 +969,44 @@ _roads_gnd = _ground_only(_roads_all)
 print("road pieces: all", len(_roads_all), "ground-level", len(_roads_gnd))
 streets_layers = cut_water(_roads_gnd, open_m=0.6)
 green_layers = cut_water(_ground_only(load_layer("begroeidterreindeel")))
-streets = surface_mesh(streets_layers, GROUND_Z + 0.02, (0.800, 0.700, 0.620),
-                       (0.740, 0.640, 0.560), clip=False, simp=0.0, minarea=4)
+# pin fixes (other): one clean surface per street. The random second tint on every fifth BGT piece
+# made a patchwork. Now the tint follows the real paving from BGT: asphalt / closed paving and
+# cycle paths are the darker 'street2', brick, tiles and paving stones the lighter 'street'. Pieces
+# of one class are merged and slits under 0.8 m are closed, so a street reads as one surface.
+def _dark(p):
+    # round 3: the carriageway (rijbaan, bus lane, crossings, entrances, parking) is flat dark asphalt
+    f = (p.get('functie') or '')
+    return f.startswith('rijbaan') or f in ('OV-baan', 'overweg', 'inrit', 'parkeervlak')
+def _brick(p):
+    # round 3: only cycle lanes are red-brown (flat); brick pavers on footpaths stay light paving
+    return p.get('functie') == 'fietspad'
+_cls = {True: [], False: []}; _bricks = []
+for g, p in streets_layers:
+    if _brick(p): _bricks.append(g)
+    else: _cls[_dark(p)].append(g)
+_light = unary_union(_cls[False]).buffer(0.4, join_style=2).buffer(-0.4, join_style=2)
+_darkg = unary_union(_cls[True]).buffer(0.4, join_style=2).buffer(-0.4, join_style=2).difference(_light)
+if CUT_BUF is not None: _light = _light.difference(CUT_BUF); _darkg = _darkg.difference(CUT_BUF)
+streets = surface_mesh([(g, {}) for g in comps(_light) if g.area >= 4], GROUND_Z + 0.02, (0.800, 0.700, 0.620), None, clip=False, simp=0.0, minarea=4, drape_off=0.02)
+_s2 = surface_mesh([(g, {}) for g in comps(_darkg) if g.area >= 4], GROUND_Z + 0.02, (0.400, 0.400, 0.420), None, clip=False, simp=0.0, minarea=4, drape_off=0.02)
+streets.v.extend(_s2.v)
+_brk = unary_union(_bricks).buffer(0.4, join_style=2).buffer(-0.4, join_style=2).difference(_light.union(_darkg).buffer(0.01))
+if CUT_BUF is not None: _brk = _brk.difference(CUT_BUF)
+_s3 = surface_mesh([(g, {}) for g in comps(_brk) if g.area >= 4], GROUND_Z + 0.02, (0.700, 0.330, 0.280), None, clip=False, simp=0.0, minarea=4, drape_off=0.02)
+streets.v.extend(_s3.v)
+print("streets: brick-red m2", round(_brk.area))
 green = surface_mesh(green_layers, GROUND_Z + 0.01, (0.659, 0.753, 0.565),
-                     (0.565, 0.659, 0.424), clip=False, simp=0.0, minarea=4)
+                     None, clip=False, simp=0.0, minarea=4, drape_off=0.01)
+print("streets: light m2", round(_light.area), "dark m2", round(_darkg.area))
 ns = streets.write(os.path.join(OUT, "streets.bin"), drop_degenerate=True)
 ng = green.write(os.path.join(OUT, "green.bin"))
 
 # ---------- bridge mesh (kept decks only, solid) ----------
-bridges = surface_mesh([(g, p) for g, p, a, b, L, s in kept], GROUND_Z + 0.35,
-                       (0.800, 0.769, 0.702), clip=False, simp=0.05, minarea=2)
+def _deck_y(a, b):
+    return max(float(gz(a[0], a[1])), float(gz(b[0], b[1]))) + 0.35 if GROUND_FIELD is not None else GROUND_Z + 0.35
+bridges = Mesh()
+for g, p, a, b, L, s_ in kept:
+    bridges.v.extend(surface_mesh([(g, p)], _deck_y(a, b), (0.800, 0.769, 0.702), clip=False, simp=0.05, minarea=2).v)
 # r13: bridge spandrels + arches. Each kept deck gets a brick face on both long sides
 # from the water up to the deck, with one (or, on wide canals, several) elliptical
 # arch openings over the wet part of the span, and a barrel vault joining the two faces.
@@ -809,6 +1023,7 @@ def _arch_outline(u0, u1, spring, apex, n=14):
 n_arches = 0
 for gc, p, a, b, L, short in kept:
     c = gc.centroid
+    DECK_Y = _deck_y(a, b)
     coords = [co for pg in comps(gc) if pg.geom_type == 'Polygon' for co in pg.exterior.coords]
     _W = _cut if _cut is not None else FINAL_WATER
     def _ext(ux, uy):
@@ -835,6 +1050,21 @@ for gc, p, a, b, L, short in kept:
     _cos = abs(_lx * sx + _ly * sy) / (math.hypot(_lx, _ly) or 1.0)
     if _cos < math.cos(math.radians(15)):
         n_skew = globals().get('n_skew', 0) + 1; globals()['n_skew'] = n_skew
+        # pin fixes (bridges): a skew deck keeps its flat slab but gets solid brick sides
+        # along every outline edge that runs over water, so the slab no longer floats
+        # with a see-through gap under it
+        for pg in comps(gc):
+            if pg.geom_type != 'Polygon': continue
+            cc = np.array(pg.exterior.coords)
+            for i in range(len(cc) - 1):
+                a0, b0 = cc[i], cc[i + 1]; L0 = math.hypot(b0[0] - a0[0], b0[1] - a0[1])
+                if L0 < 0.3: continue
+                if not _W.contains(Point((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2)) and _W.distance(Point((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2)) > 0.5: continue
+                nrd = ((b0[1] - a0[1]) / L0, -(b0[0] - a0[0]) / L0)
+                q = to_scene(np.array([(a0[0], a0[1], WATER_Z - 0.1), (b0[0], b0[1], WATER_Z - 0.1), (b0[0], b0[1], DECK_Y), (a0[0], a0[1], DECK_Y)]))
+                n3 = np.array([nrd[0], 0.0, -nrd[1]])
+                bridges.add(np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]], [q[0], q[2], q[1]], [q[0], q[3], q[2]]]), n3, BRIDGE_COL)
+                globals()['n_skew_side_m'] = globals().get('n_skew_side_m', 0.0) + L0
         continue
     # wet intervals along the span line (rendered water)
     line = LineString([(c.x + sx * umin, c.y + sy * umin), (c.x + sx * umax, c.y + sy * umax)])
@@ -887,7 +1117,25 @@ for gc, p, a, b, L, short in kept:
             for t in ([S[0], S[1], S[2]], [S[0], S[2], S[3]]):
                 t = np.array([t]); bridges.add(t, n3, BRIDGE_COL); bridges.add(t[:, ::-1, :], n3, BRIDGE_COL)
         n_arches += 1
-print("bridge arches:", n_arches, "| skew decks left flat:", globals().get("n_skew", 0))
+print("bridge arches:", n_arches, "| skew decks left flat:", globals().get("n_skew", 0), "| skew deck sides m:", round(globals().get("n_skew_side_m", 0.0)))
+# pin fixes (quays): lock gates from OSM (waterway=lock_gate), dark timber across the canal
+LOCKS = []
+if os.path.exists(OSM_WERF_FILE):
+    for e in json.load(open(OSM_WERF_FILE))["elements"]:
+        if e.get("tags", {}).get("waterway") != "lock_gate" or len(e.get("geometry", [])) < 2: continue
+        pts = [(q["x"], q["y"]) for q in e["geometry"]]
+        for a0, b0 in zip(pts[:-1], pts[1:]):
+            L0 = math.hypot(b0[0] - a0[0], b0[1] - a0[1])
+            if L0 < 0.3: continue
+            ux, uy = (b0[0] - a0[0]) / L0, (b0[1] - a0[1]) / L0; nx, ny = -uy * 0.2, ux * 0.2
+            for side in (1, -1):
+                aa = (a0[0] + nx * side, a0[1] + ny * side); bb = (b0[0] + nx * side, b0[1] + ny * side)
+                q = to_scene(np.array([(aa[0], aa[1], WATER_Z - 0.3), (bb[0], bb[1], WATER_Z - 0.3), (bb[0], bb[1], WHARF_Z + 0.9), (aa[0], aa[1], WHARF_Z + 0.9)]))
+                n3 = np.array([nx * side * 5, 0.0, -ny * side * 5])
+                bridges.add(np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]], [q[0], q[2], q[1]], [q[0], q[3], q[2]]]), n3, (0.30, 0.24, 0.18))
+        c = LineString(pts).centroid
+        LOCKS.append({"osm": "way/%d" % e["id"], "scene": [round(c.x - OX, 1), round(-(c.y - OY), 1)], "name": e.get("tags", {}).get("name")})
+print("lock gates:", len(LOCKS))
 nb = bridges.write(os.path.join(OUT, "bridges.bin"))
 
 # ---------- pilot.json: update banks/centerline only, preserve everything else ----------
@@ -895,7 +1143,7 @@ try:
     pj_path = os.path.join(OUT, "pilot.json")
     pj = json.load(open(pj_path))
     if WERF is not None and not WERF.is_empty:
-        pj["werf_source"] = "ahn"; pj["werf_arches"] = WERF_ARCHES; pj["werf_stats"] = WERF_STATS
+        pj["werf_source"] = "ahn+osm"; pj["werf_arches"] = WERF_ARCHES; pj["werf_stats"] = WERF_STATS; pj["locks"] = LOCKS
     else:
         for k in ("werf_source", "werf_arches", "werf_stats"): pj.pop(k, None)
     if PILOT_BANKS is not None:

@@ -17,7 +17,7 @@ const RECOLOR = (() => {
   const surf = new Map();
   // crown keys first; green/green2 share two of them and must win for park surfaces
   LEGACY.crown.forEach((o, i) => { if (o && PALETTE.crown[i]) surf.set(key(o), PALETTE.crown[i]); });
-  for (const k of ['water', 'waterDeep', 'street', 'street2', 'green', 'green2', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
+  for (const k of ['water', 'waterDeep', 'street', 'street2', 'brick', 'asphalt', 'green', 'green2', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
     if (LEGACY[k] && PALETTE[k]) surf.set(key(LEGACY[k]), PALETTE[k]);
   }
   return { walls, roofs, surf };

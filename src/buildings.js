@@ -506,7 +506,10 @@ export class BuildingLayer {
       // r13: buildings outside the old centre (beyond the Singel line) are outline only:
       // their wall triangles never feed the facade-unit (window/door) pass.
       const cellGhost = this.meta.filter((b) => b.cell === c.key && b.ghost);
-      const units = wm.geometry.attributes.position.count ? this._cellFacadeUnits(wm.geometry, cellGhost) : { full: [], decim: [] };
+      // r13 church style: buildings with meta.style === 'church' get their own window pass.
+      const cellChurch = this.meta.filter((b) => b.cell === c.key && !b.ghost && b.style);   // church / glass / big
+      const cellAll = this.meta.filter((b) => b.cell === c.key);
+      const units = wm.geometry.attributes.position.count ? this._cellFacadeUnits(wm.geometry, cellGhost, cellChurch, cellAll) : { full: [], decim: [] };
       this.cells.set(c.key, { group: g, center: this.cellCenter(c), units: units.full, unitsDecim: units.decim });
       this.stats.cellsLoaded++;
     } catch (e) {
@@ -519,30 +522,52 @@ export class BuildingLayer {
   // Full-detail facade units (bounded) plus a decimated subset that keeps >= 1 window
   // per facade plane, cached at load time. The decimated set drives the district tier so
   // every building reads as glazed at medium zoom; the full set drives street-level detail.
-  _cellFacadeUnits(g, ghost = []) {
+  _cellFacadeUnits(g, ghost = [], church = [], cellAll = []) {
     let P = tight3(g.attributes.position), N = tight3(g.attributes.normal);
     let idx = g.index ? g.index.array : null;
+    // church walls: copy each church's wall triangles out before the main pass drops them
+    const churchUnits = [];
+    for (const b of church) {
+      const nTri = idx ? idx.length / 3 : P.length / 9;
+      const t1 = Math.min(b.w0 + b.wn, nTri);
+      if (t1 <= b.w0) continue;
+      const Pc = new Float32Array((t1 - b.w0) * 9), Nc = new Float32Array((t1 - b.w0) * 9);
+      for (let t = b.w0; t < t1; t++) for (let k = 0; k < 3; k++) {
+        const v = idx ? idx[t * 3 + k] : t * 3 + k, o = ((t - b.w0) * 3 + k) * 3;
+        Pc.set(P.subarray(v * 3, v * 3 + 3), o); Nc.set(N.subarray(v * 3, v * 3 + 3), o);
+      }
+      for (const u of facadeUnitsFromWalls(Pc, Nc, null, { style: b.style })) churchUnits.push(u);
+    }
+    ghost = ghost.concat(church);
+    // pin fixes (houses): owning building per wall triangle, so every house front is its own run
+    const nTri0 = idx ? idx.length / 3 : P.length / 9;
+    let owner = new Int32Array(nTri0).fill(-1);
+    cellAll.forEach((b, i) => { for (let t = b.w0; t < b.w0 + b.wn && t < nTri0; t++) owner[t] = i; });
+    // pin fixes (houses): skirt walls under floating buildings are appended after every building
+    // range; they are not facades, so they never take windows
+    const lastOwned = cellAll.reduce((mx, b) => Math.max(mx, b.w0 + b.wn), 0);
+    if (lastOwned > 0 && lastOwned < nTri0) ghost = ghost.concat([{ w0: lastOwned, wn: nTri0 - lastOwned }]);
     if (ghost.length) {
       // drop the wall triangles of ghost buildings (w0 .. w0+wn, triangle indices)
       const nTri = idx ? idx.length / 3 : P.length / 9, drop = new Uint8Array(nTri);
       for (const b of ghost) for (let t = b.w0; t < b.w0 + b.wn && t < nTri; t++) drop[t] = 1;
       if (idx) {
-        const k = []; for (let t = 0; t < nTri; t++) if (!drop[t]) k.push(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]);
-        idx = Uint32Array.from(k);
+        const k = [], ow = []; for (let t = 0; t < nTri; t++) if (!drop[t]) { k.push(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]); ow.push(owner[t]); }
+        idx = Uint32Array.from(k); owner = Int32Array.from(ow);
       } else {
         const keep = []; for (let t = 0; t < nTri; t++) if (!drop[t]) keep.push(t);
         const P2 = new Float32Array(keep.length * 9), N2 = new Float32Array(keep.length * 9);
         keep.forEach((t, i) => { P2.set(P.subarray(t * 9, t * 9 + 9), i * 9); N2.set(N.subarray(t * 9, t * 9 + 9), i * 9); });
-        P = P2; N = N2;
+        P = P2; N = N2; owner = Int32Array.from(keep.map((t) => owner[t]));
       }
     }
-    const all = facadeUnitsFromWalls(P, N, idx);
+    const all = facadeUnitsFromWalls(P, N, idx, { triOwner: owner });
     let full = all;
     if (all.length > MAX_PER_CELL) {
       full = new Array(MAX_PER_CELL);
       for (let j = 0; j < MAX_PER_CELL; j++) full[j] = all[Math.floor(j * all.length / MAX_PER_CELL)];
     }
-    return { full, decim: decimateFacadeUnits(all) };
+    return { full: full.concat(churchUnits), decim: decimateFacadeUnits(all).concat(churchUnits) };
   }
 
   updateVisibility(target) {
@@ -587,12 +612,12 @@ export class BuildingLayer {
     let n = 0;
     const emit = (u) => {
       this._p.set(u.x, u.y, u.z);
-      this._euler.set(0, u.ry, 0);
+      this._euler.set(0, u.ry, u.rz || 0);
       this._q.setFromEuler(this._euler);
       this._s.set(u.w, u.h, 1);
       this._m.compose(this._p, this._q, this._s);
       this.windows.setMatrixAt(n, this._m);
-      const col = u.kind === 'door' ? door : u.kind === 'shop' ? shop : (hash01(u.seed) < 0.14 ? lit : win);
+      const col = u.kind === 'door' ? door : u.kind === 'shop' ? shop : u.kind === 'church' ? win : (hash01(u.seed) < 0.14 ? lit : win);
       this._c.setRGB(col[0], col[1], col[2]);
       this.windows.setColorAt(n, this._c);
       n++;

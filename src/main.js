@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+// paving.js (red-black paver shader) is kept but no longer used: roads are flat colours (round 3 v2)
 import { loadManifest, loadPilot, loadTrees, loadBuildingsMeta, loadSurfaces } from './loader.js';
 import { createRenderer, createCamera, createLights, createControls, ViewController, setCityBox } from './scene.js';
 import { createOutlinePass } from './outline.js';

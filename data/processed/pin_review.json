@@ -1,0 +1,3340 @@
+{
+ "source": "_local/pins.json of the local viewer (temporary copy), snapshot 2026-12-01 19:34:03",
+ "grouping": "keyword rules on the note text (bridges > quays > houses > other); unclassified notes within 6 m of the werf count as quays; check by eye",
+ "counts": {
+  "other": 19,
+  "quays": 42,
+  "houses": 21,
+  "bridges": 22
+ },
+ "pins": [
+  {
+   "id": "fd3d0605",
+   "group": "other",
+   "text": "тут почему то поменялся тип дорожки на сколько я помню тут везде графиная",
+   "created": "2026-12-01 18:59:17",
+   "scene": [
+    85.1,
+    3.02,
+    756.9
+   ],
+   "rd": [
+    136765.1,
+    454923.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000044129",
+    "dist_m": 36.7,
+    "h": 9.87,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.8c41ab473b3147babc79db06a978c174",
+    "dist_m": 65.9,
+    "span_m": 26.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 293.9,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "05c0beca",
+   "group": "other",
+   "text": "чтто с дорожкой",
+   "created": "2026-12-01 18:59:32",
+   "scene": [
+    24.7,
+    3.02,
+    689.5
+   ],
+   "rd": [
+    136704.7,
+    454990.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000052875",
+    "dist_m": 18.5,
+    "h": 21.17,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.8c41ab473b3147babc79db06a978c174",
+    "dist_m": 26.2,
+    "span_m": 26.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 261.7,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "d7560321",
+   "group": "other",
+   "text": "с покрытием беда",
+   "created": "2026-12-01 18:59:42",
+   "scene": [
+    112.1,
+    3.02,
+    749.5
+   ],
+   "rd": [
+    136792.1,
+    454930.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000036752",
+    "dist_m": 10.5,
+    "h": 24.66,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.8c41ab473b3147babc79db06a978c174",
+    "dist_m": 79.8,
+    "span_m": 26.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 279.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "7d79eb54",
+   "group": "quays",
+   "text": "эта часть на уровне воды поти",
+   "created": "2026-12-01 18:59:57",
+   "scene": [
+    215.5,
+    3.02,
+    795.8
+   ],
+   "rd": [
+    136895.5,
+    454884.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000041690",
+    "dist_m": 17.7,
+    "h": 16.17,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.57bd071000c84fd18320ead489026fed",
+    "dist_m": 45.5,
+    "span_m": 42.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 316.9,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "a3a03d1a",
+   "group": "quays",
+   "text": "эта часть на уровне воды",
+   "created": "2026-12-01 19:00:22",
+   "scene": [
+    220.2,
+    3.02,
+    778.0
+   ],
+   "rd": [
+    136900.2,
+    454902.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000129473",
+    "dist_m": 1.5,
+    "h": 12.9,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.57bd071000c84fd18320ead489026fed",
+    "dist_m": 56.0,
+    "span_m": 42.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 299.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "950093c9",
+   "group": "quays",
+   "text": "эта дорога выше врефи",
+   "created": "2026-12-01 19:00:35",
+   "scene": [
+    202.5,
+    3.02,
+    793.7
+   ],
+   "rd": [
+    136882.5,
+    454886.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000070144",
+    "dist_m": 8.0,
+    "h": 12.42,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.57bd071000c84fd18320ead489026fed",
+    "dist_m": 57.1,
+    "span_m": 42.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 314.7,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "a2cbc8a9",
+   "group": "other",
+   "text": "с покрыитем кавардак",
+   "created": "2026-12-01 19:00:51",
+   "scene": [
+    370.3,
+    3.02,
+    724.6
+   ],
+   "rd": [
+    137050.3,
+    454955.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000016703",
+    "dist_m": 2.2,
+    "h": 11.68,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.77bbcf1c51e0486aaf4e058d6b649673",
+    "dist_m": 150.1,
+    "span_m": 20.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 295.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "2800edaa",
+   "group": "other",
+   "text": "чтот с траворй",
+   "created": "2026-12-01 19:01:10",
+   "scene": [
+    526.4,
+    3.01,
+    598.0
+   ],
+   "rd": [
+    137206.4,
+    455082.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000074217",
+    "dist_m": 17.0,
+    "h": 13.34,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e07fd85311344daab35cb9df3597b8b0",
+    "dist_m": 64.0,
+    "span_m": 15.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 341.2,
+   "ahn_dtm_nap": null,
+   "model_height": 3.01
+  },
+  {
+   "id": "bd7c965a",
+   "group": "houses",
+   "text": "эта вся часть на сильном возвышении и тут весь арк поднимается. это вообще старый форт так что тут еще и стены должны быть, и в этом форте музей асраномии и 3 башни с телескопами и значит куполообразными крышами",
+   "created": "2026-12-01 19:02:17",
+   "scene": [
+    640.9,
+    5.06,
+    423.6
+   ],
+   "rd": [
+    137320.9,
+    455256.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000000893",
+    "dist_m": 2.9,
+    "h": 11.05,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.c9e834664ada48d78f0eb132610aad4b",
+    "dist_m": 120.5,
+    "span_m": 17.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 436.6,
+   "ahn_dtm_nap": null,
+   "model_height": 5.06
+  },
+  {
+   "id": "1c427e10",
+   "group": "houses",
+   "text": "это современный дом с панорманми окнами",
+   "created": "2026-12-01 19:02:33",
+   "scene": [
+    552.6,
+    12.72,
+    340.7
+   ],
+   "rd": [
+    137232.6,
+    455339.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000067435",
+    "dist_m": 0.0,
+    "h": 15.2,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a3d5e4885ce7481c8d4376db6fae28de",
+    "dist_m": 131.6,
+    "span_m": 12.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 369.0,
+   "ahn_dtm_nap": null,
+   "model_height": 12.72
+  },
+  {
+   "id": "e5ccd924",
+   "group": "quays",
+   "text": "эта вся часть ниже у воды",
+   "created": "2026-12-01 19:02:48",
+   "scene": [
+    487.4,
+    3.05,
+    383.4
+   ],
+   "rd": [
+    137167.4,
+    455296.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000027014",
+    "dist_m": 7.4,
+    "h": 16.9,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a3d5e4885ce7481c8d4376db6fae28de",
+    "dist_m": 121.9,
+    "span_m": 12.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 294.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.05
+  },
+  {
+   "id": "c81a39b2",
+   "group": "quays",
+   "text": "это выше сильгно",
+   "created": "2026-12-01 19:02:55",
+   "scene": [
+    483.3,
+    3.02,
+    384.0
+   ],
+   "rd": [
+    137163.3,
+    455296.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000027014",
+    "dist_m": 3.7,
+    "h": 16.9,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a3d5e4885ce7481c8d4376db6fae28de",
+    "dist_m": 121.0,
+    "span_m": 12.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 290.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "392afe60",
+   "group": "quays",
+   "text": "это выше",
+   "created": "2026-12-01 19:02:58",
+   "scene": [
+    497.8,
+    3.05,
+    384.5
+   ],
+   "rd": [
+    137177.8,
+    455295.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000004194",
+    "dist_m": 16.4,
+    "h": 11.78,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d10356784db24311b6fedac81d11ee9d",
+    "dist_m": 120.4,
+    "span_m": 20.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 304.1,
+   "ahn_dtm_nap": null,
+   "model_height": 3.05
+  },
+  {
+   "id": "5228ed61",
+   "group": "quays",
+   "text": "тут верьфь начинается значит тут ниже",
+   "created": "2026-12-01 19:03:12",
+   "scene": [
+    472.4,
+    3.02,
+    329.3
+   ],
+   "rd": [
+    137152.4,
+    455350.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000027196",
+    "dist_m": 9.6,
+    "h": 15.39,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a3d5e4885ce7481c8d4376db6fae28de",
+    "dist_m": 66.5,
+    "span_m": 12.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 294.7,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "56f2567a",
+   "group": "bridges",
+   "text": "мост расклобасило",
+   "created": "2026-12-01 19:03:18",
+   "scene": [
+    444.2,
+    2.76,
+    274.5
+   ],
+   "rd": [
+    137124.2,
+    455405.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000041270",
+    "dist_m": 10.7,
+    "h": 16.5,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a3d5e4885ce7481c8d4376db6fae28de",
+    "dist_m": 4.9,
+    "span_m": 12.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 277.5,
+   "ahn_dtm_nap": null,
+   "model_height": 2.76
+  },
+  {
+   "id": "206188fe",
+   "group": "bridges",
+   "text": " мост до боковин не дотягивается и вдны щели",
+   "created": "2026-12-01 19:03:41",
+   "scene": [
+    404.4,
+    3.35,
+    189.1
+   ],
+   "rd": [
+    137084.4,
+    455490.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000072403",
+    "dist_m": 14.3,
+    "h": 11.97,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d4977c3e103d44c38094ce2508e83a70",
+    "dist_m": 4.3,
+    "span_m": 11.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 254.8,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "d7ceae9b",
+   "group": "other",
+   "text": "вся дорока абы какая",
+   "created": "2026-12-01 19:03:47",
+   "scene": [
+    413.9,
+    3.02,
+    182.4
+   ],
+   "rd": [
+    137093.9,
+    455497.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000052556",
+    "dist_m": 4.8,
+    "h": 16.9,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d4977c3e103d44c38094ce2508e83a70",
+    "dist_m": 13.0,
+    "span_m": 11.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 265.5,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "6058d544",
+   "group": "quays",
+   "text": "тут верфь значит ниже ",
+   "created": "2026-12-01 19:03:57",
+   "scene": [
+    400.9,
+    3.05,
+    169.8
+   ],
+   "rd": [
+    137080.9,
+    455510.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000017618",
+    "dist_m": 11.2,
+    "h": 17.25,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d4977c3e103d44c38094ce2508e83a70",
+    "dist_m": 16.2,
+    "span_m": 11.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 255.5,
+   "ahn_dtm_nap": null,
+   "model_height": 3.05
+  },
+  {
+   "id": "3013e97f",
+   "group": "quays",
+   "text": "тут ниже",
+   "created": "2026-12-01 19:04:01",
+   "scene": [
+    380.5,
+    3.02,
+    157.8
+   ],
+   "rd": [
+    137060.5,
+    455522.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000020891",
+    "dist_m": 10.1,
+    "h": 20.46,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d4977c3e103d44c38094ce2508e83a70",
+    "dist_m": 35.1,
+    "span_m": 11.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 238.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "ea01e745",
+   "group": "bridges",
+   "text": "нет моста",
+   "created": "2026-12-01 19:04:12",
+   "scene": [
+    302.0,
+    3.35,
+    18.3
+   ],
+   "rd": [
+    136982.0,
+    455661.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000068574",
+    "dist_m": 15.1,
+    "h": 18.68,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.6e5721c110a3405d9ed3e510456cbed6",
+    "dist_m": 1.6,
+    "span_m": 7.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 194.2,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "7db1c525",
+   "group": "bridges",
+   "text": "задница с мостом",
+   "created": "2026-12-01 19:04:21",
+   "scene": [
+    277.0,
+    3.35,
+    -110.0
+   ],
+   "rd": [
+    136957.0,
+    455790.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000069031",
+    "dist_m": 9.1,
+    "h": 16.98,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.404a5a7bafc2428ab269e7180793e947",
+    "dist_m": 2.4,
+    "span_m": 33.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 198.9,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "846d671a",
+   "group": "bridges",
+   "text": "все мосты косячные",
+   "created": "2026-12-01 19:04:34",
+   "scene": [
+    349.7,
+    3.78,
+    -152.0
+   ],
+   "rd": [
+    137029.7,
+    455832.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000018171",
+    "dist_m": 3.2,
+    "h": 10.79,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a753522984a044e493dc7707ff7c5de8",
+    "dist_m": 1.9,
+    "span_m": 7.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 281.8,
+   "ahn_dtm_nap": null,
+   "model_height": 3.78
+  },
+  {
+   "id": "b43d7f15",
+   "group": "bridges",
+   "text": "косячный мост",
+   "created": "2026-12-01 19:04:42",
+   "scene": [
+    417.1,
+    3.35,
+    -202.0
+   ],
+   "rd": [
+    137097.1,
+    455882.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000080293",
+    "dist_m": 6.4,
+    "h": 17.81,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a1fbd386b6714398ac9738ee47e7831c",
+    "dist_m": 1.6,
+    "span_m": 7.9,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 362.8,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "ce63ff8d",
+   "group": "houses",
+   "text": "здесь какое то здание или забор — но не проем",
+   "created": "2026-12-01 19:04:53",
+   "scene": [
+    323.4,
+    2.95,
+    -145.9
+   ],
+   "rd": [
+    137003.4,
+    455825.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000031458",
+    "dist_m": 5.3,
+    "h": 21.98,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.51af27e998944660922c8d0b5015d227",
+    "dist_m": 23.5,
+    "span_m": 10.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 255.0,
+   "ahn_dtm_nap": null,
+   "model_height": 2.95
+  },
+  {
+   "id": "6f98ddf3",
+   "group": "quays",
+   "text": "тут и дальше к центру верфь ниже улицы",
+   "created": "2026-12-01 19:05:32",
+   "scene": [
+    220.6,
+    3.02,
+    561.6
+   ],
+   "rd": [
+    136900.6,
+    455118.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000069859",
+    "dist_m": 10.1,
+    "h": 16.84,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ebf804c97e8346b9b8c80b41993054a2",
+    "dist_m": 23.0,
+    "span_m": 22.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 83.8,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "328f46d6",
+   "group": "quays",
+   "text": "тут дома двухэтажные  со стороны верфи а со стороны улици один этаж получается",
+   "created": "2026-12-01 19:06:01",
+   "scene": [
+    201.7,
+    3.02,
+    612.4
+   ],
+   "rd": [
+    136881.7,
+    455067.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000011603",
+    "dist_m": 1.4,
+    "h": 8.06,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ebf804c97e8346b9b8c80b41993054a2",
+    "dist_m": 31.3,
+    "span_m": 22.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 133.5,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "c8d0f8bd",
+   "group": "quays",
+   "text": "тут и ближе у центру верьфь",
+   "created": "2026-12-01 19:06:24",
+   "scene": [
+    199.6,
+    3.05,
+    556.3
+   ],
+   "rd": [
+    136879.6,
+    455123.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000054907",
+    "dist_m": 14.2,
+    "h": 14.82,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ebf804c97e8346b9b8c80b41993054a2",
+    "dist_m": 28.9,
+    "span_m": 22.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 77.6,
+   "ahn_dtm_nap": null,
+   "model_height": 3.05
+  },
+  {
+   "id": "7e7392a8",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:06",
+   "scene": [
+    204.9,
+    3.05,
+    480.8
+   ],
+   "rd": [
+    136884.9,
+    455199.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000052249",
+    "dist_m": 10.0,
+    "h": 17.91,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e11a7328f09c4e37ab87175c1a111665",
+    "dist_m": 40.1,
+    "span_m": 20.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 1.9,
+   "ahn_dtm_nap": null,
+   "model_height": 3.05
+  },
+  {
+   "id": "8dfb7b10",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:17",
+   "scene": [
+    180.7,
+    1.35,
+    461.7
+   ],
+   "rd": [
+    136860.7,
+    455218.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000009154",
+    "dist_m": 12.1,
+    "h": 16.49,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e11a7328f09c4e37ab87175c1a111665",
+    "dist_m": 17.4,
+    "span_m": 20.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.21,
+   "model_height": 1.35
+  },
+  {
+   "id": "5e456fbc",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:19",
+   "scene": [
+    189.6,
+    1.35,
+    423.8
+   ],
+   "rd": [
+    136869.6,
+    455256.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000006996",
+    "dist_m": 9.2,
+    "h": 18.08,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e11a7328f09c4e37ab87175c1a111665",
+    "dist_m": 21.7,
+    "span_m": 20.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.11,
+   "model_height": 1.35
+  },
+  {
+   "id": "7d17c920",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:21",
+   "scene": [
+    169.4,
+    2.79,
+    416.0
+   ],
+   "rd": [
+    136849.4,
+    455264.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000003396",
+    "dist_m": 12.8,
+    "h": 13.3,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e11a7328f09c4e37ab87175c1a111665",
+    "dist_m": 33.8,
+    "span_m": 20.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.46,
+   "model_height": 2.79
+  },
+  {
+   "id": "a02e432b",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:29",
+   "scene": [
+    159.1,
+    1.3,
+    275.5
+   ],
+   "rd": [
+    136839.1,
+    455404.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000019039",
+    "dist_m": 9.8,
+    "h": 16.87,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.c4139956dfbc4cd7ac8f06ac6a6ff848",
+    "dist_m": 29.8,
+    "span_m": 23.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.08,
+   "model_height": 1.3
+  },
+  {
+   "id": "0fa248dd",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:31",
+   "scene": [
+    138.5,
+    1.3,
+    261.6
+   ],
+   "rd": [
+    136818.5,
+    455418.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000006299",
+    "dist_m": 14.7,
+    "h": 19.42,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.c4139956dfbc4cd7ac8f06ac6a6ff848",
+    "dist_m": 47.0,
+    "span_m": 23.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.05,
+   "model_height": 1.3
+  },
+  {
+   "id": "71e25777",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:35",
+   "scene": [
+    138.0,
+    1.3,
+    178.5
+   ],
+   "rd": [
+    136818.0,
+    455501.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000009066",
+    "dist_m": 9.7,
+    "h": 18.56,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a1a2c4c9f8974699b1169e4ec1d5fa26",
+    "dist_m": 22.0,
+    "span_m": 15.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.06,
+   "model_height": 1.3
+  },
+  {
+   "id": "4596fa9f",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:38",
+   "scene": [
+    118.0,
+    1.35,
+    161.2
+   ],
+   "rd": [
+    136798.0,
+    455518.8
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000051665",
+    "dist_m": 11.5,
+    "h": 19.8,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a1a2c4c9f8974699b1169e4ec1d5fa26",
+    "dist_m": 42.6,
+    "span_m": 15.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.15,
+   "model_height": 1.35
+  },
+  {
+   "id": "84795a9e",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:44",
+   "scene": [
+    102.3,
+    1.35,
+    21.3
+   ],
+   "rd": [
+    136782.3,
+    455658.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000042057",
+    "dist_m": 7.9,
+    "h": 16.99,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ae8eebe230ec455380f94e032e9bf72c",
+    "dist_m": 37.6,
+    "span_m": 15.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.12,
+   "model_height": 1.35
+  },
+  {
+   "id": "0241e374",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:46",
+   "scene": [
+    86.0,
+    1.3,
+    18.6
+   ],
+   "rd": [
+    136766.0,
+    455661.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000023742",
+    "dist_m": 10.7,
+    "h": 15.58,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ae8eebe230ec455380f94e032e9bf72c",
+    "dist_m": 31.7,
+    "span_m": 15.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.03,
+   "model_height": 1.3
+  },
+  {
+   "id": "5320c99d",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:07:53",
+   "scene": [
+    80.3,
+    1.3,
+    -60.2
+   ],
+   "rd": [
+    136760.3,
+    455740.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000077334",
+    "dist_m": 9.6,
+    "h": 15.15,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ae8eebe230ec455380f94e032e9bf72c",
+    "dist_m": 47.6,
+    "span_m": 15.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": null,
+   "model_height": 1.3
+  },
+  {
+   "id": "e73d64d0",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:09:16",
+   "scene": [
+    44.9,
+    1.3,
+    -127.7
+   ],
+   "rd": [
+    136724.9,
+    455807.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000063097",
+    "dist_m": 8.5,
+    "h": 15.08,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.24fac534f2d5478f82b5bec3f9d48bcb",
+    "dist_m": 20.7,
+    "span_m": 19.2,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 0.85,
+   "model_height": 1.3
+  },
+  {
+   "id": "7a9737a5",
+   "group": "quays",
+   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "created": "2026-12-01 19:09:19",
+   "scene": [
+    33.9,
+    1.3,
+    -170.0
+   ],
+   "rd": [
+    136713.9,
+    455850.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000026696",
+    "dist_m": 6.6,
+    "h": 16.26,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.24fac534f2d5478f82b5bec3f9d48bcb",
+    "dist_m": 24.4,
+    "span_m": 19.2,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 0.98,
+   "model_height": 1.3
+  },
+  {
+   "id": "703b004d",
+   "group": "houses",
+   "text": "это просто кафешгка какая то а не прям дом",
+   "created": "2026-12-01 19:11:34",
+   "scene": [
+    17.4,
+    8.64,
+    -198.5
+   ],
+   "rd": [
+    136697.4,
+    455878.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000018045",
+    "dist_m": 0.0,
+    "h": 15.9,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.32164649b61a4b188587e285cb331dd4",
+    "dist_m": 5.8,
+    "span_m": 27.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 16.0,
+   "ahn_dtm_nap": null,
+   "model_height": 8.64
+  },
+  {
+   "id": "6dd7b141",
+   "group": "quays",
+   "text": "тут тоненькая набережная в виде даже пирса на уровне воды ",
+   "created": "2026-12-01 19:11:55",
+   "scene": [
+    35.8,
+    0.5,
+    -115.4
+   ],
+   "rd": [
+    136715.8,
+    455795.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000051889",
+    "dist_m": 2.5,
+    "h": 14.96,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.24fac534f2d5478f82b5bec3f9d48bcb",
+    "dist_m": 30.3,
+    "span_m": 19.2,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 9.4,
+   "ahn_dtm_nap": null,
+   "model_height": 0.5
+  },
+  {
+   "id": "08fe4e4d",
+   "group": "quays",
+   "text": "это на уровне дороги все",
+   "created": "2026-12-01 19:12:05",
+   "scene": [
+    19.0,
+    3.02,
+    -184.5
+   ],
+   "rd": [
+    136699.0,
+    455864.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000058490",
+    "dist_m": 2.6,
+    "h": 17.9,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.32164649b61a4b188587e285cb331dd4",
+    "dist_m": 16.8,
+    "span_m": 27.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 10.5,
+   "ahn_dtm_nap": 4.3,
+   "model_height": 3.02
+  },
+  {
+   "id": "fbe51cd7",
+   "group": "other",
+   "text": "тут нету дырки",
+   "created": "2026-12-01 19:12:10",
+   "scene": [
+    14.1,
+    5.11,
+    -209.3
+   ],
+   "rd": [
+    136694.1,
+    455889.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000036831",
+    "dist_m": 1.8,
+    "h": 13.93,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.32164649b61a4b188587e285cb331dd4",
+    "dist_m": 12.1,
+    "span_m": 27.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 12.9,
+   "ahn_dtm_nap": 4.96,
+   "model_height": 5.11
+  },
+  {
+   "id": "031ed229",
+   "group": "bridges",
+   "text": "тут река упауована под мост довольно длинный",
+   "created": "2026-12-01 19:12:47",
+   "scene": [
+    -19.9,
+    1.16,
+    -266.9
+   ],
+   "rd": [
+    136660.1,
+    455946.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000018795",
+    "dist_m": 5.0,
+    "h": 26.35,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.32164649b61a4b188587e285cb331dd4",
+    "dist_m": 78.6,
+    "span_m": 27.4,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 29.7,
+   "ahn_dtm_nap": 5.6,
+   "model_height": 1.16
+  },
+  {
+   "id": "b600b4a9",
+   "group": "quays",
+   "text": "тут просто сплошной косяк, возьми с опен стрит мап ",
+   "created": "2026-12-01 19:13:26",
+   "scene": [
+    -122.6,
+    0.5,
+    -301.3
+   ],
+   "rd": [
+    136557.4,
+    455981.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000078437",
+    "dist_m": 1.4,
+    "h": 18.52,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.cef0b91b7f5a4fad8adc3a3ea6131719",
+    "dist_m": 24.7,
+    "span_m": 16.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 3.8,
+   "ahn_dtm_nap": 5.18,
+   "model_height": 0.5
+  },
+  {
+   "id": "04fbd667",
+   "group": "quays",
+   "text": "это ниже уровень",
+   "created": "2026-12-01 19:13:45",
+   "scene": [
+    -69.0,
+    1.35,
+    -305.3
+   ],
+   "rd": [
+    136611.0,
+    455985.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000016958",
+    "dist_m": 11.5,
+    "h": 24.28,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.cef0b91b7f5a4fad8adc3a3ea6131719",
+    "dist_m": 34.9,
+    "span_m": 16.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.11,
+   "model_height": 1.35
+  },
+  {
+   "id": "c915fecc",
+   "group": "quays",
+   "text": "это выше — уровень дорони",
+   "created": "2026-12-01 19:13:53",
+   "scene": [
+    -77.2,
+    2.95,
+    -313.6
+   ],
+   "rd": [
+    136602.8,
+    455993.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000048188",
+    "dist_m": 2.4,
+    "h": 25.86,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.cef0b91b7f5a4fad8adc3a3ea6131719",
+    "dist_m": 33.0,
+    "span_m": 16.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 5.4,
+   "ahn_dtm_nap": 5.24,
+   "model_height": 2.95
+  },
+  {
+   "id": "faf39a1e",
+   "group": "quays",
+   "text": "тут сположной косяк бери инфцу  с опен стрит мап",
+   "created": "2026-12-01 19:15:16",
+   "scene": [
+    -58.7,
+    4.43,
+    -280.6
+   ],
+   "rd": [
+    136621.3,
+    455960.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000056287",
+    "dist_m": 7.7,
+    "h": 17.04,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.cef0b91b7f5a4fad8adc3a3ea6131719",
+    "dist_m": 42.9,
+    "span_m": 16.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.16,
+   "model_height": 4.43
+  },
+  {
+   "id": "2cfca16b",
+   "group": "quays",
+   "text": "тут так же два уровна — верфб на уровне реки поячити и сразусвкерху дорога на общем уровне",
+   "created": "2026-12-01 19:15:51",
+   "scene": [
+    -67.8,
+    1.3,
+    -279.6
+   ],
+   "rd": [
+    136612.2,
+    455959.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000074289",
+    "dist_m": 7.7,
+    "h": 20.63,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.cef0b91b7f5a4fad8adc3a3ea6131719",
+    "dist_m": 34.4,
+    "span_m": 16.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.12,
+   "model_height": 1.3
+  },
+  {
+   "id": "3657afef",
+   "group": "quays",
+   "text": "кривой контур но в целом более мене правильно — верф на уровне реки почти и выше уровень города",
+   "created": "2026-12-01 19:16:31",
+   "scene": [
+    -213.1,
+    2.75,
+    -386.7
+   ],
+   "rd": [
+    136466.9,
+    456066.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000068075",
+    "dist_m": 8.2,
+    "h": 17.64,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d4c46f37b8324cbf98248d9c0cec4bff",
+    "dist_m": 16.5,
+    "span_m": 14.5,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.21,
+   "model_height": 2.75
+  },
+  {
+   "id": "10481589",
+   "group": "quays",
+   "text": "косяк",
+   "created": "2026-12-01 19:16:36",
+   "scene": [
+    -214.1,
+    0.5,
+    -439.0
+   ],
+   "rd": [
+    136465.9,
+    456119.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000029761",
+    "dist_m": 4.9,
+    "h": 32.76,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
+    "dist_m": 44.7,
+    "span_m": 26.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 1.0,
+   "ahn_dtm_nap": 5.07,
+   "model_height": 0.5
+  },
+  {
+   "id": "bface44e",
+   "group": "quays",
+   "text": "косяк",
+   "created": "2026-12-01 19:16:42",
+   "scene": [
+    -216.5,
+    3.35,
+    -474.5
+   ],
+   "rd": [
+    136463.5,
+    456154.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000157738",
+    "dist_m": 9.1,
+    "h": 6.96,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
+    "dist_m": 10.4,
+    "span_m": 26.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 5.4,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "eb129dd2",
+   "group": "houses",
+   "text": "здесь очень красивые современные магазины",
+   "created": "2026-12-01 19:16:56",
+   "scene": [
+    -168.4,
+    27.6,
+    -445.0
+   ],
+   "rd": [
+    136511.6,
+    456125.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000040698",
+    "dist_m": 0.0,
+    "h": 33.66,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
+    "dist_m": 57.8,
+    "span_m": 26.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 24.1,
+   "ahn_dtm_nap": null,
+   "model_height": 27.6
+  },
+  {
+   "id": "75907e49",
+   "group": "houses",
+   "text": "это очнеь кртая библиотека и здание особенное",
+   "created": "2026-12-01 19:17:19",
+   "scene": [
+    -126.0,
+    23.55,
+    -443.8
+   ],
+   "rd": [
+    136554.0,
+    456123.8
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000040699",
+    "dist_m": 0.0,
+    "h": 33.34,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
+    "dist_m": 94.4,
+    "span_m": 26.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 64.5,
+   "ahn_dtm_nap": null,
+   "model_height": 23.55
+  },
+  {
+   "id": "37c91d60",
+   "group": "houses",
+   "text": "беда прям с окнами, но тут зданеи кажется модернисктое с башенкой самобытной стеклянной",
+   "created": "2026-12-01 19:17:51",
+   "scene": [
+    -299.5,
+    18.0,
+    -473.6
+   ],
+   "rd": [
+    136380.5,
+    456153.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000019036",
+    "dist_m": 0.0,
+    "h": 30.8,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
+    "dist_m": 88.6,
+    "span_m": 26.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 74.7,
+   "ahn_dtm_nap": null,
+   "model_height": 18.0
+  },
+  {
+   "id": "ea2fc748",
+   "group": "other",
+   "text": "с доргами прям везде беда",
+   "created": "2026-12-01 19:18:14",
+   "scene": [
+    -361.6,
+    3.02,
+    -550.9
+   ],
+   "rd": [
+    136318.4,
+    456230.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000019036",
+    "dist_m": 9.1,
+    "h": 30.8,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.3a1dd73bac2b474586a3f7d16308333f",
+    "dist_m": 164.4,
+    "span_m": 26.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 124.1,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "70cc2354",
+   "group": "bridges",
+   "text": "мост расклобасло",
+   "created": "2026-12-01 19:18:26",
+   "scene": [
+    -220.6,
+    2.77,
+    -642.7
+   ],
+   "rd": [
+    136459.4,
+    456322.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000039658",
+    "dist_m": 14.1,
+    "h": 17.18,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.dddb512ba9b74aeb9d41f017607ba588",
+    "dist_m": 6.2,
+    "span_m": 21.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 4.1,
+   "ahn_dtm_nap": null,
+   "model_height": 2.77
+  },
+  {
+   "id": "78e0e5fe",
+   "group": "quays",
+   "text": "набережные расколбасило",
+   "created": "2026-12-01 19:18:34",
+   "scene": [
+    -231.2,
+    1.3,
+    -616.5
+   ],
+   "rd": [
+    136448.8,
+    456296.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000073921",
+    "dist_m": 9.3,
+    "h": 21.15,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.dddb512ba9b74aeb9d41f017607ba588",
+    "dist_m": 31.6,
+    "span_m": 21.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 0.0,
+   "ahn_dtm_nap": 1.0,
+   "model_height": 1.3
+  },
+  {
+   "id": "38f5cfd5",
+   "group": "quays",
+   "text": "пропала верфь",
+   "created": "2026-12-01 19:18:44",
+   "scene": [
+    -238.7,
+    0.5,
+    -700.4
+   ],
+   "rd": [
+    136441.3,
+    456380.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000047313",
+    "dist_m": 5.8,
+    "h": 18.69,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.dddb512ba9b74aeb9d41f017607ba588",
+    "dist_m": 54.8,
+    "span_m": 21.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 16.1,
+   "ahn_dtm_nap": 4.37,
+   "model_height": 0.5
+  },
+  {
+   "id": "00a4eba7",
+   "group": "bridges",
+   "text": "мост косячный",
+   "created": "2026-12-01 19:18:52",
+   "scene": [
+    -253.6,
+    3.35,
+    -789.1
+   ],
+   "rd": [
+    136426.4,
+    456469.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000054919",
+    "dist_m": 15.7,
+    "h": 16.87,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.7398b5db5df2414ab68799f06be62262",
+    "dist_m": 4.0,
+    "span_m": 16.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 2.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "182c0bbc",
+   "group": "quays",
+   "text": "тут шлюзы известные",
+   "created": "2026-12-01 19:19:03",
+   "scene": [
+    -337.5,
+    0.5,
+    -926.4
+   ],
+   "rd": [
+    136342.5,
+    456606.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000106801",
+    "dist_m": 8.7,
+    "h": 3.55,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.a740ac7322f343fa8057726a7bcffbf9",
+    "dist_m": 10.9,
+    "span_m": 17.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 145.5,
+   "ahn_dtm_nap": null,
+   "model_height": 0.5
+  },
+  {
+   "id": "5e4204e8",
+   "group": "bridges",
+   "text": "мост расклобас",
+   "created": "2026-12-01 19:19:10",
+   "scene": [
+    -438.5,
+    3.35,
+    -838.2
+   ],
+   "rd": [
+    136241.5,
+    456518.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000004327",
+    "dist_m": 26.6,
+    "h": 10.44,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.491e0f148b924752bf224e72935a73d7",
+    "dist_m": 6.8,
+    "span_m": 22.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 193.3,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "9b07553d",
+   "group": "other",
+   "text": "тут очень известный старый кран",
+   "created": "2026-12-01 19:19:18",
+   "scene": [
+    -421.7,
+    2.95,
+    -855.1
+   ],
+   "rd": [
+    136258.3,
+    456535.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000068286",
+    "dist_m": 23.3,
+    "h": 10.96,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.491e0f148b924752bf224e72935a73d7",
+    "dist_m": 30.3,
+    "span_m": 22.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 182.7,
+   "ahn_dtm_nap": null,
+   "model_height": 2.95
+  },
+  {
+   "id": "d7f3432a",
+   "group": "bridges",
+   "text": "тут мост не такрой воды не видно",
+   "created": "2026-12-01 19:19:42",
+   "scene": [
+    -577.1,
+    3.35,
+    -403.3
+   ],
+   "rd": [
+    136102.9,
+    456083.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000012587",
+    "dist_m": 32.4,
+    "h": 37.91,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.0f5f16f4f6604f1196f0eb7802a059ed",
+    "dist_m": 4.3,
+    "span_m": 19.5,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 359.5,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "82884735",
+   "group": "other",
+   "text": "тут видно воду тут все правльно",
+   "created": "2026-12-01 19:19:49",
+   "scene": [
+    -555.6,
+    0.5,
+    -407.7
+   ],
+   "rd": [
+    136124.4,
+    456087.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000042937",
+    "dist_m": 32.4,
+    "h": 18.31,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.6fbefdf004104ed3bbc808f7222b4f4f",
+    "dist_m": 8.5,
+    "span_m": 19.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 339.0,
+   "ahn_dtm_nap": null,
+   "model_height": 0.5
+  },
+  {
+   "id": "b2a608b9",
+   "group": "houses",
+   "text": "современные здания какие то",
+   "created": "2026-12-01 19:20:00",
+   "scene": [
+    -444.8,
+    48.73,
+    -395.7
+   ],
+   "rd": [
+    136235.2,
+    456075.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000047923",
+    "dist_m": 0.0,
+    "h": 47.98,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e020f07e8a0746b190514979ebcf2c8c",
+    "dist_m": 98.9,
+    "span_m": 24.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 227.7,
+   "ahn_dtm_nap": null,
+   "model_height": 48.73
+  },
+  {
+   "id": "fd41ab36",
+   "group": "other",
+   "text": "тут очень известный архитектурный навес с крулышми штуками",
+   "created": "2026-12-01 19:20:25",
+   "scene": [
+    -621.9,
+    3.02,
+    -152.1
+   ],
+   "rd": [
+    136058.1,
+    455832.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000144696",
+    "dist_m": 15.8,
+    "h": 36.99,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.6158a98c50a4477e8b0ce827ea57eb13",
+    "dist_m": 194.7,
+    "span_m": 148.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 433.5,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "96f2649b",
+   "group": "houses",
+   "text": "это здание серывм",
+   "created": "2026-12-01 19:20:32",
+   "scene": [
+    -531.5,
+    40.79,
+    -11.5
+   ],
+   "rd": [
+    136148.5,
+    455691.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000146833",
+    "dist_m": 0.0,
+    "h": 47.07,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.84731ed8338348ebbdb6b520dff4f50a",
+    "dist_m": 199.1,
+    "span_m": 21.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 434.4,
+   "ahn_dtm_nap": null,
+   "model_height": 40.79
+  },
+  {
+   "id": "b7972f73",
+   "group": "houses",
+   "text": "это давай цветным – это известное зданеи жлезнодороржной кампании из кирпича и у них оетающая тарелка на крыше",
+   "created": "2026-12-01 19:21:02",
+   "scene": [
+    -323.9,
+    31.81,
+    185.5
+   ],
+   "rd": [
+    136356.1,
+    455494.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000012848",
+    "dist_m": 0.0,
+    "h": 61.46,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.84731ed8338348ebbdb6b520dff4f50a",
+    "dist_m": 221.9,
+    "span_m": 21.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 431.3,
+   "ahn_dtm_nap": null,
+   "model_height": 31.81
+  },
+  {
+   "id": "4f722738",
+   "group": "quays",
+   "text": "тут везде склон потому что канал ниже уровня города",
+   "created": "2026-12-01 19:21:55",
+   "scene": [
+    -164.8,
+    3.02,
+    213.6
+   ],
+   "rd": [
+    136515.2,
+    455466.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000030631",
+    "dist_m": 43.0,
+    "h": 18.8,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d94f846a4bd94c77a694ababa264817a",
+    "dist_m": 225.7,
+    "span_m": 13.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 283.5,
+   "ahn_dtm_nap": 2.68,
+   "model_height": 3.02
+  },
+  {
+   "id": "425edbc0",
+   "group": "bridges",
+   "text": "мост раклобашеный",
+   "created": "2026-12-01 19:22:05",
+   "scene": [
+    -68.4,
+    3.35,
+    418.1
+   ],
+   "rd": [
+    136611.6,
+    455261.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000067042",
+    "dist_m": 44.5,
+    "h": 14.32,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d94f846a4bd94c77a694ababa264817a",
+    "dist_m": 3.8,
+    "span_m": 13.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 226.6,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "f5c2f263",
+   "group": "bridges",
+   "text": "мост из кучи лигшних кусков",
+   "created": "2026-12-01 19:22:22",
+   "scene": [
+    188.0,
+    2.78,
+    449.0
+   ],
+   "rd": [
+    136868.0,
+    455231.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000078938",
+    "dist_m": 17.9,
+    "h": 14.62,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e11a7328f09c4e37ab87175c1a111665",
+    "dist_m": 4.2,
+    "span_m": 20.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 7.2,
+   "ahn_dtm_nap": null,
+   "model_height": 2.78
+  },
+  {
+   "id": "43cc484e",
+   "group": "houses",
+   "text": "тут нет дырки — или сена забора или зданичя",
+   "created": "2026-12-01 19:23:01",
+   "scene": [
+    342.9,
+    2.95,
+    692.1
+   ],
+   "rd": [
+    137022.9,
+    454987.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000081866",
+    "dist_m": 6.3,
+    "h": 10.85,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.57bd071000c84fd18320ead489026fed",
+    "dist_m": 162.6,
+    "span_m": 42.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 253.0,
+   "ahn_dtm_nap": null,
+   "model_height": 2.95
+  },
+  {
+   "id": "ec3b0e70",
+   "group": "houses",
+   "text": "сломалась башня у церкви видимо",
+   "created": "2026-12-01 19:23:18",
+   "scene": [
+    342.6,
+    34.43,
+    671.8
+   ],
+   "rd": [
+    137022.6,
+    455008.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000014155",
+    "dist_m": 0.0,
+    "h": 35.97,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ebf804c97e8346b9b8c80b41993054a2",
+    "dist_m": 158.6,
+    "span_m": 22.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 236.0,
+   "ahn_dtm_nap": null,
+   "model_height": 34.43
+  },
+  {
+   "id": "fe18f7c0",
+   "group": "houses",
+   "text": "тут чето расклобасило крышу",
+   "created": "2026-12-01 19:23:31",
+   "scene": [
+    409.6,
+    18.96,
+    627.1
+   ],
+   "rd": [
+    137089.6,
+    455052.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000029906",
+    "dist_m": 0.0,
+    "h": 28.48,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e07fd85311344daab35cb9df3597b8b0",
+    "dist_m": 178.0,
+    "span_m": 15.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 251.3,
+   "ahn_dtm_nap": null,
+   "model_height": 18.96
+  },
+  {
+   "id": "fd4bb512",
+   "group": "other",
+   "text": "тут кстати детская площадка",
+   "created": "2026-12-01 19:23:50",
+   "scene": [
+    247.2,
+    2.95,
+    313.9
+   ],
+   "rd": [
+    136927.2,
+    455366.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000096954",
+    "dist_m": 8.5,
+    "h": 4.27,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.c4139956dfbc4cd7ac8f06ac6a6ff848",
+    "dist_m": 91.4,
+    "span_m": 23.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 76.7,
+   "ahn_dtm_nap": 3.44,
+   "model_height": 2.95
+  },
+  {
+   "id": "08672fbd",
+   "group": "houses",
+   "text": "тут башеннки были чтот не виду",
+   "created": "2026-12-01 19:24:38",
+   "scene": [
+    123.8,
+    33.42,
+    -353.2
+   ],
+   "rd": [
+    136803.8,
+    456033.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000008973",
+    "dist_m": 0.0,
+    "h": 32.43,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.2bf2fa0d113e4c00b863def35660af31",
+    "dist_m": 104.5,
+    "span_m": 19.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 162.8,
+   "ahn_dtm_nap": null,
+   "model_height": 33.42
+  },
+  {
+   "id": "0683c5fc",
+   "group": "other",
+   "text": "садик окружен стеной",
+   "created": "2026-12-01 19:24:52",
+   "scene": [
+    183.4,
+    3.01,
+    -167.2
+   ],
+   "rd": [
+    136863.4,
+    455847.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000069167",
+    "dist_m": 7.3,
+    "h": 43.36,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.404a5a7bafc2428ab269e7180793e947",
+    "dist_m": 110.0,
+    "span_m": 33.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 140.2,
+   "ahn_dtm_nap": 5.56,
+   "model_height": 3.01
+  },
+  {
+   "id": "869ae9ac",
+   "group": "other",
+   "text": "тут нет пробелов или доам или стена",
+   "created": "2026-12-01 19:25:14",
+   "scene": [
+    391.9,
+    2.95,
+    -537.0
+   ],
+   "rd": [
+    137071.9,
+    456217.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000093177",
+    "dist_m": 2.3,
+    "h": 2.79,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.febd18e69a814767a715b1f823e449b1",
+    "dist_m": 130.2,
+    "span_m": 24.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 482.2,
+   "ahn_dtm_nap": null,
+   "model_height": 2.95
+  },
+  {
+   "id": "957df59b",
+   "group": "other",
+   "text": "эта штука стенами окружена",
+   "created": "2026-12-01 19:26:37",
+   "scene": [
+    413.0,
+    8.5,
+    -897.1
+   ],
+   "rd": [
+    137093.0,
+    456577.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000073654",
+    "dist_m": 0.0,
+    "h": 17.57,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.ec77982afd6849cd92b0f68c0d77428c",
+    "dist_m": 132.8,
+    "span_m": 10.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 633.5,
+   "ahn_dtm_nap": null,
+   "model_height": 15.99,
+   "scene_orig": [
+    421.4,
+    15.99,
+    -890.0
+   ],
+   "note": "moved onto Gevangenis Wolvenplein (owner confirmed); prison + OSM enclosing wall built"
+  },
+  {
+   "id": "0c4e5154",
+   "group": "bridges",
+   "text": "мост рсклобасило",
+   "created": "2026-12-01 19:26:48",
+   "scene": [
+    270.0,
+    0.5,
+    -876.2
+   ],
+   "rd": [
+    136950.0,
+    456556.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000029502",
+    "dist_m": 3.1,
+    "h": 16.72,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e56ebec3c5db4379af29f2dd8cbfc263",
+    "dist_m": 7.2,
+    "span_m": 17.2,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 481.5,
+   "ahn_dtm_nap": 3.62,
+   "model_height": 0.5
+  },
+  {
+   "id": "b0908eac",
+   "group": "bridges",
+   "text": "мосты расколбасило",
+   "created": "2026-12-01 19:26:59",
+   "scene": [
+    250.1,
+    0.5,
+    -678.9
+   ],
+   "rd": [
+    136930.1,
+    456358.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000068467",
+    "dist_m": 8.2,
+    "h": 12.14,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.95a862fa719e4b0eaf306350b1d5c529",
+    "dist_m": 4.5,
+    "span_m": 16.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 463.7,
+   "ahn_dtm_nap": 3.69,
+   "model_height": 0.5
+  },
+  {
+   "id": "489e3c24",
+   "group": "bridges",
+   "text": "мосты расколбасило",
+   "created": "2026-12-01 19:27:04",
+   "scene": [
+    241.7,
+    3.57,
+    -597.2
+   ],
+   "rd": [
+    136921.7,
+    456277.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000079582",
+    "dist_m": 4.7,
+    "h": 15.28,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.9897cab4cece4274bbaf627364cd1fcc",
+    "dist_m": 6.1,
+    "span_m": 6.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 418.6,
+   "ahn_dtm_nap": null,
+   "model_height": 3.57
+  },
+  {
+   "id": "b1ae1496",
+   "group": "bridges",
+   "text": "мосты расколбасило",
+   "created": "2026-12-01 19:27:07",
+   "scene": [
+    228.6,
+    3.35,
+    -515.1
+   ],
+   "rd": [
+    136908.6,
+    456195.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000012233",
+    "dist_m": 7.3,
+    "h": 19.29,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.d17af74b5a234b549660b7b5f7f695e6",
+    "dist_m": 1.5,
+    "span_m": 14.1,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 355.2,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "677daea1",
+   "group": "bridges",
+   "text": "мосты расколбасило",
+   "created": "2026-12-01 19:27:09",
+   "scene": [
+    224.4,
+    0.5,
+    -459.5
+   ],
+   "rd": [
+    136904.4,
+    456139.5
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000037403",
+    "dist_m": 7.7,
+    "h": 30.78,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.2cafbcbf7df94805b2b007a9dc6e637d",
+    "dist_m": 5.7,
+    "span_m": 24.7,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 308.6,
+   "ahn_dtm_nap": 3.53,
+   "model_height": 0.5
+  },
+  {
+   "id": "ed1330c7",
+   "group": "bridges",
+   "text": "мосты расколбасило",
+   "created": "2026-12-01 19:27:11",
+   "scene": [
+    223.9,
+    3.35,
+    -390.2
+   ],
+   "rd": [
+    136903.9,
+    456070.2
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000082145",
+    "dist_m": 6.6,
+    "h": 15.15,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.2bf2fa0d113e4c00b863def35660af31",
+    "dist_m": 3.4,
+    "span_m": 19.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 259.2,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "3a0f9b20",
+   "group": "quays",
+   "text": "чтото с набережной",
+   "created": "2026-12-01 19:27:34",
+   "scene": [
+    293.7,
+    0.5,
+    -355.4
+   ],
+   "rd": [
+    136973.7,
+    456035.4
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000026102",
+    "dist_m": 7.6,
+    "h": 16.94,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.bd464cff54aa462c9d68ba0c8392926b",
+    "dist_m": 3.9,
+    "span_m": 10.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 298.7,
+   "ahn_dtm_nap": 1.29,
+   "model_height": 0.5
+  },
+  {
+   "id": "7c044bf9",
+   "group": "houses",
+   "text": "здесь жесть какаято дома в воздухе висят",
+   "created": "2026-12-01 19:27:57",
+   "scene": [
+    -165.0,
+    2.9,
+    -860.1
+   ],
+   "rd": [
+    136515.0,
+    456540.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000054069",
+    "dist_m": 0.0,
+    "h": 10.02,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.692cf5ff768f4b17870d983995c84e86",
+    "dist_m": 33.0,
+    "span_m": 15.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 49.9,
+   "ahn_dtm_nap": null,
+   "model_height": 2.9
+  },
+  {
+   "id": "e66e9939",
+   "group": "other",
+   "text": "детская площадка",
+   "created": "2026-12-01 19:28:32",
+   "scene": [
+    394.3,
+    3.17,
+    715.7
+   ],
+   "rd": [
+    137074.3,
+    454964.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000081866",
+    "dist_m": 11.8,
+    "h": 10.85,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.77bbcf1c51e0486aaf4e058d6b649673",
+    "dist_m": 171.4,
+    "span_m": 20.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 302.2,
+   "ahn_dtm_nap": null,
+   "model_height": 3.17
+  },
+  {
+   "id": "80ad4ec8",
+   "group": "other",
+   "text": "лестница которая от музея к воде идет",
+   "created": "2026-12-01 19:28:44",
+   "scene": [
+    431.6,
+    3.17,
+    679.1
+   ],
+   "rd": [
+    137111.6,
+    455000.9
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000081866",
+    "dist_m": 14.1,
+    "h": 10.85,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e07fd85311344daab35cb9df3597b8b0",
+    "dist_m": 188.6,
+    "span_m": 15.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 301.1,
+   "ahn_dtm_nap": null,
+   "model_height": 3.17
+  },
+  {
+   "id": "1d4cb474",
+   "group": "bridges",
+   "text": "мост с дыркой",
+   "created": "2026-12-01 19:28:54",
+   "scene": [
+    264.4,
+    3.35,
+    902.2
+   ],
+   "rd": [
+    136944.4,
+    454777.8
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000092761",
+    "dist_m": 13.0,
+    "h": 3.49,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.8ad66d76f96a4e72986192343fea485e",
+    "dist_m": 2.7,
+    "span_m": 18.0,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 427.1,
+   "ahn_dtm_nap": null,
+   "model_height": 3.35
+  },
+  {
+   "id": "d7c52b30",
+   "group": "other",
+   "text": "жесть с дорогой разные покрытия пятна и вот это все",
+   "created": "2026-12-01 19:29:12",
+   "scene": [
+    295.6,
+    3.02,
+    864.4
+   ],
+   "rd": [
+    136975.6,
+    454815.6
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000013355",
+    "dist_m": 30.0,
+    "h": 16.93,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.77bbcf1c51e0486aaf4e058d6b649673",
+    "dist_m": 16.5,
+    "span_m": 20.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 395.6,
+   "ahn_dtm_nap": null,
+   "model_height": 3.02
+  },
+  {
+   "id": "ddec163e",
+   "group": "bridges",
+   "text": "тут очень характерный мост надо бы найти фото или модель и восстанвоить",
+   "created": "2026-12-01 19:29:37",
+   "scene": [
+    48.3,
+    3.21,
+    703.9
+   ],
+   "rd": [
+    136728.3,
+    454976.1
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000002793",
+    "dist_m": 47.8,
+    "h": 23.29,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.8c41ab473b3147babc79db06a978c174",
+    "dist_m": 1.5,
+    "span_m": 26.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 260.8,
+   "ahn_dtm_nap": null,
+   "model_height": 3.21
+  },
+  {
+   "id": "7afdf2fe",
+   "group": "quays",
+   "text": "тут по моему нет такотго скоса на набережной",
+   "created": "2026-12-01 19:29:53",
+   "scene": [
+    -170.6,
+    0.5,
+    275.0
+   ],
+   "rd": [
+    136509.4,
+    455405.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000037964",
+    "dist_m": 30.0,
+    "h": 18.64,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.94d7bc3efa784cabbd5839c71bfe9127",
+    "dist_m": 175.2,
+    "span_m": 12.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 300.8,
+   "ahn_dtm_nap": 3.57,
+   "model_height": 0.5
+  },
+  {
+   "id": "c774b924",
+   "group": "houses",
+   "text": "думаю начиная от этого здания и к вокзалу (и дальше) все делаем призрачное",
+   "created": "2026-12-01 19:30:36",
+   "scene": [
+    -465.4,
+    42.36,
+    -236.7
+   ],
+   "rd": [
+    136214.6,
+    455916.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000011708",
+    "dist_m": 0.0,
+    "h": 41.25,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.6158a98c50a4477e8b0ce827ea57eb13",
+    "dist_m": 21.3,
+    "span_m": 148.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 257.3,
+   "ahn_dtm_nap": null,
+   "model_height": 42.36
+  },
+  {
+   "id": "347b4118",
+   "group": "quays",
+   "text": "нет тут канала давно",
+   "created": "2026-12-01 19:30:52",
+   "scene": [
+    -761.8,
+    0.5,
+    -311.2
+   ],
+   "rd": [
+    135918.2,
+    455991.2
+   ],
+   "nearest_building": null,
+   "nearest_bridge": {
+    "id": "G0344.555ac358cf7d43d79d5011e95ea6fc45",
+    "dist_m": 199.7,
+    "span_m": 19.2,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 539.1,
+   "ahn_dtm_nap": null,
+   "model_height": 0.5
+  },
+  {
+   "id": "eab0472d",
+   "group": "bridges",
+   "text": "где мост",
+   "created": "2026-12-01 19:31:08",
+   "scene": [
+    523.3,
+    0.5,
+    -413.8
+   ],
+   "rd": [
+    137203.3,
+    456093.8
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000053440",
+    "dist_m": 17.3,
+    "h": 30.38,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.e044c88648404693bff4be76df40c24f",
+    "dist_m": 22.0,
+    "span_m": 6.5,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 532.6,
+   "ahn_dtm_nap": null,
+   "model_height": 0.5
+  },
+  {
+   "id": "f91a719d",
+   "group": "houses",
+   "text": "это водонапморная башня у нее очень характерный силует надо восстановть",
+   "created": "2026-12-01 19:31:43",
+   "scene": [
+    -79.3,
+    27.78,
+    -729.3
+   ],
+   "rd": [
+    136600.7,
+    456409.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000031105",
+    "dist_m": 0.0,
+    "h": 39.01,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.692cf5ff768f4b17870d983995c84e86",
+    "dist_m": 123.8,
+    "span_m": 15.6,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 141.7,
+   "ahn_dtm_nap": null,
+   "model_height": 27.78
+  },
+  {
+   "id": "77605e71",
+   "group": "houses",
+   "text": "этот собор наверное тоже лучше найти модель и норм сделать",
+   "created": "2026-12-01 19:32:38",
+   "scene": [
+    177.9,
+    27.18,
+    -195.3
+   ],
+   "rd": [
+    136857.9,
+    455875.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000069167",
+    "dist_m": 0.0,
+    "h": 43.36,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.404a5a7bafc2428ab269e7180793e947",
+    "dist_m": 130.7,
+    "span_m": 33.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 143.9,
+   "ahn_dtm_nap": null,
+   "model_height": 27.18
+  },
+  {
+   "id": "4dbfeb41",
+   "group": "houses",
+   "text": "это самы известный собор вроде в утрехте",
+   "created": "2026-12-01 19:32:50",
+   "scene": [
+    188.8,
+    27.9,
+    -199.0
+   ],
+   "rd": [
+    136868.8,
+    455879.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000069167",
+    "dist_m": 0.0,
+    "h": 43.36,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.404a5a7bafc2428ab269e7180793e947",
+    "dist_m": 125.0,
+    "span_m": 33.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 155.3,
+   "ahn_dtm_nap": null,
+   "model_height": 27.9
+  },
+  {
+   "id": "873a476a",
+   "group": "houses",
+   "text": "это старое здание типо церкви которую переделали под квартиры вроде",
+   "created": "2026-12-01 19:33:27",
+   "scene": [
+    141.6,
+    22.25,
+    701.7
+   ],
+   "rd": [
+    136821.6,
+    454978.3
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000003044",
+    "dist_m": 0.0,
+    "h": 27.97,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.8c41ab473b3147babc79db06a978c174",
+    "dist_m": 94.3,
+    "span_m": 26.3,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 226.4,
+   "ahn_dtm_nap": null,
+   "model_height": 22.25
+  },
+  {
+   "id": "babd2eba",
+   "group": "houses",
+   "text": "это здание униерситета с большими окнами",
+   "created": "2026-12-01 19:33:40",
+   "scene": [
+    209.8,
+    19.27,
+    849.3
+   ],
+   "rd": [
+    136889.8,
+    454830.7
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000002215",
+    "dist_m": 0.0,
+    "h": 20.82,
+    "ghost": true,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.57bd071000c84fd18320ead489026fed",
+    "dist_m": 46.6,
+    "span_m": 42.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 370.3,
+   "ahn_dtm_nap": null,
+   "model_height": 19.27
+  },
+  {
+   "id": "9375e844",
+   "group": "other",
+   "text": "тут с дорожкасм кавардак",
+   "created": "2026-12-01 19:34:03",
+   "scene": [
+    553.5,
+    3.01,
+    -7.0
+   ],
+   "rd": [
+    137233.5,
+    455687.0
+   ],
+   "nearest_building": {
+    "id": "NL.IMBAG.Pand.0344100000066151",
+    "dist_m": 35.1,
+    "h": 15.62,
+    "ghost": false,
+    "style": null
+   },
+   "nearest_bridge": {
+    "id": "G0344.181de2eeb2d545dea15cb770e1efe835",
+    "dist_m": 83.1,
+    "span_m": 14.8,
+    "end_gap_m": 0.0,
+    "holes": 0
+   },
+   "werf_dist_m": 443.6,
+   "ahn_dtm_nap": null,
+   "model_height": 3.01
+  }
+ ]
+}

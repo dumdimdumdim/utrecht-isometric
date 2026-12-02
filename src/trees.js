@@ -86,7 +86,7 @@ export function createTrees(treeData) {
     const sy = r * F.sy * (0.92 + hash01(i) * 0.16); // ±8% organic jitter
     const rot = hash01(i * 7 + 3) * Math.PI * 2;
     q.setFromEuler(new THREE.Euler(0, rot, 0));
-    const b0 = t.lv === 'wharf' ? LEVELS.wharf : base;
+    const b0 = t.lv === 'wharf' ? LEVELS.wharf : (t.y ?? base);   // round 2: real ground height per tree
     p.set(t.x, b0, t.z); s.set(trunkK, trunkH, trunkK);
     m.compose(p, q, s); trunks.setMatrixAt(i, m);
     p.set(t.x, b0 + trunkH + sy * 0.62, t.z);

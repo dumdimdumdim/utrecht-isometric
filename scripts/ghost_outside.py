@@ -5,7 +5,7 @@ Reads data/processed/singel_inner_edge_auto.geojson (scene coords) and public/da
 """
 import json
 from shapely.geometry import shape, Point
-ring = shape({'type': 'Polygon', 'coordinates': json.load(open('data/processed/singel_inner_edge_auto.geojson'))['geometry']['coordinates']})
+ring = shape({'type': 'Polygon', 'coordinates': json.load(open('data/processed/singel_inner_edge.geojson'))['geometry']['coordinates']})
 m = json.load(open('public/data/buildings_meta.json'))
 for b in m:
     b['ghost'] = not ring.contains(Point(b['cx'], b['cz']))

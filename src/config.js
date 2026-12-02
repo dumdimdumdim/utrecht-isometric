@@ -33,7 +33,9 @@ export const PALETTE = {
   waterEmissive: [0.0,0.0,0.02],  // added in water.js: teal without runaway albedo
   waterDeep: [0.410,0.949,0.943], // renders #8CC6BE
   street: [1.084,1.026,0.891],    // renders #D9CDB6 warm sand paving
-  street2: [0.680,0.630,0.560],   // r13: lighter cobble (T2 0.56/0.52/0.47 read as dark tears on thin BGT strips)
+  street2: [0.680,0.630,0.560],
+  brick: [0.710,0.140,0.110],     // round 4: stronger Dutch red-asphalt cycle lanes, visible at overview (was 0.800,0.570,0.550)
+  asphalt: [0.400,0.410,0.450],   // round 3: flat dark grey asphalt, from your reference photo
   green: [0.814,1.094,0.669],     // renders #BFD3A0 soft park green
   green2: [0.661,0.906,0.548],    // renders #AEC292 deeper park green (baked color2)
   ground: [1.261,1.239,1.052],    // renders #E8DFC4 cream terrain
@@ -66,7 +68,7 @@ export const LEGACY = {
   roofs: [[0.612,0.612,0.612],[0.565,0.565,0.533],[0.659,0.659,0.627],
           [0.659,0.424,0.329],[0.690,0.471,0.345],[0.847,0.800,0.659]],
   water: [0.420,0.720,0.720], waterDeep: [0.360,0.660,0.660],
-  street: [0.800,0.700,0.620], street2: [0.740,0.640,0.560],
+  street: [0.800,0.700,0.620], street2: [0.740,0.640,0.560], brick: [0.700,0.330,0.280], asphalt: [0.400,0.400,0.420],
   green: [0.659,0.753,0.565], green2: [0.565,0.659,0.424],
   ground: [0.930,0.890,0.800],
   wharf: [0.800,0.753,0.659], werfmuur: [0.612,0.533,0.471], stone: [0.800,0.769,0.702],
@@ -74,7 +76,7 @@ export const LEGACY = {
           [0.850,0.550,0.250],[0.800,0.450,0.200]],
   window: [0.227,0.267,0.251], door: [0.353,0.290,0.227],
 };
-export const LEVELS = { water: 0.5, wharf: 1.3, street: 3.0 };
+export const LEVELS = { water: 0.8, wharf: 1.3, street: 3.0 };   // pin fixes: water 0.5 m below the werf
 export const TRANSFORM = { origin_rd: [136680, 455680], origin_nap: 0 };
 export const CELL = 250;
 
