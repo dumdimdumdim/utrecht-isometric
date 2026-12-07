@@ -207,14 +207,24 @@ async function boot() {
   // over a fixed per-region [min, max]; 16777215 (white) = no surface. ID = meta
   // index + 1 in RGB 24 bit, 0 = not a building. Both rendered with an override
   // material into a non-MSAA target (no edge blending), same grid + 16 px field.
+  // Range = the whole city box (+ margin), not the pilot detail box: the style
+  // windows (and every L0..5 tile) lie outside the detail box, and values outside
+  // [min, max] were clamped, flattening those depth maps to a single value.
+  // 24 bit over ~3 km is ~0.2 mm per step, so one shared range costs nothing.
   const depthRange = (() => {
+    const DEPTH_MARGIN = 200;
+    const box = {
+      x0: cityBox.x0 - DEPTH_MARGIN, x1: cityBox.x1 + DEPTH_MARGIN,
+      y0: Math.min(0, cityBox.y0) - 10, y1: cityBox.y1 + 10,
+      z0: cityBox.z0 - DEPTH_MARGIN, z1: cityBox.z1 + DEPTH_MARGIN,
+    };
     let mn = Infinity, mx = -Infinity;
     const d = frame.d;
-    for (const x of [detailBox.x0, detailBox.x1]) for (const y of [detailBox.y0, detailBox.y1]) for (const z of [detailBox.z0, detailBox.z1]) {
+    for (const x of [box.x0, box.x1]) for (const y of [box.y0, box.y1]) for (const z of [box.z0, box.z1]) {
       const v = (x - frame.C[0]) * d[0] + (y - frame.C[1]) * d[1] + (z - frame.C[2]) * d[2];
       mn = Math.min(mn, v); mx = Math.max(mx, v);
     }
-    return { min: mn - 5, max: mx + 5 };
+    return { min: mn, max: mx };
   })();
   const ENC = /* glsl */`
     uniform float uMin; uniform float uRange;
