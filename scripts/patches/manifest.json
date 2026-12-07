@@ -1,0 +1,8 @@
+{
+  "patches": [
+    {"script": "scripts/patches/pin_jacobikerk_spire.py", "what": "Jacobikerk spire to 63 m (Pand 0344100000027479 tower top), roof cell"},
+    {"script": "scripts/patches/pin_stadhuis_facade.py", "what": "Stadhuis canal facade: pediment and four columns (Pand 0344100000016958), wall cell"},
+    {"script": "scripts/patches/pin_janskerk_cupola.py", "what": "Janskerk white belfry with dome on the choir ridge (Pand 0344100000078584), roof cell"}
+  ],
+  "run": "from the repo root, in this order: DATA_DIR=public/data python3 <script>; each is idempotent; cell files may be IDX1 (handled by cells_io.py)"
+}
