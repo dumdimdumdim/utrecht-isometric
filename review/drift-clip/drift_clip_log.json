@@ -1,0 +1,161 @@
+{
+ "rule": "footprint and surfaces clipped to the straight facade line over water; closed with cap walls; no source XY moved",
+ "buildings": {
+  "NL.IMBAG.Pand.0344100000079582": {
+   "cell": "0_-3",
+   "obstacle": "water",
+   "cut_line_scene": [
+    [
+     204.089,
+     -375.83
+    ],
+    [
+     262.84,
+     -771.491
+    ]
+   ],
+   "keep_normal": [
+    0.9892,
+    0.1469
+   ],
+   "footprint_area_before_m2": 779.5,
+   "footprint_area_after_m2": 774.43,
+   "over_water_removed_m2": 5.07,
+   "walls_tris_before": 234,
+   "walls_tris_after": 283,
+   "roof_tris_before": 163,
+   "roof_tris_after": 175,
+   "cap_tris": 54
+  },
+  "NL.IMBAG.Pand.0344100000031654": {
+   "cell": "1_-3",
+   "obstacle": "water",
+   "cut_line_scene": [
+    [
+     247.2,
+     -872.621
+    ],
+    [
+     251.15,
+     -472.64
+    ]
+   ],
+   "keep_normal": [
+    -1.0,
+    0.0099
+   ],
+   "footprint_area_before_m2": 383.44,
+   "footprint_area_after_m2": 379.84,
+   "over_water_removed_m2": 3.59,
+   "walls_tris_before": 90,
+   "walls_tris_after": 118,
+   "roof_tris_before": 78,
+   "roof_tris_after": 78,
+   "cap_tris": 28
+  },
+  "NL.IMBAG.Pand.0344100000082348": {
+   "cell": "0_-2",
+   "obstacle": "road",
+   "cut_line_scene": [
+    [
+     199.576,
+     -210.639
+    ],
+    [
+     249.028,
+     -607.571
+    ]
+   ],
+   "keep_normal": [
+    -0.9923,
+    -0.1236
+   ],
+   "footprint_area_before_m2": 182.85,
+   "footprint_area_after_m2": 148.27,
+   "over_water_removed_m2": 34.57,
+   "walls_tris_before": 56,
+   "walls_tris_after": 102,
+   "roof_tris_before": 30,
+   "roof_tris_after": 30,
+   "cap_tris": 46
+  },
+  "NL.IMBAG.Pand.0344100000020313": {
+   "cell": "0_-2",
+   "obstacle": "road",
+   "cut_line_scene": [
+    [
+     200.97,
+     -221.825
+    ],
+    [
+     250.422,
+     -618.756
+    ]
+   ],
+   "keep_normal": [
+    -0.9923,
+    -0.1236
+   ],
+   "footprint_area_before_m2": 208.93,
+   "footprint_area_after_m2": 175.42,
+   "over_water_removed_m2": 33.5,
+   "walls_tris_before": 76,
+   "walls_tris_after": 120,
+   "roof_tris_before": 50,
+   "roof_tris_after": 50,
+   "cap_tris": 44
+  },
+  "NL.IMBAG.Pand.0344100000038006": {
+   "cell": "1_-3",
+   "obstacle": "road (Drift street facade line, manual)",
+   "cut_line_scene": [
+    [
+     249.5,
+     -603.56
+    ],
+    [
+     250.04,
+     -607.68
+    ]
+   ],
+   "keep_normal": [
+    0.9915,
+    0.13
+   ],
+   "removed_part_scene_bbox": [
+    [
+     243.87,
+     -609.2
+    ],
+    [
+     250.24,
+     -602.13
+    ]
+   ],
+   "removed_m2_approx": 37,
+   "walls_tris_before": 146,
+   "walls_tris_after": 172,
+   "roof_tris_before": 104,
+   "roof_tris_after": 104,
+   "cap_tris": 30,
+   "cap_heights": [
+    16.84,
+    16.84,
+    16.84,
+    16.85,
+    16.85,
+    16.85,
+    16.85,
+    16.85,
+    16.86,
+    16.86,
+    16.86,
+    16.86,
+    16.86,
+    16.87,
+    16.87,
+    16.87
+   ]
+  }
+ }
+}

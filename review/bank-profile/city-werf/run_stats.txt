@@ -1,0 +1,44 @@
+{
+ "water": {
+  "old": 2488,
+  "kept_outside": 1,
+  "cut_at_box": 2487,
+  "new_inside": 12424
+ },
+ "terrain": {
+  "old": 119034,
+  "kept_outside": 191,
+  "cut_at_box": 106861,
+  "new_inside": 1060796
+ },
+ "streets": {
+  "old": 100158,
+  "kept_outside": 33,
+  "cut_at_box": 99952,
+  "new_inside": 281967
+ },
+ "green": {
+  "old": 78194,
+  "kept_outside": 13,
+  "cut_at_box": 76578,
+  "new_inside": 324654
+ },
+ "werf_low_polys": 135,
+ "werf_area": 18219,
+ "dividers": 1304,
+ "bridges_moved": 93,
+ "buildings_moved": 7482,
+ "areas_m2": {
+  "water": 197845,
+  "werf": 18219,
+  "slope": 78708,
+  "city": 2666142
+ },
+ "werf_bgt_polys": 474,
+ "low_paths": 15,
+ "stairs_m2": 6279,
+ "slope_parts": 250,
+ "wall_tris": 262154,
+ "box_skirt_edges": 7,
+ "trees_in_box": 4693
+}

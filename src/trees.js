@@ -86,15 +86,16 @@ export function createTrees(treeData) {
     const sy = r * F.sy * (0.92 + hash01(i) * 0.16); // ±8% organic jitter
     const rot = hash01(i * 7 + 3) * Math.PI * 2;
     q.setFromEuler(new THREE.Euler(0, rot, 0));
-    p.set(t.x, base, t.z); s.set(trunkK, trunkH, trunkK);
+    const b0 = t.lv === 'wharf' ? LEVELS.wharf : (t.y ?? base);   // round 2: real ground height per tree
+    p.set(t.x, b0, t.z); s.set(trunkK, trunkH, trunkK);
     m.compose(p, q, s); trunks.setMatrixAt(i, m);
-    p.set(t.x, base + trunkH + sy * 0.62, t.z);
+    p.set(t.x, b0 + trunkH + sy * 0.62, t.z);
     s.set(sx, sy, sz);
     m.compose(p, q, s); crowns.setMatrixAt(i, m);
     // contact puddle ≈ crown footprint, slightly wider
     if (contacts) {
       const cw = Math.max(sx, sz) * 2.6;
-      p.set(t.x, base + 0.05, t.z); s.set(cw, 1, cw);
+      p.set(t.x, b0 + 0.05, t.z); s.set(cw, 1, cw);
       m.compose(p, q, s); contacts.setMatrixAt(i, m);
     }
     // ~1/3 autumn crowns (reference has a strong orange accent), rest greens;

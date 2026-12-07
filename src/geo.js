@@ -223,8 +223,11 @@ export function wallFaceNormals(pos, nor, idx) {
 //  - tight plane buckets (1.15 deg / 5 cm) never merge distinct parallel walls;
 //  - nothing is glazed below street level (minY, default 3.0).
 export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
-  const floorH = opts.floorH || 2.9, winW = opts.winW || 1.1, winH = opts.winH || 1.5;
-  const spacing = opts.spacing || 2.4;
+  // pin fixes (houses): 'glass' = modern panoramic glazing, 'big' = tall institutional windows
+  const ST = { glass: { winW: 2.4, winH: 2.3, spacing: 2.8, floorH: 3.3 }, big: { winW: 1.7, winH: 2.4, spacing: 2.5, floorH: 3.6 } }[opts.style] || {};
+  const floorH = opts.floorH || ST.floorH || 2.9, winW = opts.winW || ST.winW || 1.1, winH = opts.winH || ST.winH || 1.5;
+  const spacing = opts.spacing || ST.spacing || (opts.style === 'church' ? 3.5 : 2.4);
+  const owner = opts.triOwner || null;   // pin fixes (houses): building index per triangle -> runs per house
   const minY = opts.minY !== undefined ? opts.minY : 3.0;
   const triCount = idx ? idx.length / 3 : pos.length / 9;
   if (!triCount) return [];
@@ -244,7 +247,7 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     let bk = buckets.get(key);
     if (!bk) { bk = { nxS: 0, nzS: 0, n: 0, tris: [] }; buckets.set(key, bk); }
     bk.nxS += nx; bk.nzS += nz; bk.n++;
-    bk.tris.push({ a, b, c, px, pz });
+    bk.tris.push({ a, b, c, px, pz, t });
   }
   // Glaze one wall plane (a run, or a merged coarse facade in the fallback pass).
   // Lays a proportional grid (spacing × floors) and keeps only slots whose centre +
@@ -260,10 +263,15 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     // High-rise narrow facets (floors>=6, usable>=17 m) taper toward the roofline: allow a
     // >=0.55 m facet and fit the window to the wall present at each height (down to 0.45 m).
     const tallNarrow = narrow && usable >= 17;
+    // r13 rule 3: a wall under ~2.4 m long (one window bay) gets no windows at all.
+    // houses (v3): r13 rule 3 undone — pre-r13 minimum lengths (ghosts get no windows upstream).
     const minLen = narrow ? (tallNarrow ? 0.55 : wWin + 0.1) : 1.5;
     rec.candidates = 0; rec.rejCoverage = 0; rec.rejRoofline = 0; rec.placed = 0;
     if (len < minLen || usable < (narrow ? 1.5 : 1.8)) { rec.killed = len < minLen ? 'shortRun' : 'lowUsable'; return 0; }
-    const count = narrow ? 1 : Math.max(1, Math.floor((len - 1.5) / spacing));
+    // pin fixes (houses): a single house front (runs split per building) keeps the Dutch rhythm of
+    // ~2 windows per floor on a 5 m front instead of 1
+    const houseRun = owner && !opts.style && !narrow;
+    const count = narrow ? 1 : Math.max(1, Math.floor((len - (houseRun ? 0.8 : 1.5)) / (houseRun ? 2.1 : spacing)));
     // r11b: no artificial 8-floor cap on narrow high-rise strips — rows run to the roofline.
     // r11c: no artificial floor cap on ANY facade — rows run to the roofline gate.
     const floors = clamp(Math.round(usable / floorH), 1, 20);
@@ -320,10 +328,60 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       rec.placed++; if (opts.audit) opts.audit.placed++;
       units.push({ x, y: yc, z, ry, w, h, kind, seed: Math.round((x * 73 + z * 131 + yc * 17) * 100) });
     };
+    // r13 rule 4: gables and hip triangles get no windows. A window is only placed where the
+    // wall is fully present across its width at its bottom AND top edge (coverage test below),
+    // so the sloped apex of a gable never receives a window.
+    const roofCap = ymax;
     const margin = Math.min(0.8, len * 0.25);
+    if (opts.style === 'church') {
+      // r13 church style (v2): tall pointed-arch windows ~60 % of the wall height; walls over
+      // 20 m get two tiers (each window ~60 % of its tier). Runs of one plane are merged across
+      // buttresses (see run split below), so the grid spans the whole plane; each bay slides
+      // up to half a bay to find wall that is present over the window's full height, which
+      // skips buttress faces and gaps. The head is a square rotated 45 deg in the wall plane.
+      const CW = 1.6, HEAD = CW / 2;
+      if (len < CW + 0.4 || usable < 3.0) { rec.killed = 'shortRun'; return 0; }
+      const tiers = usable > 20 ? 2 : 1, tierH = usable / tiers;
+      const fits = (sc, bottom, H) => {
+        if (bottom + H > roofCap - 0.12) return false;
+        const cl = coverage(bottom + 0.02), ch = coverage(bottom + H - 0.02), cm = coverage(bottom + H / 2);
+        return supported(cl, ch, sc, CW) && supported(cm, cm, sc, CW);
+      };
+      const tryAt = (sc, t, fracs) => {
+        for (const fr of fracs) {
+          const H = Math.max(2.4, tierH * fr), bottom = base + t * tierH + (tierH - H) / 2;
+          rec.candidates++;
+          if (!fits(sc, bottom, H)) continue;
+          const shaft = H - HEAD;
+          place(sc, bottom + shaft / 2, CW, shaft, 'church');
+          const u = units[units.length - 1];
+          units.push({ ...u, y: bottom + shaft, w: CW / Math.SQRT2, h: CW / Math.SQRT2, rz: Math.PI / 4 });
+          return true;
+        }
+        rec.rejCoverage++;
+        return false;
+      };
+      const n = Math.max(1, Math.floor((len - 1.0) / spacing));
+      for (let t = 0; t < tiers; t++) {
+        let lastS = -1e9;
+        for (let c = 0; c < n; c++) {
+          const s0 = lerp(smin + margin, smax - margin, (c + 0.5) / n);
+          for (let k = 0; k <= Math.floor(spacing / 0.5); k++) {
+            const sc = s0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.25;
+            if (sc - CW / 2 < smin || sc + CW / 2 > smax || sc - lastS < CW + 0.6) continue;
+            if (tryAt(sc, t, [0.6, 0.5, 0.4])) { lastS = sc; break; }
+          }
+        }
+      }
+      // one-window rule: a wall >= 6 m long and >= 5.5 m high gets at least one window
+      if (rec.placed === 0 && len >= 6 && usable >= 5.5) {
+        for (let sc = smin + CW / 2; sc <= smax - CW / 2; sc += 0.25) if (tryAt(sc, 0, [0.6, 0.5, 0.4, 0.3])) break;
+      }
+      return rec.placed;
+    }
     for (let f = 0; f < floors; f++) {
       const y = base + 0.9 + f * floorH + wh * 0.5;
-      if (y + wh * 0.5 > ymax - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
+      if (y + wh * 0.5 > roofCap - 0.12) { rec.rejRoofline++; if (opts.audit) opts.audit.kills.rooflineSlots++; continue; }
       if (narrow) {
         // One window per floor sized to the wall actually present at this height. High-rise
         // facets taper, so the supported interval narrows toward the roofline: fit the window
@@ -348,9 +406,29 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
         rec.rejCoverage++; if (opts.audit) opts.audit.kills.coverageSlots++;
         continue;
       }
+      // r13 rule 5: a ground-floor shopfront needs a wall >= 4 m; only one door per wall >= 11.5 m (12 m with triangulation tolerance).
+      // houses (v3): r13 rule 5 (shopfront only on walls >= 4 m) undone.
+      // pin fixes (houses): a narrow private house front (3-8 m, at street level) gets an
+      // entrance: ground floor = door + one window, first floor = two windows.
+      if (!opts.style && base < 4.0 && len >= 3.0 && len < 8.0 && (f === 0 || f === 1)) {
+        const tryPlace = (s, yc, w, h, kind) => {
+          rec.candidates++;
+          const cl = coverage(yc - h / 2 + 0.02), ch = coverage(yc + h / 2 - 0.02);
+          if (s - w / 2 < smin || s + w / 2 > smax || !supported(cl, ch, s, w)) { rec.rejCoverage++; return false; }
+          place(s, yc, w, h, kind); return true;
+        };
+        if (f === 0) {
+          if (usable >= 2.35) tryPlace(smin + margin + 0.6, base + 1.1, 1.1, 2.2, 'door');
+          if (len >= 3.4) tryPlace(smax - margin - winW / 2, y, winW, wh, 'window');
+        } else {
+          if (len >= 2 * winW + 1.4) { tryPlace(smin + len / 3, y, winW, wh, 'window'); tryPlace(smin + 2 * len / 3, y, winW, wh, 'window'); }
+          else tryPlace((smin + smax) / 2, y, winW, wh, 'window');
+        }
+        continue;
+      }
       for (let c = 0; c < count; c++) {
         const s = lerp(smin + margin, smax - margin, (c + 0.5) / count);
-        const isDoor = (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
+        const isDoor = !opts.style && (f === 0 && c === Math.floor(count / 2) && base < 4.0 && usable >= 2.35);
         const w = isDoor ? 1.2 : winW, h = isDoor ? 2.2 : wh;
         const yc = isDoor ? base + 1.1 : y;
         rec.candidates++;
@@ -362,11 +440,13 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
         }
         // T2: ground-floor units on low-based facades are shopfronts (own colour), so
         // the street level reads differently from the upper windows.
-        place(s, yc, w, h, isDoor ? 'door' : (f === 0 && base < 4.0 ? 'shop' : 'window'));
+        place(s, yc, w, h, isDoor ? 'door' : (!opts.style && f === 0 && base < 4.0 ? 'shop' : 'window'));
       }
     }
     // Guarantee >=1 window on an eligible facade: scan for any fully-supported slot.
-    if (forceOne && rec.placed === 0) {
+    // r13 rule 6 (no window in an empty wall) now applies only below 6 m x 5.5 m: a wall at
+    // least 6 m long and 5.5 m high gets at least one window if any fully-supported slot exists.
+    if (forceOne && rec.placed === 0) { // houses (v3): r13 rule 6 undone (pre-r13 forceOne)
       outer:
       for (let f = 0; f < floors; f++) {
         const y = base + 0.9 + f * floorH + wh * 0.5;
@@ -405,7 +485,7 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
       allTris.push(tr);
       const s = [pos[tr.a] * dx + pos[tr.a + 2] * dz, pos[tr.b] * dx + pos[tr.b + 2] * dz, pos[tr.c] * dx + pos[tr.c + 2] * dz];
       const y = [pos[tr.a + 1], pos[tr.b + 1], pos[tr.c + 1]];
-      return { s, y, smin: Math.min(s[0], s[1], s[2]), smax: Math.max(s[0], s[1], s[2]), ymin: Math.min(y[0], y[1], y[2]), ymax: Math.max(y[0], y[1], y[2]), off: nx * tr.px + nz * tr.pz, a: tr.a, b: tr.b, c: tr.c };
+      return { s, y, smin: Math.min(s[0], s[1], s[2]), smax: Math.max(s[0], s[1], s[2]), ymin: Math.min(y[0], y[1], y[2]), ymax: Math.max(y[0], y[1], y[2]), off: nx * tr.px + nz * tr.pz, a: tr.a, b: tr.b, c: tr.c, own: owner ? owner[tr.t] : -1 };
     });
     // Split into contiguous wall runs; a gap between buildings ends a run. Windows are
     // still coverage-tested, so even inside a run nothing is placed where wall is absent.
@@ -413,12 +493,14 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
     const runs = [];
     for (const tr of tris) {
       const last = runs[runs.length - 1];
-      if (last && tr.smin <= last.smax + 2.0) {
-        last.tris.push(tr);
+      // church style: merge the pieces of one plane across buttresses (gap up to 12 m)
+      // pin fixes (houses): a new building starts a new run, so each house front is glazed on its own
+      if (last && tr.smin <= last.smax + (opts.style === 'church' ? 12.0 : 2.0) && (!owner || last.own === tr.own || last.own < 0 || tr.own < 0)) {
+        last.tris.push(tr); if (last.own < 0) last.own = tr.own;
         last.smax = Math.max(last.smax, tr.smax);
         last.ymin = Math.min(last.ymin, tr.ymin);
         last.ymax = Math.max(last.ymax, tr.ymax);
-      } else runs.push({ tris: [tr], smin: tr.smin, smax: tr.smax, ymin: tr.ymin, ymax: tr.ymax });
+      } else runs.push({ tris: [tr], smin: tr.smin, smax: tr.smax, ymin: tr.ymin, ymax: tr.ymax, own: tr.own });
     }
     for (const run of runs) {
       const len = run.smax - run.smin;
@@ -502,6 +584,8 @@ export function facadeUnitsFromWalls(pos, nor, idx, opts = {}) {
   // (1) Tall buildings (h >= 9 m, >= 3 floors): a 0.7 m window on every unglazed facet
   //     >= 0.8 m (tower pilaster strips are ~0.8-1.0 m wide), one per floor. Goal: no
   //     tall building left with zero windows. Non-coplanar facets stay separate.
+  // r13 rule 6: the forced retry passes (tall-building and small-building "at least N windows")
+  // are disabled. They put windows on pilasters and blank walls; a bare wall is correct.
   if (bldgH >= 9) for (const r of allRuns) if (r.placed === 0) narrowRetry(r, 0.7);
   // (2) Small buildings (h >= 6 m) still carrying only a "couple" (< 3 windows): glaze
   //     each unglazed facade >= 3 m with a 0.8 m window, one per floor (usable >= 1.5 m

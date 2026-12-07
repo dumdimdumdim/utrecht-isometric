@@ -5,6 +5,7 @@
 // shadow map per level, zoom-dependent parameters frozen per level.
 // Driven by scripts/export_tiles.mjs through window.__EXPORT.
 import * as THREE from 'three';
+import { createStreetMaterial } from '../paving.js';
 import { loadManifest, loadPilot, loadTrees, loadBuildingsMeta, loadSurfaces } from '../loader.js';
 import { createRenderer, createLights } from '../scene.js';
 import { createOutlinePass } from '../outline.js';
@@ -18,6 +19,8 @@ import {
   levelParams, frameToManifest, TILE, FIELD, RENDER, MAX_LEVEL, DETAIL_FROM,
 } from './tiles.js';
 import { createExportCamera, applyLevel, applyTile, configureShadow } from './camera.js';
+import { LOD } from '../config.js';
+const LOD_FACADE_DEFAULT = LOD.facadeRadius;
 
 const WEBP_QUALITY = 0.85;
 
@@ -47,7 +50,7 @@ async function boot() {
   // ground / streets / green / bridges / water — same materials as main.js
   const surfMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const ground = new THREE.Mesh(surfaces.terrain, surfMat); ground.receiveShadow = true; ground.name = 'ground';
-  const streets = new THREE.Mesh(surfaces.streets, surfMat); streets.receiveShadow = true; streets.name = 'streets';
+  const streets = new THREE.Mesh(surfaces.streets, createStreetMaterial()); streets.receiveShadow = true; streets.name = 'streets';
   const green = new THREE.Mesh(surfaces.green, surfMat); green.receiveShadow = true; green.name = 'green';
   const bridges = new THREE.Mesh(surfaces.bridges, surfMat); bridges.receiveShadow = true; bridges.castShadow = true; bridges.name = 'bridges';
   scene.add(ground, streets, green, bridges);
@@ -155,6 +158,9 @@ async function boot() {
     // Zoom-dependent params frozen per LEVEL (not per tile): window LOD tier,
     // outline ink strength / depth threshold, pilot micro-detail visibility.
     const target = L >= DETAIL_FROM ? detailCenter : center;
+    // houses (v3): the L4/L5 tiles reach ~400 m from the detail centre; with the 260 m
+    // facade radius the outer street cells only got a decimated sprinkle of windows.
+    LOD.facadeRadius = L >= DETAIL_FROM ? 700 : LOD_FACADE_DEFAULT;
     buildings.update(target, par.vh);
     outline.uniforms.strength.value = par.strength;
     outline.uniforms.depthThr.value = par.depthThr;

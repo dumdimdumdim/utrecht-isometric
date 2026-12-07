@@ -14,10 +14,12 @@ const RECOLOR = (() => {
   };
   const walls = pairMap(LEGACY.walls, PALETTE.walls);
   const roofs = pairMap(LEGACY.roofs, PALETTE.roofs);
+  // r14: landmark bodies (Sonnenborgh turrets, Lauwerhof cornice, Stadskraan house) -> brick
+  for (const k of ['lmPlaster', 'lmWeather', 'lmCornice']) roofs.set(key(LEGACY[k]), PALETTE.landmarkBrick);
   const surf = new Map();
   // crown keys first; green/green2 share two of them and must win for park surfaces
   LEGACY.crown.forEach((o, i) => { if (o && PALETTE.crown[i]) surf.set(key(o), PALETTE.crown[i]); });
-  for (const k of ['water', 'waterDeep', 'street', 'street2', 'green', 'green2', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
+  for (const k of ['water', 'waterDeep', 'street', 'street2', 'brick', 'asphalt', 'green', 'green2', 'ground', 'wharf', 'werfmuur', 'stone', 'window', 'door']) {
     if (LEGACY[k] && PALETTE[k]) surf.set(key(LEGACY[k]), PALETTE[k]);
   }
   return { walls, roofs, surf };
@@ -62,12 +64,44 @@ export function geometryFromInterleaved(f32, flip = false, kind = 'surf') {
   return g;
 }
 
+// IDX1 (scripts/index_layers.py): vertices once + index list, normals octahedral int16. Decoded back to the
+// plain stride-9 float32 buffer, so everything after this point is unchanged.
+export function decodeIdx1(buf) {
+  const dv = new DataView(buf);
+  const M = dv.getUint32(4, true), T = dv.getUint32(8, true), P = dv.getUint32(12, true);
+  let o = 16;
+  const pal = new Float32Array(buf.slice(o, o + P * 12)); o += P * 12;
+  const pos = new Float32Array(buf.slice(o, o + M * 12)); o += M * 12;
+  const nq = new Int16Array(buf.slice(o, o + M * 4)); o += M * 4;
+  const ci = new Uint16Array(buf.slice(o, o + M * 2)); o += M * 2 + ((M * 2) % 4);
+  const ix = new Uint32Array(buf.slice(o, o + T * 12));
+  const V = new Float32Array(M * 9);
+  for (let v = 0; v < M; v++) {
+    const x = nq[2 * v] / 32767, y = nq[2 * v + 1] / 32767;
+    let z = 1 - Math.abs(x) - Math.abs(y);
+    const t = Math.max(-z, 0);
+    let nx = x + (x >= 0 ? -t : t), ny = y + (y >= 0 ? -t : t);
+    const l = Math.hypot(nx, z, ny) || 1;
+    V[v * 9] = pos[3 * v]; V[v * 9 + 1] = pos[3 * v + 1]; V[v * 9 + 2] = pos[3 * v + 2];
+    V[v * 9 + 3] = nx / l; V[v * 9 + 4] = ny / l; V[v * 9 + 5] = z / l;
+    const c = ci[v];
+    V[v * 9 + 6] = pal[3 * c]; V[v * 9 + 7] = pal[3 * c + 1]; V[v * 9 + 8] = pal[3 * c + 2];
+  }
+  const out = new Float32Array(T * 27);
+  for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) {
+    const src = ix[3 * t + k] * 9, dst = t * 27 + k * 9;
+    for (let j = 0; j < 9; j++) out[dst + j] = V[src + j];
+  }
+  return out;
+}
+
 export async function loadInterleaved(url, kind) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`fetch ${url}: ${r.status}`);
   const buf = await r.arrayBuffer();
   const k = kind || (/_w\.bin$/.test(url) ? 'walls' : /_r\.bin$/.test(url) ? 'roofs' : 'surf');
-  return geometryFromInterleaved(new Float32Array(buf), false, k);
+  const isIdx = buf.byteLength >= 16 && new Uint8Array(buf, 0, 4).every((b, i) => b === 'IDX1'.charCodeAt(i));
+  return geometryFromInterleaved(isIdx ? decodeIdx1(buf) : new Float32Array(buf), false, k);
 }
 
 // In Vite (dev or build) publicDir is served at root → data/. Plain static server at repo root → public/data/.

@@ -1,0 +1,3536 @@
+[
+{
+"i": 0,
+"x": -441.7,
+"z": -832.3,
+"rd": [
+136238.3,
+456512.3
+],
+"deck_m2": 416,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 359,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 40,
+"wall_bot": 0.78,
+"wall_top": 3.06,
+"wall_outside_m": 319.7,
+"werf_blocked": null,
+"water_blocked": 0.08,
+"bgt_m2": 483,
+"iou": 0.86,
+"bgt_outside_deck_m2": 67,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+22.8,
+23.6
+],
+"bgt_rect": [
+22.8,
+27.2
+],
+"rect_fill": 0.77,
+"name": "Sint-Jacobsstraat"
+},
+{
+"i": 1,
+"x": -638.5,
+"z": -582.5,
+"rd": [
+136041.5,
+456262.5
+],
+"deck_m2": 372,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 276,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": 0.33,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.12,
+"bgt_m2": 380,
+"iou": 0.96,
+"bgt_outside_deck_m2": 12,
+"deck_outside_bgt_m2": 4,
+"deck_rect": [
+17.0,
+21.8
+],
+"bgt_rect": [
+17.0,
+22.6
+],
+"rect_fill": 1.0,
+"name": "Paardenveld"
+},
+{
+"i": 2,
+"x": -551.2,
+"z": -413.0,
+"rd": [
+136128.8,
+456093.0
+],
+"deck_m2": 984,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 745,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 32,
+"werf_m2": 0,
+"walls": 480,
+"wall_bot": 0.4,
+"wall_top": 3.15,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.23,
+"bgt_m2": 873,
+"iou": 0.89,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 111,
+"deck_rect": [
+36.4,
+49.0
+],
+"bgt_rect": [
+30.7,
+49.3
+],
+"rect_fill": 0.55,
+"name": "Vredenburgknoop"
+},
+{
+"i": 3,
+"x": -572.8,
+"z": -403.8,
+"rd": [
+136107.2,
+456083.8
+],
+"deck_m2": 205,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 178,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": 0.4,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.06,
+"bgt_m2": 199,
+"iou": 0.97,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 6,
+"deck_rect": [
+10.5,
+19.5
+],
+"bgt_rect": [
+10.5,
+19.5
+],
+"rect_fill": 1.0,
+"name": "Catharijnesingel"
+},
+{
+"i": 4,
+"x": -582.5,
+"z": -399.0,
+"rd": [
+136097.5,
+456079.0
+],
+"deck_m2": 119,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 90,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": 0.4,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.06,
+"bgt_m2": 117,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 2,
+"deck_rect": [
+6.2,
+19.2
+],
+"bgt_rect": [
+6.2,
+19.2
+],
+"rect_fill": 1.0,
+"name": "Catharijnesingel"
+},
+{
+"i": 5,
+"x": -455.7,
+"z": -253.0,
+"rd": [
+136224.3,
+455933.0
+],
+"deck_m2": 3269,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 2929,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 8,
+"wall_bot": -0.08,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 2645,
+"iou": 0.81,
+"bgt_outside_deck_m2": 2,
+"deck_outside_bgt_m2": 626,
+"deck_rect": [
+22.0,
+148.6
+],
+"bgt_rect": [
+22.0,
+149.9
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 6,
+"x": -704.5,
+"z": 276.1,
+"rd": [
+135975.5,
+455403.9
+],
+"deck_m2": 31,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 9,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 31,
+"iou": 0.99,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+12.2,
+17.2
+],
+"bgt_rect": [
+12.2,
+17.2
+],
+"rect_fill": 0.15,
+"name": ""
+},
+{
+"i": 7,
+"x": -632.9,
+"z": 330.7,
+"rd": [
+136047.1,
+455349.3
+],
+"deck_m2": 17,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 8,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 17,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+2.9,
+16.0
+],
+"bgt_rect": [
+2.9,
+16.0
+],
+"rect_fill": 0.38,
+"name": ""
+},
+{
+"i": 8,
+"x": -629.9,
+"z": 342.4,
+"rd": [
+136050.1,
+455337.6
+],
+"deck_m2": 245,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 1,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": null,
+"bgt_m2": 240,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 5,
+"deck_rect": [
+8.5,
+28.7
+],
+"bgt_rect": [
+8.5,
+28.7
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 9,
+"x": -618.3,
+"z": 360.7,
+"rd": [
+136061.7,
+455319.3
+],
+"deck_m2": 229,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 179,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 229,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+9.1,
+25.4
+],
+"bgt_rect": [
+9.1,
+25.4
+],
+"rect_fill": 0.99,
+"name": "Valeriusbaan"
+},
+{
+"i": 10,
+"x": -553.3,
+"z": 476.0,
+"rd": [
+136126.7,
+455204.0
+],
+"deck_m2": 311,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 260,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": 0.42,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.17,
+"bgt_m2": 344,
+"iou": 0.9,
+"bgt_outside_deck_m2": 33,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+12.7,
+24.7
+],
+"bgt_rect": [
+14.2,
+32.8
+],
+"rect_fill": 0.99,
+"name": "Jan van Foreeststraat"
+},
+{
+"i": 11,
+"x": -475.9,
+"z": 694.4,
+"rd": [
+136204.1,
+454985.6
+],
+"deck_m2": 146,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 101,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 8,
+"wall_bot": 1.85,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 140,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 6,
+"deck_rect": [
+11.6,
+12.6
+],
+"bgt_rect": [
+11.6,
+12.6
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 12,
+"x": -333.2,
+"z": -937.1,
+"rd": [
+136346.8,
+456617.1
+],
+"deck_m2": 18,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 17,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 72,
+"wall_bot": 1.16,
+"wall_top": 3.06,
+"wall_outside_m": 38.2,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 18,
+"iou": 0.99,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+4.8,
+5.0
+],
+"bgt_rect": [
+4.8,
+5.0
+],
+"rect_fill": 0.74,
+"name": ""
+},
+{
+"i": 13,
+"x": -344.3,
+"z": -934.9,
+"rd": [
+136335.7,
+456614.9
+],
+"deck_m2": 21,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 14,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 8,
+"wall_bot": 1.16,
+"wall_top": 3.06,
+"wall_outside_m": 7.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 21,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+1.2,
+17.1
+],
+"bgt_rect": [
+1.2,
+17.1
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 14,
+"x": -255.0,
+"z": -827.5,
+"rd": [
+136425.0,
+456507.5
+],
+"deck_m2": 69,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 56,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": -0.16,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 102,
+"iou": 0.61,
+"bgt_outside_deck_m2": 37,
+"deck_outside_bgt_m2": 4,
+"deck_rect": [
+6.9,
+10.0
+],
+"bgt_rect": [
+6.9,
+15.4
+],
+"rect_fill": 1.0,
+"name": "Weerdbrug"
+},
+{
+"i": 15,
+"x": -257.5,
+"z": -790.4,
+"rd": [
+136422.5,
+456470.4
+],
+"deck_m2": 131,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 67,
+"werf_adj_m2": 23,
+"werf_sides": 2,
+"walls_off_deck": 4,
+"werf_m2": 2,
+"walls": 28,
+"wall_bot": -0.64,
+"wall_top": 4.4,
+"wall_outside_m": 59.3,
+"werf_blocked": 0.0,
+"water_blocked": 0.0,
+"bgt_m2": 151,
+"iou": 0.86,
+"bgt_outside_deck_m2": 21,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+15.9,
+16.3
+],
+"bgt_rect": [
+15.9,
+16.7
+],
+"rect_fill": 0.51,
+"name": "Zandbrug"
+},
+{
+"i": 16,
+"x": -333.9,
+"z": -36.2,
+"rd": [
+136346.1,
+455716.2
+],
+"deck_m2": 455,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 376,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 28,
+"wall_bot": 0.15,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 517,
+"iou": 0.88,
+"bgt_outside_deck_m2": 62,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+21.0,
+21.8
+],
+"bgt_rect": [
+23.8,
+23.9
+],
+"rect_fill": 0.99,
+"name": "Marga Klomp\u00e9brug"
+},
+{
+"i": 17,
+"x": -151.2,
+"z": -830.1,
+"rd": [
+136528.8,
+456510.1
+],
+"deck_m2": 165,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 140,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 8,
+"wall_bot": -0.37,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 165,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+10.6,
+15.6
+],
+"bgt_rect": [
+10.6,
+15.6
+],
+"rect_fill": 1.0,
+"name": "Van Asch van Wijckskade"
+},
+{
+"i": 18,
+"x": -224.7,
+"z": -647.4,
+"rd": [
+136455.3,
+456327.4
+],
+"deck_m2": 168,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 94,
+"werf_adj_m2": 51,
+"werf_sides": 4,
+"walls_off_deck": 6,
+"werf_m2": 13,
+"walls": 44,
+"wall_bot": -1.31,
+"wall_top": 5.07,
+"wall_outside_m": 107.0,
+"werf_blocked": 0.0,
+"water_blocked": 0.0,
+"bgt_m2": 179,
+"iou": 0.94,
+"bgt_outside_deck_m2": 11,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+13.7,
+21.0
+],
+"bgt_rect": [
+13.7,
+22.5
+],
+"rect_fill": 0.58,
+"name": "Jacobibrug"
+},
+{
+"i": 19,
+"x": -212.5,
+"z": -483.2,
+"rd": [
+136467.5,
+456163.2
+],
+"deck_m2": 410,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 202,
+"werf_adj_m2": 61,
+"werf_sides": 6,
+"walls_off_deck": 0,
+"werf_m2": 25,
+"walls": 56,
+"wall_bot": -1.16,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": 0.5,
+"water_blocked": 1.0,
+"bgt_m2": 520,
+"iou": 0.79,
+"bgt_outside_deck_m2": 109,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+20.6,
+26.8
+],
+"bgt_rect": [
+24.9,
+28.6
+],
+"rect_fill": 0.74,
+"name": ""
+},
+{
+"i": 20,
+"x": -203.9,
+"z": -373.2,
+"rd": [
+136476.1,
+456053.2
+],
+"deck_m2": 103,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 59,
+"werf_adj_m2": 47,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 2,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": 0.0,
+"water_blocked": 0.0,
+"bgt_m2": 95,
+"iou": 0.8,
+"bgt_outside_deck_m2": 7,
+"deck_outside_bgt_m2": 15,
+"deck_rect": [
+7.1,
+14.6
+],
+"bgt_rect": [
+7.8,
+15.7
+],
+"rect_fill": 1.0,
+"name": "Jansbrug"
+},
+{
+"i": 21,
+"x": -182.8,
+"z": -301.0,
+"rd": [
+136497.2,
+455981.0
+],
+"deck_m2": 298,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 185,
+"werf_adj_m2": 53,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 5,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": 0.0,
+"water_blocked": 0.0,
+"bgt_m2": 328,
+"iou": 0.91,
+"bgt_outside_deck_m2": 30,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+18.0,
+22.3
+],
+"bgt_rect": [
+18.3,
+25.9
+],
+"rect_fill": 0.74,
+"name": "Bakkerbrug"
+},
+{
+"i": 22,
+"x": -100.5,
+"z": -290.2,
+"rd": [
+136579.5,
+455970.2
+],
+"deck_m2": 88,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 47,
+"werf_adj_m2": 34,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 5,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": 0.0,
+"water_blocked": 0.0,
+"bgt_m2": 88,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+13.5,
+16.7
+],
+"bgt_rect": [
+13.5,
+16.7
+],
+"rect_fill": 0.39,
+"name": "Bezembrug"
+},
+{
+"i": 23,
+"x": 69.1,
+"z": -908.0,
+"rd": [
+136749.1,
+456588.0
+],
+"deck_m2": 162,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 143,
+"werf_adj_m2": 4,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 8,
+"wall_bot": 0.41,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 163,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+11.6,
+14.0
+],
+"bgt_rect": [
+11.7,
+14.0
+],
+"rect_fill": 1.0,
+"name": "Noorderstraat"
+},
+{
+"i": 24,
+"x": -20.8,
+"z": -277.0,
+"rd": [
+136659.2,
+455957.0
+],
+"deck_m2": 355,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 355,
+"werf_adj_m2": 3,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 108,
+"wall_bot": -1.8,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 355,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+10.2,
+52.5
+],
+"bgt_rect": [
+10.2,
+52.5
+],
+"rect_fill": 0.67,
+"name": "Stadhuisbrug"
+},
+{
+"i": 25,
+"x": 22.6,
+"z": -200.9,
+"rd": [
+136702.6,
+455880.9
+],
+"deck_m2": 297,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 249,
+"werf_adj_m2": 12,
+"werf_sides": 2,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 16,
+"wall_bot": -1.22,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 285,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 12,
+"deck_rect": [
+10.8,
+27.4
+],
+"bgt_rect": [
+10.8,
+27.4
+],
+"rect_fill": 1.0,
+"name": "Zoutmarkt"
+},
+{
+"i": 26,
+"x": 34.7,
+"z": -145.6,
+"rd": [
+136714.7,
+455825.6
+],
+"deck_m2": 196,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 158,
+"werf_adj_m2": 11,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 3,
+"walls": 24,
+"wall_bot": -1.12,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": 0.0,
+"water_blocked": 0.95,
+"bgt_m2": 196,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+16.4,
+19.2
+],
+"bgt_rect": [
+16.4,
+19.2
+],
+"rect_fill": 0.62,
+"name": "Maartensbrug"
+},
+{
+"i": 27,
+"x": 87.1,
+"z": -13.1,
+"rd": [
+136767.1,
+455693.1
+],
+"deck_m2": 115,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 105,
+"werf_adj_m2": 15,
+"werf_sides": 3,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": -1.13,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.11,
+"bgt_m2": 113,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 2,
+"deck_rect": [
+7.6,
+15.0
+],
+"bgt_rect": [
+7.6,
+15.0
+],
+"rect_fill": 1.0,
+"name": "Gaardbrug"
+},
+{
+"i": 28,
+"x": 107.3,
+"z": 75.3,
+"rd": [
+136787.3,
+455604.7
+],
+"deck_m2": 109,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 99,
+"werf_adj_m2": 8,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 32,
+"wall_bot": -1.29,
+"wall_top": 3.06,
+"wall_outside_m": 19.3,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 109,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+11.1,
+13.8
+],
+"bgt_rect": [
+11.1,
+13.8
+],
+"rect_fill": 0.71,
+"name": "Hamburgerbrug"
+},
+{
+"i": 29,
+"x": 134.7,
+"z": 200.4,
+"rd": [
+136814.7,
+455479.6
+],
+"deck_m2": 110,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 101,
+"werf_adj_m2": 31,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": -1.06,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.14,
+"bgt_m2": 108,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 2,
+"deck_rect": [
+7.1,
+15.4
+],
+"bgt_rect": [
+7.1,
+15.4
+],
+"rect_fill": 1.0,
+"name": "Weesbrug"
+},
+{
+"i": 30,
+"x": 156.4,
+"z": 305.2,
+"rd": [
+136836.4,
+455374.8
+],
+"deck_m2": 299,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 215,
+"werf_adj_m2": 45,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 3,
+"walls": 44,
+"wall_bot": -0.81,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": 0.0,
+"water_blocked": 1.0,
+"bgt_m2": 400,
+"iou": 0.75,
+"bgt_outside_deck_m2": 101,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+20.5,
+23.1
+],
+"bgt_rect": [
+24.8,
+27.7
+],
+"rect_fill": 0.63,
+"name": "Smeebrug"
+},
+{
+"i": 31,
+"x": -69.7,
+"z": 418.7,
+"rd": [
+136610.3,
+455261.3
+],
+"deck_m2": 231,
+"pieces": 1,
+"deck_levels": 2,
+"deck_y": 3.06,
+"water_m2": 197,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 226,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 6,
+"deck_rect": [
+13.1,
+18.0
+],
+"bgt_rect": [
+13.0,
+18.0
+],
+"rect_fill": 0.98,
+"name": "Bartholomeibrug"
+},
+{
+"i": 32,
+"x": 48.1,
+"z": 702.6,
+"rd": [
+136728.1,
+454977.4
+],
+"deck_m2": 75,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 53,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": -0.14,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.1,
+"bgt_m2": 84,
+"iou": 0.86,
+"bgt_outside_deck_m2": 11,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+2.6,
+28.3
+],
+"bgt_rect": [
+2.7,
+32.4
+],
+"rect_fill": 1.0,
+"name": "Sint Martinusbrug"
+},
+{
+"i": 33,
+"x": -83.7,
+"z": 1031.0,
+"rd": [
+136596.3,
+454649.0
+],
+"deck_m2": 162,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 129,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 162,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+11.9,
+24.7
+],
+"bgt_rect": [
+11.9,
+24.7
+],
+"rect_fill": 0.55,
+"name": "Dichtersbaan"
+},
+{
+"i": 34,
+"x": 23.3,
+"z": 1123.8,
+"rd": [
+136703.3,
+454556.2
+],
+"deck_m2": 215,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 163,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 215,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+10.6,
+20.5
+],
+"bgt_rect": [
+10.6,
+20.5
+],
+"rect_fill": 0.99,
+"name": "Bleekstraat"
+},
+{
+"i": 35,
+"x": 203.2,
+"z": -524.1,
+"rd": [
+136883.2,
+456204.1
+],
+"deck_m2": 9,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 8,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 16,
+"wall_bot": 0.25,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 8,
+"iou": 0.92,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+2.6,
+3.4
+],
+"bgt_rect": [
+2.6,
+3.4
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 36,
+"x": 227.2,
+"z": -514.5,
+"rd": [
+136907.2,
+456194.5
+],
+"deck_m2": 73,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 59,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 96,
+"wall_bot": -0.03,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.54,
+"bgt_m2": 73,
+"iou": 0.99,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+7.7,
+14.0
+],
+"bgt_rect": [
+7.8,
+14.1
+],
+"rect_fill": 0.67,
+"name": "Janskerkhof"
+},
+{
+"i": 37,
+"x": 219.9,
+"z": -455.8,
+"rd": [
+136899.9,
+456135.8
+],
+"deck_m2": 163,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 133,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 12,
+"wall_bot": 0.01,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 145,
+"iou": 0.89,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 18,
+"deck_rect": [
+6.6,
+24.7
+],
+"bgt_rect": [
+6.6,
+24.7
+],
+"rect_fill": 1.0,
+"name": "Janskerkhof"
+},
+{
+"i": 38,
+"x": 221.0,
+"z": -391.9,
+"rd": [
+136901.0,
+456071.9
+],
+"deck_m2": 110,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 110,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 164,
+"wall_bot": -0.36,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 110,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+8.6,
+19.0
+],
+"bgt_rect": [
+8.6,
+19.0
+],
+"rect_fill": 0.68,
+"name": "Jansdam; Keistraat"
+},
+{
+"i": 39,
+"x": 186.4,
+"z": 445.2,
+"rd": [
+136866.4,
+455234.8
+],
+"deck_m2": 157,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 118,
+"werf_adj_m2": 47,
+"werf_sides": 4,
+"walls_off_deck": 6,
+"werf_m2": 1,
+"walls": 48,
+"wall_bot": -1.01,
+"wall_top": 4.77,
+"wall_outside_m": 134.2,
+"werf_blocked": 1.0,
+"water_blocked": 0.0,
+"bgt_m2": 221,
+"iou": 0.71,
+"bgt_outside_deck_m2": 63,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+11.1,
+20.0
+],
+"bgt_rect": [
+14.9,
+25.9
+],
+"rect_fill": 0.71,
+"name": "Geertebrug"
+},
+{
+"i": 40,
+"x": 211.3,
+"z": 582.7,
+"rd": [
+136891.3,
+455097.3
+],
+"deck_m2": 174,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 116,
+"werf_adj_m2": 42,
+"werf_sides": 2,
+"walls_off_deck": 8,
+"werf_m2": 1,
+"walls": 160,
+"wall_bot": 1.03,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 236,
+"iou": 0.68,
+"bgt_outside_deck_m2": 70,
+"deck_outside_bgt_m2": 8,
+"deck_rect": [
+7.6,
+22.9
+],
+"bgt_rect": [
+10.4,
+31.1
+],
+"rect_fill": 1.0,
+"name": "Vollersbrug"
+},
+{
+"i": 41,
+"x": 249.8,
+"z": 825.6,
+"rd": [
+136929.8,
+454854.4
+],
+"deck_m2": 495,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 299,
+"werf_adj_m2": 10,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 28,
+"wall_bot": -0.61,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 505,
+"iou": 0.67,
+"bgt_outside_deck_m2": 103,
+"deck_outside_bgt_m2": 93,
+"deck_rect": [
+24.2,
+42.7
+],
+"bgt_rect": [
+20.8,
+48.8
+],
+"rect_fill": 0.48,
+"name": ""
+},
+{
+"i": 42,
+"x": 175.6,
+"z": 1138.0,
+"rd": [
+136855.6,
+454542.0
+],
+"deck_m2": 533,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 413,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 10,
+"werf_m2": 0,
+"walls": 254,
+"wall_bot": 0.88,
+"wall_top": 3.06,
+"wall_outside_m": 171.8,
+"werf_blocked": null,
+"water_blocked": 0.12,
+"bgt_m2": 631,
+"iou": 0.82,
+"bgt_outside_deck_m2": 107,
+"deck_outside_bgt_m2": 9,
+"deck_rect": [
+28.1,
+32.5
+],
+"bgt_rect": [
+27.9,
+37.9
+],
+"rect_fill": 0.58,
+"name": "Uithoflijn; Vaartsche Rijnbrug"
+},
+{
+"i": 43,
+"x": 246.0,
+"z": -677.1,
+"rd": [
+136926.0,
+456357.1
+],
+"deck_m2": 70,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 70,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 172,
+"wall_bot": -0.27,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 70,
+"iou": 0.99,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+7.4,
+16.6
+],
+"bgt_rect": [
+7.4,
+16.6
+],
+"rect_fill": 0.57,
+"name": "Driftbrug"
+},
+{
+"i": 44,
+"x": 245.9,
+"z": -651.0,
+"rd": [
+136925.9,
+456331.0
+],
+"deck_m2": 25,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 18,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.2,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.2,
+"bgt_m2": 25,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+3.5,
+7.1
+],
+"bgt_rect": [
+3.5,
+7.1
+],
+"rect_fill": 0.99,
+"name": ""
+},
+{
+"i": 45,
+"x": 245.2,
+"z": -638.0,
+"rd": [
+136925.2,
+456318.0
+],
+"deck_m2": 15,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 14,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.15,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.17,
+"bgt_m2": 15,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+2.3,
+6.6
+],
+"bgt_rect": [
+2.3,
+6.6
+],
+"rect_fill": 0.99,
+"name": ""
+},
+{
+"i": 46,
+"x": 244.0,
+"z": -624.1,
+"rd": [
+136924.0,
+456304.1
+],
+"deck_m2": 28,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 26,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.18,
+"wall_top": 3.06,
+"wall_outside_m": 90.8,
+"werf_blocked": null,
+"water_blocked": 0.23,
+"bgt_m2": 28,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+5.3,
+7.0
+],
+"bgt_rect": [
+5.3,
+7.0
+],
+"rect_fill": 0.75,
+"name": ""
+},
+{
+"i": 47,
+"x": 241.7,
+"z": -607.2,
+"rd": [
+136921.7,
+456287.2
+],
+"deck_m2": 21,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 18,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.22,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.2,
+"bgt_m2": 20,
+"iou": 0.97,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+3.3,
+6.5
+],
+"bgt_rect": [
+3.3,
+6.5
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 48,
+"x": 239.8,
+"z": -591.4,
+"rd": [
+136919.8,
+456271.4
+],
+"deck_m2": 26,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 22,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 48,
+"wall_bot": -0.15,
+"wall_top": 3.06,
+"wall_outside_m": 31.7,
+"werf_blocked": null,
+"water_blocked": 0.33,
+"bgt_m2": 26,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+6.4,
+6.6
+],
+"bgt_rect": [
+6.5,
+6.6
+],
+"rect_fill": 0.6,
+"name": ""
+},
+{
+"i": 49,
+"x": 237.9,
+"z": -578.8,
+"rd": [
+136917.9,
+456258.8
+],
+"deck_m2": 55,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 50,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 44,
+"wall_bot": -0.08,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 55,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+7.0,
+10.2
+],
+"bgt_rect": [
+7.0,
+10.2
+],
+"rect_fill": 0.77,
+"name": ""
+},
+{
+"i": 50,
+"x": 235.1,
+"z": -559.2,
+"rd": [
+136915.1,
+456239.2
+],
+"deck_m2": 33,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 26,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.03,
+"wall_top": 3.73,
+"wall_outside_m": 159.7,
+"werf_blocked": null,
+"water_blocked": 0.23,
+"bgt_m2": 33,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+6.7,
+7.1
+],
+"bgt_rect": [
+6.7,
+7.1
+],
+"rect_fill": 0.7,
+"name": ""
+},
+{
+"i": 51,
+"x": 245.0,
+"z": -378.4,
+"rd": [
+136925.0,
+456058.4
+],
+"deck_m2": 28,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 18,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.33,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.4,
+"bgt_m2": 26,
+"iou": 0.94,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 2,
+"deck_rect": [
+3.8,
+7.4
+],
+"bgt_rect": [
+3.8,
+7.4
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 52,
+"x": 307.7,
+"z": -958.6,
+"rd": [
+136987.7,
+456638.6
+],
+"deck_m2": 71,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 65,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": 0.82,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.11,
+"bgt_m2": 71,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+7.1,
+10.0
+],
+"bgt_rect": [
+7.1,
+10.0
+],
+"rect_fill": 1.0,
+"name": "Wittevrouwensingel"
+},
+{
+"i": 53,
+"x": 265.1,
+"z": -871.0,
+"rd": [
+136945.1,
+456551.0
+],
+"deck_m2": 69,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 69,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 156,
+"wall_bot": -0.01,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 69,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+6.2,
+17.2
+],
+"bgt_rect": [
+6.2,
+17.2
+],
+"rect_fill": 0.65,
+"name": "Plompetorenbrug"
+},
+{
+"i": 54,
+"x": 278.3,
+"z": -358.8,
+"rd": [
+136958.3,
+456038.8
+],
+"deck_m2": 46,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 24,
+"werf_adj_m2": 19,
+"werf_sides": 2,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.07,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.25,
+"bgt_m2": 41,
+"iou": 0.86,
+"bgt_outside_deck_m2": 1,
+"deck_outside_bgt_m2": 6,
+"deck_rect": [
+4.3,
+10.7
+],
+"bgt_rect": [
+4.4,
+11.1
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 55,
+"x": 290.6,
+"z": -353.1,
+"rd": [
+136970.6,
+456033.1
+],
+"deck_m2": 29,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 10,
+"werf_adj_m2": 3,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": 0.02,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.33,
+"bgt_m2": 33,
+"iou": 0.88,
+"bgt_outside_deck_m2": 4,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+2.9,
+10.3
+],
+"bgt_rect": [
+4.9,
+10.2
+],
+"rect_fill": 0.98,
+"name": ""
+},
+{
+"i": 56,
+"x": 303.2,
+"z": -347.1,
+"rd": [
+136983.2,
+456027.1
+],
+"deck_m2": 36,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 19,
+"werf_adj_m2": 11,
+"werf_sides": 2,
+"walls_off_deck": 8,
+"werf_m2": 0,
+"walls": 88,
+"wall_bot": 0.01,
+"wall_top": 3.75,
+"wall_outside_m": 160.9,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 37,
+"iou": 0.98,
+"bgt_outside_deck_m2": 1,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+5.8,
+9.3
+],
+"bgt_rect": [
+5.8,
+10.0
+],
+"rect_fill": 0.66,
+"name": ""
+},
+{
+"i": 57,
+"x": 326.2,
+"z": -340.9,
+"rd": [
+137006.2,
+456020.9
+],
+"deck_m2": 53,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 44,
+"werf_adj_m2": 5,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 12,
+"wall_bot": 0.09,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 50,
+"iou": 0.75,
+"bgt_outside_deck_m2": 6,
+"deck_outside_bgt_m2": 9,
+"deck_rect": [
+5.8,
+9.1
+],
+"bgt_rect": [
+6.4,
+13.1
+],
+"rect_fill": 1.0,
+"name": "Pieterstraat"
+},
+{
+"i": 58,
+"x": 348.5,
+"z": -150.4,
+"rd": [
+137028.5,
+455830.4
+],
+"deck_m2": 43,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 29,
+"werf_adj_m2": 3,
+"werf_sides": 1,
+"walls_off_deck": 20,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.26,
+"wall_top": 3.5,
+"wall_outside_m": 187.0,
+"werf_blocked": null,
+"water_blocked": 0.2,
+"bgt_m2": 43,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+7.6,
+7.7
+],
+"bgt_rect": [
+7.7,
+7.7
+],
+"rect_fill": 0.73,
+"name": ""
+},
+{
+"i": 59,
+"x": 306.5,
+"z": -129.9,
+"rd": [
+136986.5,
+455809.9
+],
+"deck_m2": 62,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 34,
+"werf_adj_m2": 2,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.35,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.27,
+"bgt_m2": 57,
+"iou": 0.89,
+"bgt_outside_deck_m2": 1,
+"deck_outside_bgt_m2": 6,
+"deck_rect": [
+6.1,
+10.1
+],
+"bgt_rect": [
+7.3,
+10.8
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 60,
+"x": 278.6,
+"z": -112.0,
+"rd": [
+136958.6,
+455792.0
+],
+"deck_m2": 165,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 164,
+"werf_adj_m2": 6,
+"werf_sides": 2,
+"walls_off_deck": 22,
+"werf_m2": 0,
+"walls": 120,
+"wall_bot": -0.62,
+"wall_top": 3.06,
+"wall_outside_m": 562.5,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 224,
+"iou": 0.73,
+"bgt_outside_deck_m2": 59,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+8.2,
+33.8
+],
+"bgt_rect": [
+10.0,
+33.8
+],
+"rect_fill": 0.59,
+"name": ""
+},
+{
+"i": 61,
+"x": 300.8,
+"z": 17.2,
+"rd": [
+136980.8,
+455662.8
+],
+"deck_m2": 41,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 39,
+"werf_adj_m2": 20,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 16,
+"wall_bot": -0.66,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 105,
+"iou": 0.38,
+"bgt_outside_deck_m2": 64,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+5.5,
+7.4
+],
+"bgt_rect": [
+9.2,
+13.8
+],
+"rect_fill": 1.0,
+"name": "Paulusbrug"
+},
+{
+"i": 62,
+"x": 287.7,
+"z": 849.9,
+"rd": [
+136967.7,
+454830.1
+],
+"deck_m2": 341,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 334,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 16,
+"wall_bot": -0.61,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 333,
+"iou": 0.97,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 9,
+"deck_rect": [
+16.6,
+20.6
+],
+"bgt_rect": [
+16.6,
+20.6
+],
+"rect_fill": 1.0,
+"name": "Tolsteegbrug"
+},
+{
+"i": 63,
+"x": 262.1,
+"z": 903.5,
+"rd": [
+136942.1,
+454776.5
+],
+"deck_m2": 190,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 157,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 24,
+"wall_bot": -0.5,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 190,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+10.6,
+18.0
+],
+"bgt_rect": [
+10.6,
+18.0
+],
+"rect_fill": 1.0,
+"name": "Catharijnesingel"
+},
+{
+"i": 64,
+"x": 437.2,
+"z": -659.2,
+"rd": [
+137117.2,
+456339.2
+],
+"deck_m2": 391,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 359,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 196,
+"wall_bot": 0.52,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 390,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+20.2,
+24.8
+],
+"bgt_rect": [
+20.2,
+24.8
+],
+"rect_fill": 0.78,
+"name": "Biltstraat"
+},
+{
+"i": 65,
+"x": 359.8,
+"z": -335.3,
+"rd": [
+137039.8,
+456015.3
+],
+"deck_m2": 40,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 35,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.06,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.33,
+"bgt_m2": 33,
+"iou": 0.82,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 7,
+"deck_rect": [
+5.4,
+7.4
+],
+"bgt_rect": [
+5.4,
+7.4
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 66,
+"x": 393.6,
+"z": -312.0,
+"rd": [
+137073.6,
+455992.0
+],
+"deck_m2": 21,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 19,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.14,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.4,
+"bgt_m2": 18,
+"iou": 0.87,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 3,
+"deck_rect": [
+3.8,
+5.5
+],
+"bgt_rect": [
+3.8,
+5.5
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 67,
+"x": 405.5,
+"z": -296.0,
+"rd": [
+137085.5,
+455976.0
+],
+"deck_m2": 19,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 18,
+"werf_adj_m2": 8,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.15,
+"wall_top": 3.06,
+"wall_outside_m": 77.0,
+"werf_blocked": null,
+"water_blocked": 0.4,
+"bgt_m2": 19,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+4.4,
+5.6
+],
+"bgt_rect": [
+4.4,
+5.6
+],
+"rect_fill": 0.76,
+"name": ""
+},
+{
+"i": 68,
+"x": 416.8,
+"z": -277.7,
+"rd": [
+137096.8,
+455957.7
+],
+"deck_m2": 31,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 27,
+"werf_adj_m2": 10,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 1,
+"walls": 92,
+"wall_bot": 0.44,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": 0.33,
+"water_blocked": 0.27,
+"bgt_m2": 29,
+"iou": 0.94,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 2,
+"deck_rect": [
+4.9,
+6.2
+],
+"bgt_rect": [
+4.9,
+6.2
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 69,
+"x": 425.5,
+"z": -260.5,
+"rd": [
+137105.5,
+455940.5
+],
+"deck_m2": 23,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 15,
+"werf_adj_m2": 10,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.63,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.25,
+"bgt_m2": 23,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+3.6,
+6.5
+],
+"bgt_rect": [
+3.6,
+6.5
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 70,
+"x": 429.0,
+"z": -252.3,
+"rd": [
+137109.0,
+455932.3
+],
+"deck_m2": 17,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 12,
+"werf_adj_m2": 8,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.38,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 17,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+2.6,
+6.6
+],
+"bgt_rect": [
+2.6,
+6.6
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 71,
+"x": 415.6,
+"z": -202.3,
+"rd": [
+137095.6,
+455882.3
+],
+"deck_m2": 31,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 23,
+"werf_adj_m2": 5,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 32,
+"wall_bot": -0.1,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 31,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+6.3,
+7.9
+],
+"bgt_rect": [
+6.3,
+7.9
+],
+"rect_fill": 0.62,
+"name": ""
+},
+{
+"i": 72,
+"x": 405.5,
+"z": -191.3,
+"rd": [
+137085.5,
+455871.3
+],
+"deck_m2": 24,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 20,
+"werf_adj_m2": 10,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.23,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.38,
+"bgt_m2": 23,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+4.5,
+5.4
+],
+"bgt_rect": [
+4.5,
+5.4
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 73,
+"x": 393.8,
+"z": -178.7,
+"rd": [
+137073.8,
+455858.7
+],
+"deck_m2": 16,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 13,
+"werf_adj_m2": 7,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.41,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.1,
+"bgt_m2": 16,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+2.8,
+5.7
+],
+"bgt_rect": [
+2.8,
+5.7
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 74,
+"x": 385.3,
+"z": -170.8,
+"rd": [
+137065.3,
+455850.8
+],
+"deck_m2": 17,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 16,
+"werf_adj_m2": 8,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": -0.45,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.18,
+"bgt_m2": 16,
+"iou": 0.97,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+2.8,
+6.0
+],
+"bgt_rect": [
+2.8,
+6.0
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 75,
+"x": 361.0,
+"z": -157.2,
+"rd": [
+137041.0,
+455837.2
+],
+"deck_m2": 19,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 12,
+"werf_adj_m2": 5,
+"werf_sides": 2,
+"walls_off_deck": 16,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.51,
+"wall_top": 3.25,
+"wall_outside_m": 112.3,
+"werf_blocked": null,
+"water_blocked": 0.4,
+"bgt_m2": 18,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+3.3,
+7.8
+],
+"bgt_rect": [
+3.3,
+7.8
+],
+"rect_fill": 0.73,
+"name": ""
+},
+{
+"i": 76,
+"x": 367.2,
+"z": -160.1,
+"rd": [
+137047.2,
+455840.1
+],
+"deck_m2": 29,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 19,
+"werf_adj_m2": 5,
+"werf_sides": 2,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 92,
+"wall_bot": 0.21,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.11,
+"bgt_m2": 27,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 1,
+"deck_rect": [
+3.7,
+7.8
+],
+"bgt_rect": [
+3.7,
+7.8
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 77,
+"x": 352.8,
+"z": 103.6,
+"rd": [
+137032.8,
+455576.4
+],
+"deck_m2": 59,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 34,
+"werf_adj_m2": 15,
+"werf_sides": 3,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": 1.47,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 52,
+"iou": 0.88,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 7,
+"deck_rect": [
+6.7,
+8.8
+],
+"bgt_rect": [
+6.7,
+8.8
+],
+"rect_fill": 1.0,
+"name": "Brigittenbrug"
+},
+{
+"i": 78,
+"x": 401.5,
+"z": 186.2,
+"rd": [
+137081.5,
+455493.8
+],
+"deck_m2": 124,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 53,
+"werf_adj_m2": 26,
+"werf_sides": 4,
+"walls_off_deck": 0,
+"werf_m2": 2,
+"walls": 84,
+"wall_bot": 0.31,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": 0.67,
+"water_blocked": 0.17,
+"bgt_m2": 114,
+"iou": 0.92,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 10,
+"deck_rect": [
+10.6,
+11.7
+],
+"bgt_rect": [
+10.6,
+11.7
+],
+"rect_fill": 1.0,
+"name": "Quintijnsbrug"
+},
+{
+"i": 79,
+"x": 441.9,
+"z": 270.3,
+"rd": [
+137121.9,
+455409.7
+],
+"deck_m2": 50,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 23,
+"werf_adj_m2": 17,
+"werf_sides": 3,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 32,
+"wall_bot": 0.34,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 76,
+"iou": 0.66,
+"bgt_outside_deck_m2": 26,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+9.8,
+9.9
+],
+"bgt_rect": [
+12.0,
+12.2
+],
+"rect_fill": 0.52,
+"name": "Magdalenabrug"
+},
+{
+"i": 80,
+"x": 373.4,
+"z": 886.2,
+"rd": [
+137053.4,
+454793.8
+],
+"deck_m2": 323,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 306,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 124,
+"wall_bot": -0.04,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 323,
+"iou": 1.0,
+"bgt_outside_deck_m2": 1,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+14.3,
+35.4
+],
+"bgt_rect": [
+14.3,
+35.4
+],
+"rect_fill": 0.64,
+"name": "Tolsteegsingel"
+},
+{
+"i": 81,
+"x": 528.3,
+"z": -435.3,
+"rd": [
+137208.3,
+456115.3
+],
+"deck_m2": 10,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 10,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 10,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+1.5,
+6.5
+],
+"bgt_rect": [
+1.5,
+6.5
+],
+"rect_fill": 1.0,
+"name": ""
+},
+{
+"i": 82,
+"x": 522.7,
+"z": -415.3,
+"rd": [
+137202.7,
+456095.3
+],
+"deck_m2": 352,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 352,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 100,
+"wall_bot": 1.22,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 352,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+14.0,
+38.3
+],
+"bgt_rect": [
+14.0,
+38.3
+],
+"rect_fill": 0.66,
+"name": "Lucasbolwerk"
+},
+{
+"i": 83,
+"x": 547.3,
+"z": -125.4,
+"rd": [
+137227.3,
+455805.4
+],
+"deck_m2": 233,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 213,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 4,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": 0.65,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.06,
+"bgt_m2": 230,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 4,
+"deck_rect": [
+12.3,
+19.0
+],
+"bgt_rect": [
+12.3,
+19.0
+],
+"rect_fill": 1.0,
+"name": "Herenbrug"
+},
+{
+"i": 84,
+"x": 612.1,
+"z": 51.7,
+"rd": [
+137292.1,
+455628.3
+],
+"deck_m2": 91,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 88,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": 0.64,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.07,
+"bgt_m2": 87,
+"iou": 0.96,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 3,
+"deck_rect": [
+6.1,
+14.8
+],
+"bgt_rect": [
+6.1,
+14.8
+],
+"rect_fill": 1.0,
+"name": "Maliebrug"
+},
+{
+"i": 85,
+"x": 906.6,
+"z": 440.0,
+"rd": [
+137586.6,
+455240.0
+],
+"deck_m2": 41,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 38,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 16,
+"wall_bot": 1.45,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 38,
+"iou": 0.93,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 3,
+"deck_rect": [
+5.2,
+7.8
+],
+"bgt_rect": [
+5.2,
+7.8
+],
+"rect_fill": 1.0,
+"name": "Minbrug; Minstraat"
+},
+{
+"i": 86,
+"x": 767.0,
+"z": 490.5,
+"rd": [
+137447.0,
+455189.5
+],
+"deck_m2": 12,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 5,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 0,
+"wall_bot": null,
+"wall_top": null,
+"wall_outside_m": 0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 12,
+"iou": 1.0,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+1.4,
+8.7
+],
+"bgt_rect": [
+1.4,
+8.7
+],
+"rect_fill": 0.99,
+"name": ""
+},
+{
+"i": 87,
+"x": 534.6,
+"z": 498.9,
+"rd": [
+137214.6,
+455181.1
+],
+"deck_m2": 149,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 94,
+"werf_adj_m2": 8,
+"werf_sides": 1,
+"walls_off_deck": 0,
+"werf_m2": 1,
+"walls": 8,
+"wall_bot": 0.6,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 1.0,
+"bgt_m2": 131,
+"iou": 0.88,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 18,
+"deck_rect": [
+7.5,
+20.0
+],
+"bgt_rect": [
+7.5,
+20.0
+],
+"rect_fill": 1.0,
+"name": "Servaasbrug"
+},
+{
+"i": 88,
+"x": 567.5,
+"z": 519.2,
+"rd": [
+137247.5,
+455160.8
+],
+"deck_m2": 222,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 209,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 4,
+"werf_m2": 0,
+"walls": 160,
+"wall_bot": 1.13,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 218,
+"iou": 0.98,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 4,
+"deck_rect": [
+13.0,
+17.1
+],
+"bgt_rect": [
+13.0,
+17.1
+],
+"rect_fill": 1.0,
+"name": "Abstederbrug"
+},
+{
+"i": 89,
+"x": 726.4,
+"z": 529.3,
+"rd": [
+137406.4,
+455150.7
+],
+"deck_m2": 73,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 52,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 28,
+"wall_bot": 1.42,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 75,
+"iou": 0.97,
+"bgt_outside_deck_m2": 2,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+8.2,
+15.9
+],
+"bgt_rect": [
+8.2,
+17.5
+],
+"rect_fill": 0.56,
+"name": ""
+},
+{
+"i": 90,
+"x": 717.8,
+"z": 537.4,
+"rd": [
+137397.8,
+455142.6
+],
+"deck_m2": 66,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 41,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 74,
+"wall_bot": 1.73,
+"wall_top": 3.06,
+"wall_outside_m": 111.8,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 81,
+"iou": 0.82,
+"bgt_outside_deck_m2": 15,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+5.5,
+16.0
+],
+"bgt_rect": [
+9.0,
+18.4
+],
+"rect_fill": 0.75,
+"name": "Parallelweg; Park Oosterbaan"
+},
+{
+"i": 91,
+"x": 571.1,
+"z": 552.1,
+"rd": [
+137251.1,
+455127.9
+],
+"deck_m2": 102,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 89,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 12,
+"wall_bot": 1.86,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 86,
+"iou": 0.84,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 16,
+"deck_rect": [
+6.7,
+15.3
+],
+"bgt_rect": [
+6.7,
+15.3
+],
+"rect_fill": 1.0,
+"name": "Tolsteegsingel"
+},
+{
+"i": 92,
+"x": 668.0,
+"z": 586.5,
+"rd": [
+137348.0,
+455093.5
+],
+"deck_m2": 12,
+"pieces": 1,
+"deck_levels": 1,
+"deck_y": 3.06,
+"water_m2": 10,
+"werf_adj_m2": 0,
+"werf_sides": 0,
+"walls_off_deck": 0,
+"werf_m2": 0,
+"walls": 84,
+"wall_bot": 1.79,
+"wall_top": 3.06,
+"wall_outside_m": 0.0,
+"werf_blocked": null,
+"water_blocked": 0.0,
+"bgt_m2": 11,
+"iou": 0.97,
+"bgt_outside_deck_m2": 0,
+"deck_outside_bgt_m2": 0,
+"deck_rect": [
+2.0,
+5.9
+],
+"bgt_rect": [
+2.0,
+5.9
+],
+"rect_fill": 1.0,
+"name": ""
+}
+]

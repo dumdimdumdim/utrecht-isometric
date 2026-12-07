@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+// paving.js (red-black paver shader) is kept but no longer used: roads are flat colours (round 3 v2)
 import { loadManifest, loadPilot, loadTrees, loadBuildingsMeta, loadSurfaces } from './loader.js';
+import { initDevPanel, isDevView } from './devpanel.js';
 import { createRenderer, createCamera, createLights, createControls, ViewController, setCityBox } from './scene.js';
 import { createOutlinePass } from './outline.js';
 import { createWater } from './water.js';
@@ -57,6 +59,7 @@ async function boot() {
   const pilotLayer = createPilot(pilot); scene.add(pilotLayer.group);
   const buildings = new BuildingLayer(scene, manifest, meta);
   const life = new Life(scene, pilot);
+  if (isDevView()) initDevPanel(scene);   // r14: local colour panel (localhost or ?dev)
 
   const layers = {
     buildings: buildings.group, water: water.mesh, trees: treeLayer.group,

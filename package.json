@@ -7,6 +7,7 @@
   "scripts": {
     "fetch": "python3 scripts/fetch_data.py",
     "process": ".venv/bin/python scripts/process.py",
+    "seat": "python3 scripts/seat_buildings.py",
     "test": "node --test tests/*.mjs",
     "serve": "python3 scripts/serve.py",
     "dev": "vite",

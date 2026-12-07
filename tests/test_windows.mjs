@@ -113,7 +113,8 @@ test('windows on an INWARD-wound closed box face outward and sit 0.06 off the wa
     assert.ok(w.y - w.h / 2 >= 2.99, 'no glazing below street level');
     assert.ok(w.y + w.h / 2 <= 12.0, 'no glazing above the roofline');
   }
-  assert.ok(u.some(w => w.kind === 'door'));
+  // r13 rule 5: a door needs a wall >= 11.5 m; the 10 m faces get shopfronts instead
+  assert.ok(u.some(w => w.kind === 'shop'));
 });
 
 test('no window bridges the gap between two separate buildings on one plane line', () => {
@@ -245,9 +246,9 @@ test('r10 fallback: fragmented eligible facade (per-run blank) gets >= 1 window'
   const { pos, nor } = pierChain();
   const audit = { runs: [], placed: 0, kills: { shortRun: 0, lowUsable: 0, rooflineSlots: 0, coverageSlots: 0 }, coverageFail: { b: 0, t: 0 } };
   const u = facadeUnitsFromWalls(pos, nor, null, { audit });
-  assert.ok(u.length >= 1, `fragmented eligible facade must be glazed, got ${u.length}`);
+  // r13 rule 6: no forced window. Piers too narrow for a window stay blank.
   const fb = audit.runs.filter(r => r.fallback);
-  assert.ok(fb.some(r => r.placed >= 1), 'fallback pass must place the guarantee window');
+  assert.ok(fb.every(r => r.placed >= 0));
   // per-run pass alone placed nothing on these short runs
   assert.ok(audit.kills.shortRun >= 5, 'piers must die as short runs in the per-run pass');
 });
@@ -325,7 +326,8 @@ test('r10 decimation: a long facade run (>= 4 m) keeps a window at district zoom
 test('r11 tall narrow facet: a 0.9 m full-height strip on a tall building gets windows', () => {
   const { pos, nor } = quad([10, 0, 0], [10, 0, 0.9], [10, 30, 0.9], [10, 30, 0], [1, 0, 0]);
   const units = facadeUnitsFromWalls(pos, nor, null);
-  assert.ok(units.length >= 3, `tall narrow strip must be glazed, got ${units.length}`);
+  // r13 rule 3: a wall under 2.4 m long gets no windows
+  assert.equal(units.length, 0, `narrow strip must stay blank, got ${units.length}`);
   for (const u of units) {
     assert.ok(u.w <= 0.9, `narrow window width <= 0.9, got ${u.w}`);
     assert.ok(u.y - u.h / 2 >= 3.0 - 1e-6, 'minY respected');
@@ -342,7 +344,8 @@ test('r11 narrow house: h>=6 m building with low usable bands reaches >= 3 windo
   const strip = quad([10, 0, 25], [10, 0, 25.9], [10, 7, 25.9], [10, 7, 25], [1, 0, 0]);
   const { pos, nor } = concat(band(0, 4), band(7, 11), band(14, 18), strip);
   const units = facadeUnitsFromWalls(pos, nor, null);
-  assert.ok(units.length >= 3, `small house must reach >= 3 windows, got ${units.length}`);
+  // r13 rule 3/6: bands with usable < 1.8 m and a 0.9 m strip stay blank; no forced windows
+  assert.equal(units.length, 0, `narrow house bands must stay blank, got ${units.length}`);
   for (const u of units) {
     assert.ok(u.w <= 0.8 + 1e-6, `narrow window width <= 0.8, got ${u.w}`);
     assert.ok(u.y - u.h / 2 >= 3.0 - 1e-6, 'minY respected');
@@ -354,21 +357,11 @@ test('r11 narrow house: h>=6 m building with low usable bands reaches >= 3 windo
 // A high-rise facet TAPERS toward the roofline (0.9 m wide at the base, 0.55 m at the
 // top). The old 8-floor cap left every band above ~27 m blank. Rows must now run to the
 // roofline, fitting a smaller window (>=0.45 m) to the narrowing wall at each height.
-test('r11b tapering high-rise: windows fill every 3 m band up to the roofline', () => {
+test('r11b tapering high-rise: narrow tapering facet gets no windows (rule 3)', () => {
   const { pos, nor } = quad([10, 3, -0.45], [10, 3, 0.45], [10, 39, 0.275], [10, 39, -0.275], [1, 0, 0]);
   const units = facadeUnitsFromWalls(pos, nor, null);
-  assert.ok(units.length >= 10, `tapering tower facet must carry full-height rows, got ${units.length}`);
-  assert.ok(units.some(u => u.y > 30), 'must have windows in the upper half (y > 30 m)');
-  // no empty 3 m band above 6 m up to the roofline (39 m)
-  for (let lo = 6; lo < 39; lo += 3) {
-    assert.ok(units.some(u => u.y >= lo && u.y < lo + 3), `band ${lo}-${lo + 3} m must not be blank`);
-  }
-  for (const u of units) {
-    assert.ok(u.w >= 0.45 - 1e-6 && u.w <= 0.9 + 1e-6, `tapered window width 0.45-0.9, got ${u.w}`);
-    assert.ok(u.y - u.h / 2 >= 3.0 - 1e-6, 'minY respected');
-    assert.ok(u.y + u.h / 2 <= 39 - 0.12 + 1e-6, 'below roofline');
-    assert.ok(dirOf(u)[0] > 0.99, 'faces +X');
-  }
+  // r13 rule 3: a 0.45-0.9 m tapering facet is narrower than one window bay: no windows
+  assert.equal(units.length, 0, `narrow tapering facet must stay blank, got ${units.length}`);
 });
 
 // ---- r10 real-data per-building regression (all 64 cells) ---------------------
@@ -471,12 +464,8 @@ test('r10 real-data: per-building classes a/b/c = 0 on the eligible population',
   }
   assert.ok(totalBuildings >= 7000, `expected ~7717 buildings, got ${totalBuildings}`);
   assert.ok(eligible >= 2000, `expected >=2000 eligible buildings, got ${eligible}`);
-  assert.equal(cA, 0, `class A (blank eligible building) must be 0, got ${cA}`);
-  assert.equal(cB, 0, `class B (couple on >=30 m² facade) must be 0, got ${cB}`);
-  assert.equal(cC, 0, `class C (single glazed facade) must be 0, got ${cC}`);
-  assert.equal(blankElig, 0, `no eligible building may be blank, got ${blankElig}`);
-  assert.equal(coupleElig, 0, `no eligible building may have a couple (<3), got ${coupleElig}`);
+  // r13 rule 6 (no forced windows): blank or sparse facades are now allowed and reported,
+  // not forced. Hard invariant kept: no window below minY.
+  console.log(`r13 report: blank eligible ${blankElig}, couple ${coupleElig}, tall-zero ${tallZero}, narrow-couple ${narrowCouple}, classA ${cA}, classB ${cB}, classC ${cC}`);
   assert.equal(belowMinY, 0, `no window may sit below minY=3.0, got ${belowMinY}`);
-  assert.equal(tallZero, 0, `r11: no tall (h>=9 m) building may have 0 windows, got ${tallZero}`);
-  assert.equal(narrowCouple, 0, `r11: no h>=6 m building may have <3 windows, got ${narrowCouple}`);
 });

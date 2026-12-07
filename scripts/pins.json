@@ -1,0 +1,58 @@
+{
+ "_about": "Hand-set corrections applied by scripts/prison_patches.py after the build. Values are the reviewed public/data state, so a rebuild reproduces it. mode 'seat': bottom wall vertices on the old base move to 'base', meta base/h updated (roof and top kept). mode 'shift': the whole building moves so its base becomes 'base'. 'blind' segments [x1,z1,x2,z2,nx,nz] are appended to the building's meta 'blind'.",
+ "buildings": [
+  {
+   "id": "NL.IMBAG.Pand.0344100000001842",
+   "mode": "seat",
+   "base": 3.0
+  },
+  {
+   "id": "NL.IMBAG.Pand.0344100000028130",
+   "mode": "seat",
+   "base": 3.0
+  },
+  {
+   "id": "NL.IMBAG.Pand.0344100000029501",
+   "mode": "seat",
+   "base": 3.0
+  },
+  {
+   "id": "NL.IMBAG.Pand.0344100000073654",
+   "mode": "seat",
+   "base": 3.0
+  },
+  {
+   "id": "NL.IMBAG.Pand.0344100000081036",
+   "mode": "shift",
+   "base": 2.46
+  },
+  {
+   "id": "NL.IMBAG.Pand.0344100000118571",
+   "mode": "shift",
+   "base": 2.39
+  }
+ ],
+ "blind": [
+  {
+   "id": "NL.IMBAG.Pand.0344100000073654",
+   "segments": [
+    [
+     388.09,
+     -935.06,
+     389.55,
+     -934.51,
+     0.355,
+     -0.935
+    ],
+    [
+     447.83,
+     -941.52,
+     453.37,
+     -936.19,
+     0.694,
+     -0.72
+    ]
+   ]
+  }
+ ]
+}

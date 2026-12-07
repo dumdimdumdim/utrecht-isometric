@@ -23,7 +23,14 @@ export function buildRouteScene() {
   water.updateMatrixWorld(true);
   const pilotLayer = createPilot(pilot);
   pilotLayer.group.updateMatrixWorld(true);
-  const werf = pilotLayer.group.getObjectByName('werf');
+  let werf = pilotLayer.group.getObjectByName('werf');
+  if (pilot.werf_source === 'ahn') {
+    // r13: the werf terrace is baked into terrain.bin (scripts/water.py, from AHN) at the
+    // wharf level; the pilot ribbons are no longer built. Raycast the terrain instead.
+    const tg = geometryFromInterleaved(new Float32Array(fs.readFileSync(path.join(DATA, 'terrain.bin')).buffer), false, 'surf');
+    werf = new THREE.Mesh(tg, new THREE.MeshBasicMaterial());
+    werf.name = 'werf'; werf.updateMatrixWorld(true);
+  }
   // BASE DEFECT (T2 territory, do not fix in src/pilot.js): the werf terrace
   // ribbons are geometrically down-wound while their attribute normals point up,
   // so FrontSide culls the terrace top from above in the live app. The surface
@@ -90,13 +97,49 @@ function buildRoutes() {
   // ---- pedestrian: werf terrace mid-line on the +bank side ----
   // skip the end frames: their terrace quads start/end exactly at the frame, so a
   // ray on the boundary edge can miss by a float epsilon
-  const ped = frames.slice(1, -1).map((f, k) => {
-    const i = k + 1;
-    const inner = pilot.banks ? pilot.banks[i][0] : hw;
-    const off = inner + ww / 2;
-    const x = f.x + f.nx * off, z = f.z + f.nz * off;
-    return [x, surfaceY(werf, x, z), z];
-  });
+  let ped;
+  if (pilot.werf_source === 'ahn') {
+    // walk outward from the canal centre on each frame, find the stretch where the
+    // terrain sits at wharf level, and take its middle (on whichever bank has a werf)
+    const wy = pilot.levels.wharf;
+    const onWerf = (x, z) => {
+      downRay.ray.origin.set(x, 60, z);
+      const h = downRay.intersectObject(werf, false);
+      return h.length && Math.abs(h[0].point.y - wy) < 0.05;
+    };
+    ped = [];
+    for (const side of [1, -1]) {
+      const pts = [];
+      const fr = [];
+      for (let i = 1; i < frames.length - 2; i++) {
+        const f0 = frames[i], f1 = frames[i + 1];
+        for (let t = 0; t < 1; t += 1 / 3) {
+          const nx = f0.nx + (f1.nx - f0.nx) * t, nz = f0.nz + (f1.nz - f0.nz) * t, nl = Math.hypot(nx, nz);
+          fr.push({ x: f0.x + (f1.x - f0.x) * t, z: f0.z + (f1.z - f0.z) * t, nx: nx / nl, nz: nz / nl });
+        }
+      }
+      for (const f of fr) {
+        let a = null, b = null;
+        for (let o = 0.25; o <= 16; o += 0.25) {
+          const x = f.x + f.nx * o * side, z = f.z + f.nz * o * side;
+          if (onWerf(x, z)) { if (a === null) a = o; b = o; } else if (a !== null) break;
+        }
+        if (a !== null && b - a >= 1.0) {
+          const o = (a + b) / 2 * side, x = f.x + f.nx * o, z = f.z + f.nz * o;
+          pts.push([x, surfaceY(werf, x, z), z]);
+        }
+      }
+      if (pts.length > ped.length) ped = pts;
+    }
+  } else {
+    ped = frames.slice(1, -1).map((f, k) => {
+      const i = k + 1;
+      const inner = pilot.banks ? pilot.banks[i][0] : hw;
+      const off = inner + ww / 2;
+      const x = f.x + f.nx * off, z = f.z + f.nz * off;
+      return [x, surfaceY(werf, x, z), z];
+    });
+  }
 
   // ---- cyclist: across the Maartensbrug deck (local X = span), on the deck top ----
   const span = hw * 2 + 3;
@@ -109,7 +152,7 @@ function buildRoutes() {
   }
 
   return {
-    note: 'Heights raycast down onto each route\'s own surface (water.bin / pilot werf / Maartensbrug deck). Boat height = sprite hull+cabin above water for clearance checks.',
+    note: 'Heights raycast down onto each route\'s own surface (water.bin / werf terrace / Maartensbrug deck). Boat height = sprite hull+cabin above water for clearance checks.',
     routes: [
       { id: 'boat', surface: 'water', speed: 2.0, height: 1.2, points: boat },
       { id: 'cyclist', surface: 'street', speed: 4.0, height: 1.8, points: cyc },

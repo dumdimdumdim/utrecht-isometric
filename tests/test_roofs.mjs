@@ -116,7 +116,7 @@ for (const key of cells) {
 
 test('audit BEFORE: all 64 cells scanned; defective slanted roofs enumerated', () => {
   assert.equal(cells.length, 64);
-  assert.equal(before.slanted, 6671);
+  assert.equal(before.slanted, 6656);   // r13: 15 out-of-boundary buildings dropped (was 6671)
   // Known baked-data baseline (val3dity minor-code gate, rings healed at bake):
   // 39 slanted without any roof, 250 flat-only slanted, 0 lod1.3 fallbacks
   // (the 235 formerly-flagged lod2.2 models now bake their real pitched roofs).
@@ -299,6 +299,6 @@ test('root fix: every slanted building bakes a nonzero roof (exact ranges, no ba
     }
     if (!(area > 1e-6)) roofless++;
   }
-  assert.equal(slanted, 6671);
+  assert.equal(slanted, 6656);   // r13: was 6671 before out-of-boundary trim
   assert.equal(roofless, 0, 'no slanted building without a roof');
 });

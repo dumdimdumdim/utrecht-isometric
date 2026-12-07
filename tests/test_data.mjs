@@ -59,7 +59,9 @@ test('manifest cell count matches cells dict and every cell file exists (source-
   for (const key of Object.keys(manifest.cells)) {
     for (const s of ['w', 'r']) {
       const p = join(root, 'public', 'data', `cell_${key}_${s}.bin`);
-      assert.ok(readFileSync(p).length > 0, `cell ${key}_${s} present`);
+      // r13: a cell may be legitimately empty after out-of-boundary buildings were dropped
+      // (cell 2_-5); its file must still exist and match the manifest vertex count.
+      assert.equal(readFileSync(p).length / 36, manifest.cells[key][s], `cell ${key}_${s} present and matches manifest`);
     }
   }
 });
