@@ -5,10 +5,9 @@ Owner (screenshot with yellow outline, thread message 2026-12-09 10:18 UTC):
      -> the building leaves the generic facade-window pass (meta.nofacade = true) and gets two rows of
         custom tall windows, appended to cell_-1_-2_w.bin.
   2. The 'glass lantern' (dark box on the roof, step 5 of building_edits.py) is wrong and is NOT applied.
-     Instead the inner, lower roof section of the courtyard (yellow outline) becomes a flat glass roof:
-     the roof triangles of this building whose centre lies in the rectangle around the courtyard are
-     collapsed to zero area (indices kept, so r0/rn stay valid), and one flat light blue-grey glass plane
-     is appended to cell_-1_-2_r.bin.
+     Owner's second note (2026-12-09 11:07): do not draw a new roof, only repaint the existing roof
+     polygons inside the yellow line. The roof triangles of this building whose centre lies in the
+     rectangle around the courtyard get the pale blue-grey glass colour; geometry is not changed.
 
 Writes straight into public/data (the map), as the owner asked. Idempotent: if the building's meta
 already carries 'neude_patch', nothing is changed. Only cell_-1_-2_w.bin, cell_-1_-2_r.bin,
@@ -73,26 +72,15 @@ def main():
     R = np.fromfile(r_p, np.float32).reshape(-1, 3, 9).copy()
     w_base, r_base = len(W), len(R)
 
-    # ---- 1. roof: collapse this building's roof triangles inside the courtyard rectangle, add glass plane
-    cx, cz = b["cx"], b["cz"]
-    x0, x1 = cx - ROOF_RECT_HALF[0], cx + ROOF_RECT_HALF[0]
-    z0, z1 = cz - ROOF_RECT_HALF[1], cz + ROOF_RECT_HALF[1]
+    # ---- 1. roof: same triangles, new colour only (owner 2026-12-09: no new roof, repaint the polygons inside the yellow line)
     r_lo, r_hi = b["r0"], b["r0"] + b["rn"]
-    T = R[r_lo:r_hi]
-    cen = T.mean(1)
-    inside = (cen[:, 0] >= x0) & (cen[:, 0] <= x1) & (cen[:, 2] >= z0) & (cen[:, 2] <= z1)
-    ys = cen[inside, 1]
-    if len(ys) == 0:
-        raise SystemExit("no roof triangles inside the courtyard rectangle; check ROOF_RECT_HALF")
-    glass_y = float(np.median(ys))
-    collapsed = 0
-    for k in np.nonzero(inside)[0]:
-        t = r_lo + k
-        R[t, 1] = R[t, 0]
-        R[t, 2] = R[t, 0]
-        collapsed += 1
-    glass = quad_up((x0, glass_y, z0), (x0, glass_y, z1), (x1, glass_y, z1), (x1, glass_y, z0), GLASS_ROOF)
-    R = np.concatenate([R, glass])
+    outline = json.load(open(os.path.join(HERE, "library_neude_outline.json"), encoding="utf-8"))
+    rel = outline["roof_rel_indices"]          # triangles of this pand's roof range, from the owner's yellow line
+    if not all(0 <= k < b["rn"] for k in rel):
+        raise SystemExit("outline indices fall outside the building's roof range")
+    painted = len(rel)
+    idx = np.array(rel, np.int64) + r_lo
+    R[idx, :, 6:9] = GLASS_ROOF
 
     # ---- 2. walls: two rows of tall windows on the facade (generic windows are off for this building)
     base, top = b["base"], b["top"]
@@ -104,9 +92,7 @@ def main():
 
     summary = {
         "roof_triangles_in_building": int(r_hi - r_lo),
-        "roof_collapsed": collapsed,
-        "glass_plane_y": round(glass_y, 2),
-        "glass_rect_xz": [round(x0, 2), round(x1, 2), round(z0, 2), round(z1, 2)],
+        "roof_triangles_repainted_glass": painted,
         "window_tris_row1": int(len(row1)),
         "window_tris_row2": int(len(row2)),
         "w_tris_before": int(w_base), "r_tris_before": int(r_base),
@@ -127,7 +113,7 @@ def main():
     json.dump(man, open(man_p, "w", encoding="utf-8"), ensure_ascii=False)
 
     b["nofacade"] = True
-    b[MARK] = "v1: 2 rows of tall windows, courtyard glass roof, no lantern"
+    b[MARK] = "v3: 2 rows of tall windows; roof triangles inside the owner outline (library_neude_outline.json) repainted glass"
     json.dump(meta, open(meta_p, "w", encoding="utf-8"), ensure_ascii=False)
     print("applied to public/data")
 
