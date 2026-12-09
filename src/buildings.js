@@ -18,7 +18,7 @@ const winMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
 // All tiers share ONE InstancedMesh -> +0 draw calls. Idle renders stay 0 (on-demand).
 const WIN_CAP = 240000;     // r14: footprint facades give ~25 openings per building; the old 110k cap cut the city
 const MAX_PER_CELL = 8000;    // cached full-detail facade units per cell
-const DECIM_SPACING = 8;      // decimated tier: ~1 window per 8 m of facade (>= 1 per facade)
+const DECIM_SPACING = 4;      // decimated tier: ~1 window per 4 m of facade (was 8) (>= 1 per facade)
 const DECIM_QUOTA = 1500;     // district tier: decimated windows per visible cell
 const FAR_DECIM_QUOTA = 1200; // street tier: decimated windows per FAR cell
 const STREET_VH = 210;        // <= street full detail; above -> decimated
