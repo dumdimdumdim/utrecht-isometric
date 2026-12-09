@@ -54,6 +54,7 @@ const LOOSE_IDS = new Set([
   'NL.IMBAG.Pand.0344100000068704',
   'NL.IMBAG.Pand.0344100000069829',
   'NL.IMBAG.Pand.0344100000137802',
+  'NL.IMBAG.Pand.0344100000018367',  // Van Asch van Wijckskade 20 (owner 2026-12-09: half the windows missing)
 ]);
 
 // Blank wall patches of Nijntje (Centraal block, 0344100000154560): faces with windows at ~0-25% of their floors.
