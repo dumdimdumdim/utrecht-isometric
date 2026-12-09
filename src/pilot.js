@@ -306,7 +306,9 @@ export function createDomtoren(dom) {
   const block = add(new THREE.Mesh(passageBlockGeometry(W1, W1, P.block_h, P.width, P.spring), passageMat), 0);
   block.name = 'domtoren_passage';
   // paved floor inside the passage
-  const floor = add(new THREE.Mesh(new THREE.BoxGeometry(P.width - 0.04, 0.12, W1), stoneDark), 0.06);
+  // passage paving: same red-pink brick as the street footpaths (PALETTE.street), not the tower stone
+  const brickFloor = new THREE.MeshLambertMaterial({ color: new THREE.Color(...PALETTE.street) });
+  const floor = add(new THREE.Mesh(new THREE.BoxGeometry(P.width - 0.04, 0.12, W1), brickFloor), 0.06);
   floor.name = 'domtoren_passage_floor';
   // archivolt rings on both faces — thick, proud and DARK so the opening reads
   // clearly against the light tower stone.
