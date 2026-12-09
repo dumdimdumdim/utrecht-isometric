@@ -9,7 +9,6 @@ Run from the repo root:  DATA_DIR=/path/to/copy python3 scripts/pin_janskerk_cup
 """
 import json, math, os
 import numpy as np
-from cells_io import load27, save27
 
 D = os.environ.get('DATA_DIR', 'public/data')
 PAND = 'NL.IMBAG.Pand.0344100000078584'
@@ -24,9 +23,8 @@ if os.path.exists(MARK):
 
 meta = json.load(open(f'{D}/buildings_meta.json'))
 b = next(x for x in meta if x['id'] == PAND)
-cell = b['cell']
-f = f'{D}/cell_{cell}_r.bin'
-A, _indexed = load27(f)
+f = f'{D}/cell_{b["cell"]}_r.bin'
+A = np.fromfile(f, dtype=np.float32).reshape(-1, 27)
 R = A[b['r0']:b['r0'] + b['rn']].reshape(-1, 3, 9)
 c = R[:, :, [0, 1, 2]].mean(1)
 near = c[np.hypot(c[:, 0] - CX, c[:, 2] - CZ) < 4.0]
@@ -64,10 +62,12 @@ for i in range(4):
 
 if new:
     A = np.vstack([A, np.array(new, np.float32)])
-    save27(f, A, _indexed)
+    A.tofile(f)
 
 man = json.load(open(f'{D}/manifest.json'))
-man['cells'][cell]['r'] += 3 * len(new)
+for key in man['cells']:
+    for s_ in ('w', 'r'):
+        man['cells'][key][s_] = os.path.getsize(f'{D}/cell_{key}_{s_}.bin') // 36
 json.dump(man, open(f'{D}/manifest.json', 'w'))
 info = {'pand': PAND, 'ridge_y': round(Y0, 2), 'at': [CX, CZ], 'top_m': round(top + 1.5, 2), 'triangles': len(new)}
 json.dump(info, open(MARK, 'w'))

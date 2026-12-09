@@ -1,0 +1,125 @@
+{
+  "_about": "Tree additions for preview comments 'больше зелени и деревьев' / 'деревья внутри двора' (2026-12-08). Scene x,z metres. Added only where BGT says onbegroeidterreindeel (bare land) and not road. Skipped listed under 'skipped' with reason; check by hand.",
+  "species": {
+    "sp": "Tilia",
+    "nl": "Hollandse linde",
+    "h": 9.44,
+    "r": 1.82,
+    "s": 1.04,
+    "form": "round",
+    "pj": 2026
+  },
+  "points": [
+    {
+      "comment": 16,
+      "x": 337.8,
+      "z": -93.1
+    },
+    {
+      "comment": 17,
+      "x": 372.5,
+      "z": 21.1
+    },
+    {
+      "comment": 18,
+      "x": 519.8,
+      "z": 279.2
+    },
+    {
+      "comment": 19,
+      "x": 451.4,
+      "z": 460.5
+    },
+    {
+      "comment": 43,
+      "x": -99.9,
+      "z": 159.9
+    },
+    {
+      "comment": 44,
+      "x": 91.1,
+      "z": 399.5
+    },
+    {
+      "comment": 45,
+      "x": 140.9,
+      "z": 524.4
+    },
+    {
+      "comment": 46,
+      "x": -203.9,
+      "z": 56.0
+    },
+    {
+      "comment": 47,
+      "x": 334.8,
+      "z": 257.8
+    },
+    {
+      "comment": 48,
+      "x": 420.0,
+      "z": 94.0
+    },
+    {
+      "comment": 49,
+      "x": 301.0,
+      "z": -191.7
+    },
+    {
+      "comment": 51,
+      "x": 294.9,
+      "z": -593.6
+    },
+    {
+      "comment": 52,
+      "x": 293.4,
+      "z": -637.5
+    },
+    {
+      "comment": 53,
+      "x": 198.5,
+      "z": -632.8
+    },
+    {
+      "comment": 54,
+      "x": 76.9,
+      "z": -624.1
+    },
+    {
+      "comment": 55,
+      "x": 111.6,
+      "z": -582.7
+    },
+    {
+      "comment": 56,
+      "x": -25.7,
+      "z": -75.8
+    }
+  ],
+  "skipped": [
+    {
+      "comment": 15,
+      "x": 448.4,
+      "z": -142.7,
+      "land": false,
+      "road": true,
+      "green": true
+    },
+    {
+      "comment": 50,
+      "x": 280.6,
+      "z": -536.2,
+      "land": false,
+      "road": false,
+      "green": false
+    },
+    {
+      "comment": 57,
+      "x": 60.0,
+      "z": 291.2,
+      "land": false,
+      "road": false,
+      "green": false
+    }
+  ]
+}

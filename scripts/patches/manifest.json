@@ -1,8 +1,130 @@
 {
-  "patches": [
-    {"script": "scripts/patches/pin_jacobikerk_spire.py", "what": "Jacobikerk spire to 63 m (Pand 0344100000027479 tower top), roof cell"},
-    {"script": "scripts/patches/pin_stadhuis_facade.py", "what": "Stadhuis canal facade: pediment and four columns (Pand 0344100000016958), wall cell"},
-    {"script": "scripts/patches/pin_janskerk_cupola.py", "what": "Janskerk white belfry with dome on the choir ridge (Pand 0344100000078584), roof cell"}
-  ],
-  "run": "from the repo root, in this order: DATA_DIR=public/data python3 <script>; each is idempotent; cell files may be IDX1 (handled by cells_io.py)"
+  "_about": "Ordered list of patch steps applied on top of the frozen baseline (published state, main 928d557). Each step must be idempotent. Run order = list order. Currently applied by hand or by scripts/prison_patches.py; this file is the record, not a runner.",
+  "steps": [
+    {
+      "script": "scripts/prison_blind_walls.py",
+      "via": "prison_patches.py",
+      "idempotent": true,
+      "note": "replaces meta blind of the Wolvenplein building"
+    },
+    {
+      "script": "scripts/prison_base_fix.py",
+      "via": "prison_patches.py",
+      "idempotent": true,
+      "note": "guard flag base_fix in meta (added 89c2798)"
+    },
+    {
+      "script": "scripts/prison_blind_extra.py",
+      "via": "prison_patches.py",
+      "idempotent": true,
+      "note": "skips segments already present (89c2798)"
+    },
+    {
+      "script": "scripts/pins.json",
+      "via": "prison_patches.py",
+      "idempotent": true,
+      "note": "hand-set bases and blind segments"
+    },
+    {
+      "script": "scripts/apply_baseline.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "restores per-building meta from scripts/baseline_meta.json; does not touch cell_*.bin"
+    },
+    {
+      "script": "scripts/patches/water_extra_corridors.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "NOT APPLIED to public/data. Removes corridor-only water (mask scripts/patches/water_extra_mask.geojson) from water.bin. Visual check (_sample/river-fix/review/patch_mask_check.png) shows it also trims canal edges beside Oudegracht/Singel: pending review of the mask."
+    },
+    {
+      "script": "scripts/patches/trees_add_comments.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "NOT APPLIED to public/data. Adds 17 Tilia at comment points (config trees_add_comments.json, log review/trees_log.md). Sample output: _sample/river-fix/data_trees/trees.json. #15, #50, #57 skipped (see config)."
+    },
+    {
+      "script": "scripts/patches/quay_werf_lower.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "ОТМЕНЁН (владелец 2026-12-08 20:51: набережная неправильна, откат высот). Файлы сохранены, не применять. Превью :8010 возвращён на public/data. NOT APPLIED to public/data. Lowers wharf/bank vertices (y<=0.9) within 15 m of comments #40-42 to 0.0 m NAP (owner card 2026-12-08 20:22 UTC). XY unchanged. Sample: _sample/river-fix/data_quay/terrain.bin (not committed, 124 MB). Log: review/quay_werf_log.md.",
+      "status": "отменён"
+    },
+    {
+      "script": "scripts/patches/oudegracht_corridor_bgt.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "ОТМЕНЁН (владелец 2026-12-08 20:51: набережная неправильна, откат высот). Файлы сохранены, не применять. Превью :8010 возвращён на public/data. Builds scripts/patches/oudegracht_corridor.geojson from BGT waterdeel and overbruggingsdeel (main repo data/raw/bgt). Run before oudegracht_werven_deep.py.",
+      "status": "отменён"
+    },
+    {
+      "script": "scripts/patches/oudegracht_werven_deep.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "ОТМЕНЁН (владелец 2026-12-08 20:51: набережная неправильна, откат высот). Файлы сохранены, не применять. Превью :8010 возвращён на public/data. DO NOT APPLY: regression (review/height_regression.md). Lowers all terrain vertices y<=0.9 in corridor, including wall/bank triangles (5075 of 16559 changed tris became ramps). Preview 8010 rolled back to base data. Needs a rule that lowers only flat triangles (all vertices <=0.9).",
+      "status": "отменён"
+    },
+    {
+      "script": "scripts/patches/height_bands_shift.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "ОТМЕНЁН (владелец 2026-12-08 20:51: набережная неправильна, откат высот). Файлы сохранены, не применять. Превью :8010 возвращён на public/data. NOT APPLIED to public/data. Clean-base approach (owner 2026-12-08 20:44): shift vertices with y in [0.40, 0.95] (water 0.5, bed 0.5, werf/bank 0.8, green 0.8) down by 0.30 m in terrain, water, streets, green; y >= 2.9 (quay, street, walls) untouched; XY unchanged. Reads public/data (read only), writes _sample/river-fix/data_shift. Log review/height_bands_log.md, base values review/height_bands_base.md. Frames: review/shift_dom_before_8001.jpg / shift_dom_after_8010.jpg.",
+      "status": "отменён"
+    },
+    {
+      "script": "scripts/patches/stadskraan_jib_restore.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "NOT APPLIED to public/data. Adds the Stadskraan crane jib back (owner 2026-12-08 20:56: 'стрелу на кран добавляй, вот фото'): 96 triangles in cell -3_-2_r.bin, colour (0.21,0.19,0.18), boom 9 m from the cap over the canal, cable and hook. Old 'no jib' rule cancelled. Writes _sample/river-fix/data_jib (not committed). Log review/stadskraan_jib_log.md. Frames review/stadskraan_jib_before_8001.jpg / after_8010.jpg."
+    },
+    {
+      "script": "scripts/patches/building_edits.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "NOT APPLIED to public/data. Owner table, steps 1/2/4/5 (--step N, cumulative into _sample/river-fix/data_bld, applied.json per step). Step 1: shopfront glazing band on 139916, 142375, 011708 (walls only; roof water untouched). Steps 2, 4, 5 are added as they are run. Frames review/building_steps/."
+    },
+    {
+      "script": "scripts/patches/oude_hortus_erf.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "NOT APPLIED to public/data. Oude Hortus (comment 19, erf G0344.7efe1508fee74282bb0dde669ce2e190): paving to grass in terrain.bin, 6 Tilia on the grid. Re-run adds no trees (fixed in this step). Output _sample/river-fix/data_bld."
+    },
+    {
+      "script": "scripts/patches/building_edits.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "Step 4 (orangery 0344100000115439): three gable glass roofs and a brick chimney, appended to cell 1_1 roof file. Output _sample/river-fix/data_bld."
+    },
+    {
+      "script": "scripts/patches/building_edits.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "Step 5 (library 0344100000040699): glass lantern 10x10 m with pyramid roof, appended to cell -1_-2 roofs. Output _sample/river-fix/data_bld."
+    },
+    {
+      "script": "scripts/patches/building_edits.py",
+      "via": "manual",
+      "idempotent": true,
+      "status": "отменён",
+      "note": "CANCELLED by owner choice 2026-12-09 05:23 in favour of the full rebuild below. Step 3 (Stadsschouwburg 0344100000053440, photo of comment 13): 8 windows on the right half of the long front, low entrance band and sparse windows on the end. Facade is many small triangles in 206 planes, so only a few windows fit. The change is barely visible at zoom 16. NOT finished: needs a rebuild of the facade. Output _sample/river-fix/data_bld."
+    },
+    {
+      "script": "scripts/patches/building_edits.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "Step 3 v2 (Stadsschouwburg 0344100000053440): full facade rebuild per owner choice. Wall triangles kept (meta ranges valid), new facade layer: tall windows on the right half of the long front, low entrance and sparse windows on the end. Coverage-raster windows follow stepped walls. Caveat: src/facades.js already puts procedural windows on every building; the blank left half needs a meta.blind segment (renderer side) to show as in the photo. Output _sample/river-fix/data_bld."
+    },
+    {
+      "script": "scripts/patches/theatre_blind.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "Blind left half of the Stadsschouwburg front (0344100000053440): meta.blind segments in a copy of buildings_meta.json (_sample/river-fix/data_bld). Preview app now uses a real copy of src (_sample/river-fix/app/src), not the repo symlink. Frame shows no visible change at this view; not verified that the blind segment covers procedural openings. Open."
+    },
+    {
+      "script": "scripts/patches/building_edits.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "Step 2 reduced to Tivoli (0344100000047923) only: Agnietenstraat (0344100000154560) removed, its procedural facade already has windows, the extra layer doubled them and was invisible. Tivoli windows now 1556 triangles (facade grouping changed)."
+    }
+  ]
 }

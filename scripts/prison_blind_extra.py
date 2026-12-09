@@ -15,6 +15,8 @@ b = next(x for x in meta if x['id'] == BID)
 for x, z, ry in EXTRA:
     nx, nz = math.sin(ry), math.cos(ry)
     tx, tz = -nz, nx
-    b['blind'].append([round(x - tx * 0.5, 2), round(z - tz * 0.5, 2), round(x + tx * 0.5, 2), round(z + tz * 0.5, 2), round(nx, 3), round(nz, 3)])
+    seg = [round(x - tx * 0.5, 2), round(z - tz * 0.5, 2), round(x + tx * 0.5, 2), round(z + tz * 0.5, 2), round(nx, 3), round(nz, 3)]
+    if seg not in b['blind']:   # idempotent: a rerun on already patched data adds nothing
+        b['blind'].append(seg)
 json.dump(meta, open(f'{D}/buildings_meta.json', 'w'), separators=(',', ':'))
 print('blind entries', len(b['blind']))

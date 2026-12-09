@@ -10,6 +10,8 @@ D = os.environ.get('DATA_DIR', 'public/data')   # build dir when run by prison_p
 BID = 'NL.IMBAG.Pand.0344100000073654'
 meta = json.load(open(f'{D}/buildings_meta.json'))
 b = next(x for x in meta if x['id'] == BID)
+if b.get('base_fix'):   # already applied: the selection below would move the fixed vertices again
+    print('base_fix already applied, skip'); raise SystemExit(0)
 P = []
 for n in ('terrain', 'streets', 'green'):
     t = np.fromfile(f'{D}/{n}.bin', dtype=np.float32).reshape(-1, 3, 9)
@@ -40,4 +42,6 @@ for t in range(sl.shape[0]):
         sl[t, k, 1] = g
 a[b['w0']: b['w0'] + b['wn']] = sl
 a.tofile(path)
+b['base_fix'] = True   # marker, read by the guard above
+json.dump(meta, open(f'{D}/buildings_meta.json', 'w'), separators=(',', ':'))
 print('moved vertices', len(moved), 'range', round(min(moved), 2) if moved else None, round(max(moved), 2) if moved else None)

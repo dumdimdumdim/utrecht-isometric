@@ -9,7 +9,6 @@ Run from the repo root:  DATA_DIR=/path/to/copy python3 scripts/pin_stadhuis_fac
 """
 import json, math, os
 import numpy as np
-from cells_io import load27, save27
 
 D = os.environ.get('DATA_DIR', 'public/data')
 PAND = 'NL.IMBAG.Pand.0344100000016958'
@@ -27,7 +26,7 @@ meta = json.load(open(f'{D}/buildings_meta.json'))
 b = next(x for x in meta if x['id'] == PAND)
 cell = b['cell']
 f = f'{D}/cell_{cell}_w.bin'
-A, _indexed = load27(f)
+A = np.fromfile(f, dtype=np.float32).reshape(-1, 27)
 Wt = A[b['w0']:b['w0'] + b['wn']].reshape(-1, 3, 9)
 ground = b['base']
 
@@ -104,10 +103,12 @@ for t_ in (0.36, 0.45, 0.55, 0.64):
 
 if new:
     A = np.vstack([A, np.array(new, np.float32)])
-    save27(f, A, _indexed)
+    A.tofile(f)
 
 man = json.load(open(f'{D}/manifest.json'))
-man['cells'][cell]['w'] += 3 * len(new)
+for key in man['cells']:
+    for s_ in ('w', 'r'):
+        man['cells'][key][s_] = os.path.getsize(f'{D}/cell_{key}_{s_}.bin') // 36
 json.dump(man, open(f'{D}/manifest.json', 'w'))
 info = {'pand': PAND, 'facade_len_m': round(L, 2), 'eave_y': round(eave, 2), 'normal': [round(float(x), 3) for x in normal], 'triangles': len(new)}
 json.dump(info, open(MARK, 'w'))
