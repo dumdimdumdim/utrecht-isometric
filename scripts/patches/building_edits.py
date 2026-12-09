@@ -28,6 +28,7 @@ Usage:
 """
 import argparse, json, os
 import numpy as np
+from shapely.geometry import MultiPoint
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.realpath(os.path.join(HERE, "..", ".."))
@@ -35,7 +36,8 @@ FROZEN = os.path.realpath(os.path.join(ROOT, "public", "data"))
 
 GLASS = np.array([0.16, 0.21, 0.27], np.float32)        # dark upper-floor glass
 SHOP = np.array([0.23, 0.30, 0.37], np.float32)         # shopfront glazing, a bit lighter
-GLASS_ROOF = np.array([0.55, 0.70, 0.80], np.float32)   # orangery roofs, light glass
+GLASS_WALL = np.array([0.78, 0.87, 0.91], np.float32)   # orangery walls, pale glass (owner 2026-12-09)
+GLASS_ROOF = np.array([0.90, 0.95, 0.98], np.float32)   # orangery roofs, pale translucent glass (v2)
 LANTERN = np.array([0.66, 0.80, 0.88], np.float32)      # library lantern
 BRICK = np.array([0.55, 0.36, 0.30], np.float32)        # chimney
 
@@ -52,6 +54,9 @@ STEPS = {
         "ops": [("0344100000053440", "theatre")]},
     5: {"name": "фонарь библиотеки 0344100000040699",
         "ops": [("0344100000040699", "lantern")]},
+    6: {"name": "оранжерея 0344100000115439: стены из стекла (владелец, 2026-12-09)",
+        # walls recoloured to pale glass; nofacade = no procedural window pass on this building
+        "ops": [("0344100000115439", "glasswalls")]},
 }
 
 
@@ -71,16 +76,57 @@ def _unit(v):
     return v / np.linalg.norm(v)
 
 
-def gable_x(x0, x1, zc, w, ye, h, col):
-    """Gable glass roof along x: eaves at height ye, ridge at ye+h, width w in z centred on zc."""
-    za, zb, ry = zc - w / 2, zc + w / 2, ye + h
-    na, nb = _unit([0, h, -w / 2]), _unit([0, h, w / 2])
+def _face_normal(a, b, c, hint):
+    """Unit normal of triangle a,b,c, flipped to point along hint (outward)."""
+    n = np.cross(np.subtract(b, a), np.subtract(c, a)).astype(float)
+    n /= np.linalg.norm(n)
+    return -n if np.dot(n, hint) < 0 else n
+
+
+def gable_z(z0, z1, xc, w, ye, h, col):
+    """Glass ridge roof along z: ridge at x = xc, width w in x, eaves at height ye, ridge at ye+h.
+    Both ends (z0 back, z1 front) are closed by a vertical gable triangle. Normals are the real plane
+    normals, outward (the earlier gable_x used wrong normals and rendered dark)."""
+    xa, xb, ry = xc - w / 2, xc + w / 2, ye + h
+    A = [(xa, ye, z0), (xa, ye, z1), (xc, ry, z1), (xc, ry, z0)]
+    B = [(xc, ry, z0), (xc, ry, z1), (xb, ye, z1), (xb, ye, z0)]
+    nA = _face_normal(A[0], A[1], A[2], (-1, 1, 0))
+    nB = _face_normal(B[0], B[1], B[2], (1, 1, 0))
     out = [
-        quad((x0, ye, za), (x1, ye, za), (x1, ry, zc), (x0, ry, zc), na, col),
-        quad((x0, ry, zc), (x1, ry, zc), (x1, ye, zb), (x0, ye, zb), nb, col),
-        tri((x0, ye, za), (x0, ye, zb), (x0, ry, zc), (-1, 0, 0), col)[None],
-        tri((x1, ye, za), (x1, ry, zc), (x1, ye, zb), (1, 0, 0), col)[None],
+        quad(*A, nA, col),
+        quad(*B, nB, col),
+        tri((xa, ye, z0), (xb, ye, z0), (xc, ry, z0), (0, 0, -1), col)[None],
+        tri((xa, ye, z1), (xc, ry, z1), (xb, ye, z1), (0, 0, 1), col)[None],
     ]
+    return np.concatenate(out)
+
+
+def rot_tris(T, cx, cz, phi):
+    """Rotate triangles (N,3,9) about the vertical axis by phi and move the origin to (cx, cz).
+    Local z axis maps to (sin phi, cos phi). Positions and normals are both rotated."""
+    c, s = np.cos(phi), np.sin(phi)
+    out = T.astype(np.float64).copy()
+    for i in (0, 3):                           # x,z of positions and of normals
+        X, Z = T[..., i].astype(float), T[..., i + 2].astype(float)
+        out[..., i] = X * c + Z * s
+        out[..., i + 2] = -X * s + Z * c
+    out[..., 0] += cx
+    out[..., 2] += cz
+    return out
+
+
+def cylinder(cx, cz, r, y0, y1, n, col):
+    """Round chimney: n vertical facets from y0 to y1 and a flat top cap."""
+    out = []
+    ang = [2 * np.pi * i / n for i in range(n + 1)]
+    for i in range(n):
+        a0, a1 = ang[i], ang[i + 1]
+        p0 = (cx + r * np.cos(a0), cz + r * np.sin(a0))
+        p1 = (cx + r * np.cos(a1), cz + r * np.sin(a1))
+        am = (a0 + a1) / 2
+        nn = (np.cos(am), 0.0, np.sin(am))
+        out.append(quad((p0[0], y0, p0[1]), (p1[0], y0, p1[1]), (p1[0], y1, p1[1]), (p0[0], y1, p0[1]), nn, col))
+        out.append(tri((cx, y1, cz), (p0[0], y1, p0[1]), (p1[0], y1, p1[1]), (0, 1, 0), col)[None])
     return np.concatenate(out)
 
 
@@ -386,18 +432,56 @@ def main():
                        f"{len(add_tall)} тр.; торец, вход внизу: {len(add_door)} тр.; торец, редкие окна вверху: "
                        f"{len(add_end)} тр.; левая половина глухая")
         elif kind == "orangery":
+            # v3 (owner, 2026-12-09): the roof is aligned with the building footprint, and the chimney stands
+            # at the centre of the roof in both directions. The footprint is the convex hull of the wall
+            # triangles; its minimum rotated rectangle gives the frame. Four parallel glass ridges run along
+            # the frame's short edge direction (e2), gables at the e2 ends; chimney at the centre.
+            # Existing triangles are not touched.
             R = read_cell(src, out, key, "r")
-            x0, x1 = b["minx"] + 4.0, b["maxx"] - 4.0
+            if np.any(np.all(np.isclose(R[:, 0, 6:9], GLASS_ROOF, atol=1e-4), axis=1)):
+                log.append("- оранжерея: стеклянные крыши уже есть в ячейке, пропуск")
+                continue
+            W = read_cell(src, out, key, "w")
+            wt = W[b["w0"]: b["w0"] + b["wn"]]
+            hull = MultiPoint([tuple(p) for p in wt[:, :, [0, 2]].reshape(-1, 2)]).convex_hull
+            mrr = np.array(hull.minimum_rotated_rectangle.exterior.coords)
+            e1, e2 = mrr[1] - mrr[0], mrr[2] - mrr[1]
+            L1, L2 = float(np.linalg.norm(e1)), float(np.linalg.norm(e2))
+            cen = np.array(hull.centroid.coords[0])
+            # v4 (owner, 2026-12-09): ridges turned 90 deg, so they run along e1 (the 32 m edge) and are
+            # spaced across e2. Local z axis -> e1 direction; ridge length half = L1/2-1, spacing half = L2/2-1.
+            phi = float(np.arctan2(e1[0], e1[1]))
+            hx, hz = L2 / 2 - 1.0, L1 / 2 - 1.0             # 1 m inset from the walls
             ye = b["top"]
-            add = [gable_x(x0, x1, zc, 9.0, ye, 2.8, GLASS_ROOF) for zc in (428.0, 442.0, 456.0)]
-            add.append(box(456.0, 442.0, 1.2, 1.2, ye, ye + 5.0, BRICK))
-            add = np.concatenate(add).astype(np.float32)
+            n_r = 4
+            w = 2 * hx / n_r
+            add = [gable_z(-hz, hz, -hx + w * (k + 0.5), w, ye, 2.8, GLASS_ROOF) for k in range(n_r)]
+            add.append(cylinder(0.0, 0.0, 0.6, ye, ye + 10.0, 12, BRICK))   # round chimney, 10 m above eaves (v4)
+            add = rot_tris(np.concatenate(add), cen[0], cen[1], phi).astype(np.float32)
             R = np.concatenate([R, add])
             manifest["cells"][key]["r"] = write_cell(out, key, "r", R)
             touched.add(key)
-            log.append(f"- {b['id'][-10:]} ({key}): три двускатные стеклянные крыши (x {x0:.1f}..{x1:.1f}, "
-                       f"z 428/442/456, ширина 9 м, конёк +2.8 м от карниза {ye}), труба 1.2 м до {ye + 5.0:.1f}: "
-                       f"{len(add)} треугольников")
+            log.append(f"- {b['id'][-10:]} ({key}): {n_r} стеклянные двускатные крыши по контуру здания "
+                       f"(контур {L1:.1f} x {L2:.1f} м, поворот {np.degrees(phi):.1f}°, центр {cen[0]:.2f}, {cen[1]:.2f}), "
+                       f"ширина гребня {w:.2f} м, конёк +2.8 м от карниза {ye}; круглая труба r 0.6 м в центре крыши "
+                       f"до {ye + 10.0:.1f}: {len(add)} треугольников")
+        elif kind == "glasswalls":
+            # Walls of the orangery are the building's own triangles (w0..w0+wn): recolour them to glass.
+            # The meta flag nofacade (written by this step into out-dir/buildings_meta.json) stops the
+            # procedural window pass, so the glass wall is not covered by a window grid.
+            W = read_cell(src, out, key, "w")
+            sl = slice(b["w0"], b["w0"] + b["wn"])
+            W[sl, :, 6:9] = GLASS_WALL
+            manifest["cells"][key]["w"] = write_cell(out, key, "w", W)
+            touched.add(key)
+            meta_path = os.path.join(out, "buildings_meta.json")
+            meta_out = json.load(open(meta_path if os.path.exists(meta_path) else os.path.join(src, "buildings_meta.json"), encoding="utf-8"))
+            for m in meta_out:
+                if m["id"] == b["id"]:
+                    m["nofacade"] = True
+            json.dump(meta_out, open(meta_path, "w", encoding="utf-8"), ensure_ascii=False)
+            log.append(f"- {b['id'][-10:]} ({key}): стены {b['wn']} треугольников перекрашены в стекло {tuple(GLASS_WALL)}, "
+                       f"nofacade=true (без окон по процедуре)")
         elif kind == "lantern":
             R = read_cell(src, out, key, "r")
             cx, cz = b["cx"], b["cz"]
