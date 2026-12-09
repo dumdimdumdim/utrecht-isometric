@@ -20,6 +20,54 @@ const CORNICE_GAP = 0.5, PROUD = 0.06;
 const SHARED_OFF = 0.3;      // max offset between two coincident wall lines (m)
 const SHARED_DY = 3.0;       // min vertical overlap for a shared wall (m)
 
+// 24 residential buildings on named streets with too few windows (review/facade-sample/loose_coverage_ids.json)
+const LOOSE_IDS = new Set([
+  'NL.IMBAG.Pand.0344100000070353',  // Janskerkhof 3 (Faculteit Rechten), gabled pink front
+  'NL.IMBAG.Pand.0344100000054260',  // neighbour on Janskerkhof
+  // Nicolaaskerkhof square, small houses on the south-west side (base windows 51-61% of expected; 150 m2 threshold dropped)
+  'NL.IMBAG.Pand.0344100000040876',
+  'NL.IMBAG.Pand.0344100000034120',
+  'NL.IMBAG.Pand.0344100000076162',
+  'NL.IMBAG.Pand.0344100000042586',
+  'NL.IMBAG.Pand.0344100000012015',
+  'NL.IMBAG.Pand.0344100000001245',
+  'NL.IMBAG.Pand.0344100000010612',
+  'NL.IMBAG.Pand.0344100000011146',
+  'NL.IMBAG.Pand.0344100000012471',
+  'NL.IMBAG.Pand.0344100000013961',
+  'NL.IMBAG.Pand.0344100000015809',
+  'NL.IMBAG.Pand.0344100000022358',
+  'NL.IMBAG.Pand.0344100000022925',
+  'NL.IMBAG.Pand.0344100000026007',
+  'NL.IMBAG.Pand.0344100000026639',
+  'NL.IMBAG.Pand.0344100000026666',
+  'NL.IMBAG.Pand.0344100000027632',
+  'NL.IMBAG.Pand.0344100000028756',
+  'NL.IMBAG.Pand.0344100000029226',
+  'NL.IMBAG.Pand.0344100000030710',
+  'NL.IMBAG.Pand.0344100000030803',
+  'NL.IMBAG.Pand.0344100000031277',
+  'NL.IMBAG.Pand.0344100000039750',
+  'NL.IMBAG.Pand.0344100000040956',
+  'NL.IMBAG.Pand.0344100000044566',
+  'NL.IMBAG.Pand.0344100000047377',
+  'NL.IMBAG.Pand.0344100000068704',
+  'NL.IMBAG.Pand.0344100000069829',
+  'NL.IMBAG.Pand.0344100000137802',
+]);
+
+// Blank wall patches of Nijntje (Centraal block, 0344100000154560): faces with windows at ~0-25% of their floors.
+// Only these faces skip the coverage test; matched by wall normal and offset.
+const FILL_FACES = [
+  { id: 'NL.IMBAG.Pand.0344100000154560', nx: -0.82, nz: 0.58, off: -24.4 },
+  { id: 'NL.IMBAG.Pand.0344100000154560', nx: -0.82, nz: 0.58, off: -24.7 },
+  { id: 'NL.IMBAG.Pand.0344100000154560', nx: -0.84, nz: 0.55, off: -48.0 },
+];
+function isFillFace(face, meta) {
+  if (!meta) return false;
+  return FILL_FACES.some((g) => g.id === meta.id && Math.abs(g.nx - face.nx) < 0.03 && Math.abs(g.nz - face.nz) < 0.03 && Math.abs(g.off - face.off) < 0.3);
+}
+
 // Build planar wall faces per building. A face keeps the triangles' vertices (x,y,z) so it
 // can be measured in any horizontal basis later.
 function collectFaces(pos, nor, idx, owner, triCount, fn) {
@@ -123,7 +171,9 @@ function coverageAt(face, h) {
 const inCov = (cov, p) => cov.some(([a, b]) => a <= p + 1e-6 && b >= p - 1e-6);
 
 // An opening [s0,s1] x [y0,y1] is kept only if its bottom and top edges are backed by wall.
-function supportedOpening(face, s0, s1, y0, y1) {
+// Loose coverage (preview sample only): for the buildings in LOOSE_IDS the coverage test is skipped.
+function supportedOpening(face, s0, s1, y0, y1, loose = false) {
+  if (loose) return true;
   const cl = coverageAt(face, y0 + 0.02), ch = coverageAt(face, y1 - 0.02);
   for (const p of [s0 + 0.02, (s0 + s1) / 2, s1 - 0.02]) {
     if (!inCov(cl, p) || !inCov(ch, p)) return false;
@@ -170,6 +220,7 @@ export function facadeUnitsFootprint(pos, nor, idx, owner, buildings) {
   const out = [];
   for (const [bi, segs] of perBuilding) {
     const start = out.length;
+    const loose = !!(buildings[bi] && LOOSE_IDS.has(buildings[bi].id));
     let door = null;
     for (const sg of segs) {
       if (sg.b - sg.a < MIN_DOOR_LEN) continue;
@@ -198,7 +249,7 @@ export function facadeUnitsFootprint(pos, nor, idx, owner, buildings) {
         if (yc + WIN_H / 2 > cap) break;
         for (const s of positions) {
           if (f === 0 && doorS !== null && face === door.face && Math.abs(s - doorS) < DOOR_W / 2 + WIN_W / 2 + 0.2) continue;
-          if (!supportedOpening(face, s - WIN_W / 2, s + WIN_W / 2, yc - WIN_H / 2, yc + WIN_H / 2)) continue;
+          if (!supportedOpening(face, s - WIN_W / 2, s + WIN_W / 2, yc - WIN_H / 2, yc + WIN_H / 2, loose || isFillFace(face, buildings[bi]))) continue;
           emit(out, face, s, yc, WIN_W, WIN_H, 'window');
         }
       }
