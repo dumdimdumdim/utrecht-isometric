@@ -19,6 +19,7 @@ export default defineConfig({
         index: resolve(root, 'index.html'),
         export: resolve(root, 'export.html'),
         viewer: resolve(root, 'viewer.html'),
+        painted: resolve(root, 'painted.html'),
       },
     },
   },

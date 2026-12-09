@@ -7,7 +7,9 @@ import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../e
 import { createMotionLayer } from './motion.js';
 import { createCards } from './cards.js';
 
-const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
+const DEF_BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
+// painted.html sets window.TILE_SET = 'tiles_painted' (colour tiles only; depth/id/cards stay in tiles/).
+const BASE = window.TILE_SET ? DEF_BASE.replace('tiles/', window.TILE_SET + '/') : DEF_BASE;
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
