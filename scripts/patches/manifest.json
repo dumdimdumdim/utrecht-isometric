@@ -125,6 +125,12 @@
       "via": "manual",
       "idempotent": true,
       "note": "Step 2 reduced to Tivoli (0344100000047923) only: Agnietenstraat (0344100000154560) removed, its procedural facade already has windows, the extra layer doubled them and was invisible. Tivoli windows now 1556 triangles (facade grouping changed)."
+    },
+    {
+      "script": "scripts/patches/van_asch_sliver_normals.py",
+      "via": "manual",
+      "idempotent": true,
+      "note": "Van Asch van Wijckskade 20 (0344100000018367): 8 zero-area sliver wall triangles get normal (0,1,0) in cell_0_-4_w.bin, so facades.js no longer pulls the canal-front face 0.7 m inside the wall; the hidden windows of the 18 m panel x 72-89 show. Only this building's openings change (checked by simulating the whole cell); its door moves to the courtyard side."
     }
   ]
 }
