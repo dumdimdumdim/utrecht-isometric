@@ -51,12 +51,15 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
+// Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
+// screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
+const SETS = { sloep: { len: 5.5 } };
 const FLEET = [   // phases spread over the 2*len ping-pong cycle so some boat is always in view
   { id: 'motorboat', kind: 'motorboat', phase: 0, speed: 2.0, lat: 0.5 },
-  { id: 'rowboat', kind: 'rowboat', phase: 180, speed: 1.1, lat: 0.5 },
+  { id: 'rowboat', kind: 'sloep', set: 'sloep', phase: 180, speed: 1.3, lat: 0.5 },
   { id: 'barge', kind: 'barge', phase: 360, speed: 1.4, lat: 0.5 },
   { id: 'motorboat2', kind: 'motorboat', phase: 540, speed: 1.8, lat: 0.5 },
-  { id: 'rowboat2', kind: 'rowboat', phase: 720, speed: 1.0, lat: 0.5 },
+  { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 720, speed: 1.2, lat: 0.5 },
   { id: 'barge2', kind: 'barge', phase: 900, speed: 1.3, lat: 0.5 },
 ];
 
@@ -66,6 +69,20 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   const useSprites = !!opts.boatSprites;
   let enabled = true;
   const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
+  const sets = {};                         // set -> [{img, h, axisPx, mx, my}]
+  async function loadSets() {
+    for (const name of Object.keys(SETS)) {
+      try {
+        const ix = await fetch(SPRITE_BASE + name + '/index.json').then(r => r.json());
+        sets[name] = await Promise.all(ix.sprites.map(c => new Promise(res => {
+          const img = new Image();
+          img.onload = () => res({ img, h: c.h, axisPx: c.axisPx, mx: c.cx, my: c.cy });
+          img.onerror = () => res(null);
+          img.src = SPRITE_BASE + name + '/' + c.file;
+        }))).then(a => a.filter(Boolean));
+      } catch (e) { /* set missing: boats of that kind are skipped */ }
+    }
+  }
   function loadSprites() {
     return Promise.all(Object.keys(BOAT_KINDS).map(kind => new Promise(res => {
       const img = new Image();
@@ -117,10 +134,11 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     });
     if (useSprites) {
       await loadSprites();
+      await loadSets();
       // replace the single vector boat by the sprite fleet on the same route
       const base = routes.find(rt => rt.id === 'boat');
       routes = routes.filter(rt => rt.id !== 'boat');
-      if (base) for (const f of FLEET) if (sprites[f.kind]) routes.push({ ...base, ...f, sprite: f.kind });
+      if (base) for (const f of FLEET) if (f.set ? (sets[f.set] && sets[f.set].length) : sprites[f.kind]) routes.push({ ...base, ...f, sprite: f.set ? null : f.kind });
     }
   }
   function pose(rt) {
@@ -200,9 +218,28 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       const [lx, ly] = worldToPixel(frame, L, p);
       const sx = (lx / k - view.cx) * view.z + vw / 2;
       const sy = (ly / k - view.cy) * view.z + vh / 2;
-      const spr = rt.sprite ? sprites[rt.sprite] : null;
-      let w, h, sc = 1, rot = 0, sflip = false;
-      if (spr) {
+      const [qx, qy] = worldToPixel(frame, L, [p[0] + tan[0], p[1], p[2] + tan[1]]);
+      let spr = rt.sprite ? sprites[rt.sprite] : null;
+      let w, h, sc = 1, rot = 0, sflip = false, setPick = null;
+      if (rt.set) {
+        // nearest drawn heading (or its mirror), small remainder rotated (<= 25 deg)
+        const a = Math.atan2(-(qy - ly), qx - lx) * 180 / Math.PI;
+        const dd = (x) => ((x % 360) + 540) % 360 - 180;
+        let best = null;
+        for (const c of sets[rt.set]) {
+          for (const fl of [false, true]) {
+            const hh = fl ? 180 - c.h : c.h, d = dd(a - hh);
+            if (!best || Math.abs(d) < Math.abs(best.d)) best = { c, fl, d };
+          }
+        }
+        spr = best.c;
+        setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
+        // screen length of the hull along its heading (foreshortened), in device px
+        const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
+        sc = Math.max(SETS[rt.set].len * per, 12 * dpr) / spr.axisPx;
+        const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
+        w = h = side;
+      } else if (spr) {
         // true size, but never shorter than MIN_CSS css px on screen (overview zooms
         // would otherwise shrink an 11 m boat to a few pixels)
         const MIN_CSS = rt.kind === 'rowboat' ? 10 : 16;
@@ -226,7 +263,6 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         depthOk = depthCache.get(depthTileKey(L, atx, aty)).state === 'ok';
       }
       // screen heading for the flip
-      const [qx, qy] = worldToPixel(frame, L, [p[0] + tan[0], p[1], p[2] + tan[1]]);
       const flip = (qx - lx) < 0;
       tmp.width = w; tmp.height = h;
       tmpCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -237,11 +273,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // Align the hull's long axis with the canal on screen: pick the mirror whose
         // diagonal matches, then rotate the small remainder (clamped). Bow direction
         // follows the heading where the mirror allows it.
+        if (setPick) { sflip = setPick.flip; rot = setPick.rot; } else {
         const a = Math.atan2(qy - ly, qx - lx);
         const wrap = (v) => { while (v > Math.PI / 2) v -= Math.PI; while (v < -Math.PI / 2) v += Math.PI; return v; };
         const dA = wrap(a - spr.ang), dB = wrap(a - (Math.PI - spr.ang));
         sflip = Math.abs(dB) < Math.abs(dA);
         rot = sflip ? dB : dA;   // full alignment with the canal on screen
+        }
         tmpCtx.translate(w / 2, h / 2);
         tmpCtx.rotate(rot);
         if (sflip) tmpCtx.scale(-1, 1);

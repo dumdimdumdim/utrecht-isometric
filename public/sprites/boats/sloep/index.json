@@ -1,0 +1,194 @@
+{
+ "source": "sloep.jpg",
+ "sprites": [
+  {
+   "h": 2.4,
+   "axisPx": 161.7,
+   "elong": 3.11,
+   "cx": 81.3,
+   "cy": 28.8,
+   "label": 240,
+   "file": "c24.png"
+  },
+  {
+   "h": 19.3,
+   "axisPx": 153.2,
+   "elong": 2.82,
+   "cx": 73.6,
+   "cy": 37.3,
+   "label": 230,
+   "file": "c23.png"
+  },
+  {
+   "h": 25.5,
+   "axisPx": 150.3,
+   "elong": 2.69,
+   "cx": 67.9,
+   "cy": 41.8,
+   "label": 220,
+   "file": "c22.png"
+  },
+  {
+   "h": 31.2,
+   "axisPx": 145.7,
+   "elong": 2.54,
+   "cx": 63.7,
+   "cy": 46.1,
+   "label": 210,
+   "file": "c21.png"
+  },
+  {
+   "h": 37.9,
+   "axisPx": 139.2,
+   "elong": 2.35,
+   "cx": 57.7,
+   "cy": 49.5,
+   "label": 200,
+   "file": "c20.png"
+  },
+  {
+   "h": 81.6,
+   "axisPx": 117.4,
+   "elong": 1.74,
+   "cx": 31.3,
+   "cy": 56.4,
+   "label": 190,
+   "file": "c19.png"
+  },
+  {
+   "h": 89.6,
+   "axisPx": 116.0,
+   "elong": 1.73,
+   "cx": 30.7,
+   "cy": 56.0,
+   "label": 180,
+   "file": "c18.png"
+  },
+  {
+   "h": 103.0,
+   "axisPx": 118.3,
+   "elong": 1.77,
+   "cx": 32.3,
+   "cy": 56.1,
+   "label": 170,
+   "file": "c17.png"
+  },
+  {
+   "h": 129.6,
+   "axisPx": 128.4,
+   "elong": 2.07,
+   "cx": 44.1,
+   "cy": 53.8,
+   "label": 160,
+   "file": "c16.png"
+  },
+  {
+   "h": 143.3,
+   "axisPx": 140.7,
+   "elong": 2.38,
+   "cx": 55.0,
+   "cy": 49.1,
+   "label": 150,
+   "file": "c15.png"
+  },
+  {
+   "h": 152.4,
+   "axisPx": 149.9,
+   "elong": 2.6,
+   "cx": 63.9,
+   "cy": 44.7,
+   "label": 130,
+   "file": "c13.png"
+  },
+  {
+   "h": 161.7,
+   "axisPx": 155.5,
+   "elong": 2.87,
+   "cx": 73.0,
+   "cy": 36.9,
+   "label": 110,
+   "file": "c11.png"
+  },
+  {
+   "h": 175.3,
+   "axisPx": 161.5,
+   "elong": 3.07,
+   "cx": 80.6,
+   "cy": 31.2,
+   "label": 100,
+   "file": "c10.png"
+  },
+  {
+   "h": 179.4,
+   "axisPx": 162.9,
+   "elong": 3.09,
+   "cx": 81.6,
+   "cy": 30.3,
+   "label": 90,
+   "file": "c09.png"
+  },
+  {
+   "h": 186.9,
+   "axisPx": 161.9,
+   "elong": 3.06,
+   "cx": 80.0,
+   "cy": 37.7,
+   "label": 80,
+   "file": "c08.png"
+  },
+  {
+   "h": 197.7,
+   "axisPx": 156.8,
+   "elong": 2.88,
+   "cx": 75.1,
+   "cy": 50.2,
+   "label": 70,
+   "file": "c07.png"
+  },
+  {
+   "h": 203.6,
+   "axisPx": 156.8,
+   "elong": 2.8,
+   "cx": 71.7,
+   "cy": 55.3,
+   "label": 310,
+   "file": "c31.png"
+  },
+  {
+   "h": 341.1,
+   "axisPx": 155.0,
+   "elong": 2.81,
+   "cx": 71.3,
+   "cy": 50.5,
+   "label": 290,
+   "file": "c29.png"
+  },
+  {
+   "h": 345.2,
+   "axisPx": 158.3,
+   "elong": 2.91,
+   "cx": 74.4,
+   "cy": 46.4,
+   "label": 280,
+   "file": "c28.png"
+  },
+  {
+   "h": 351.4,
+   "axisPx": 160.9,
+   "elong": 2.99,
+   "cx": 77.9,
+   "cy": 39.7,
+   "label": 270,
+   "file": "c27.png"
+  },
+  {
+   "h": 356.2,
+   "axisPx": 162.4,
+   "elong": 3.08,
+   "cx": 80.6,
+   "cy": 35.5,
+   "label": 260,
+   "file": "c26.png"
+  }
+ ]
+}
