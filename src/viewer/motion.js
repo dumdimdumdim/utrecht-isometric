@@ -51,10 +51,13 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 const BOAT_KINDS = { motorboat: 11, rowboat: 4.2, barge: 8.5, sailboat: 5 };
-const FLEET = [
-  { kind: 'motorboat', phase: 0, speed: 2.0, lat: 1.0 },
-  { kind: 'rowboat', phase: 260, speed: 1.1, lat: 1.2 },
-  { kind: 'barge', phase: 610, speed: 1.4, lat: 0.9 },
+const FLEET = [   // phases spread over the 2*len ping-pong cycle so some boat is always in view
+  { id: 'motorboat', kind: 'motorboat', phase: 0, speed: 2.0, lat: 1.0 },
+  { id: 'rowboat', kind: 'rowboat', phase: 180, speed: 1.1, lat: 1.2 },
+  { id: 'barge', kind: 'barge', phase: 360, speed: 1.4, lat: 0.9 },
+  { id: 'motorboat2', kind: 'motorboat', phase: 540, speed: 1.8, lat: 1.0 },
+  { id: 'rowboat2', kind: 'rowboat', phase: 720, speed: 1.0, lat: 1.2 },
+  { id: 'barge2', kind: 'barge', phase: 900, speed: 1.3, lat: 0.9 },
 ];
 
 export function createMotionLayer(canvas, getState, opts = {}) {
@@ -117,7 +120,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       // replace the single vector boat by the sprite fleet on the same route
       const base = routes.find(rt => rt.id === 'boat');
       routes = routes.filter(rt => rt.id !== 'boat');
-      if (base) for (const f of FLEET) if (sprites[f.kind]) routes.push({ ...base, ...f, id: f.kind, sprite: f.kind });
+      if (base) for (const f of FLEET) if (sprites[f.kind]) routes.push({ ...base, ...f, sprite: f.kind });
     }
   }
   function pose(rt) {
@@ -194,7 +197,10 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       const spr = rt.sprite ? sprites[rt.sprite] : null;
       let w, h, sc = 1, rot = 0, sflip = false;
       if (spr) {
-        sc = (BOAT_KINDS[rt.sprite] * m) / spr.axisPx;
+        // true size, but never shorter than MIN_CSS css px on screen (overview zooms
+        // would otherwise shrink an 11 m boat to a few pixels)
+        const MIN_CSS = rt.kind === 'rowboat' ? 14 : 22;
+        sc = Math.max(BOAT_KINDS[rt.sprite] * m, MIN_CSS * dpr) / spr.axisPx;
         const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
         w = h = side;
       } else {
@@ -203,14 +209,15 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       }
       if (sx * dpr < -w || sx * dpr > vw * dpr + w || sy * dpr < -h || sy * dpr > vh * dpr + h) continue;
       any = true;
-      if (spr) {
-        // painted boats are drawn only where a depth tile can hide them behind
-        // buildings and bridges; elsewhere (no depth, or overview levels) skip
-        if (L < 3 || !depthMeta) continue;
+      // Painted boats: occlusion by the depth tile where one covers the boat;
+      // elsewhere (no depth tile, or overview levels L<3) by the painted map
+      // itself: a sprite pixel shows only over water-coloured screen pixels
+      // (dilated 2 px), so the boat never lands on a roof or a bridge deck.
+      let depthOk = false;
+      if (spr && L >= 3 && depthMeta) {
         const atx = Math.floor(lx / TILE), aty = Math.floor(ly / TILE);
         ensureDepth(L, atx, aty);
-        const st = depthCache.get(depthTileKey(L, atx, aty)).state;
-        if (st !== 'ok') continue;
+        depthOk = depthCache.get(depthTileKey(L, atx, aty)).state === 'ok';
       }
       // screen heading for the flip
       const [qx, qy] = worldToPixel(frame, L, [p[0] + tan[0], p[1], p[2] + tan[1]]);
@@ -244,7 +251,29 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       tmpCtx.restore();
       const img = tmpCtx.getImageData(0, 0, w, h);
       // per-pixel occlusion against the depth tile (same camera)
-      if (L >= 3 && depthMeta) {
+      if (spr && !depthOk) {
+        const base = opts.baseCanvas || document.getElementById('view');
+        const bx0 = Math.max(0, gx0), by0 = Math.max(0, gy0);
+        const bw = Math.min(base.width, gx0 + w) - bx0, bh = Math.min(base.height, gy0 + h) - by0;
+        const wat = new Uint8Array(w * h);
+        if (bw > 0 && bh > 0) {
+          const bd = base.getContext('2d').getImageData(bx0, by0, bw, bh).data;
+          for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+            const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
+            if (g > r + 12 && b > r + 5 && b > g - 45) wat[(y + by0 - gy0) * w + (x + bx0 - gx0)] = 1;
+          }
+        }
+        const R = 2, dil = new Uint8Array(w * h), tmpM = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let v = 0; for (let d = -R; d <= R && !v; d++) { const xx = x + d; if (xx >= 0 && xx < w) v = wat[y * w + xx]; }
+          tmpM[y * w + x] = v;
+        }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let v = 0; for (let d = -R; d <= R && !v; d++) { const yy = y + d; if (yy >= 0 && yy < h) v = tmpM[yy * w + x]; }
+          dil[y * w + x] = v;
+        }
+        for (let i = 0; i < w * h; i++) if (!dil[i]) img.data[i * 4 + 3] = 0;
+      } else if (L >= 3 && depthMeta) {
         // Expected depth of the sprite's own surface per pixel: the ray through the
         // pixel meets the route's height plane (water / deck) there. A pixel is hidden
         // only when the depth tile has something nearer than that plane. Comparing

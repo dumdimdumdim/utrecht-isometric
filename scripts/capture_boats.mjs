@@ -25,7 +25,7 @@ const shoot = async (name, zoom, d) => {
   await page.waitForTimeout(300);
   await page.waitForFunction(() => window.__VIEWER.stats().pending === 0, null, { timeout: 30000 });
   for (let i = 0; i < 2; i++) {
-    await page.evaluate(([a, b, c]) => { const m = window.__VIEWER.motion(); m.setDistance('motorboat', a); m.setDistance('rowboat', b); m.setDistance('barge', c); }, d);
+    await page.evaluate(([a, b, c]) => { const m = window.__VIEWER.motion(); m.setDistance('motorboat', a); m.setDistance('rowboat', b); m.setDistance('barge', c); for (const id of ['motorboat2','rowboat2','barge2']) m.setDistance(id, -1e9); }, d);
     await page.waitForTimeout(900);
   }
   const f = path.join(outDir, name + '.png'); await page.screenshot({ path: f }); console.log(f);

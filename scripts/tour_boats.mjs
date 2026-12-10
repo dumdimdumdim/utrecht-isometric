@@ -18,7 +18,7 @@ for (let d = 5; d < cum[cum.length - 1]; d += STEP) {
   await page.evaluate(([x, z]) => window.__VIEWER.setViewWorld(x, z, 16), [x, z]);
   await page.waitForTimeout(250);
   await page.waitForFunction(() => window.__VIEWER.stats().pending === 0, null, { timeout: 30000 });
-  for (let i = 0; i < 2; i++) { await page.evaluate(([d]) => { const m = window.__VIEWER.motion(); m.setDistance('motorboat', d); m.setDistance('rowboat', -1e9); m.setDistance('barge', -1e9); }, [d]); await page.waitForTimeout(700); }
+  for (let i = 0; i < 2; i++) { await page.evaluate(([d]) => { const m = window.__VIEWER.motion(); m.setDistance('motorboat', d); m.setDistance('rowboat', -1e9); m.setDistance('barge', -1e9); for (const id of ['motorboat2','rowboat2','barge2']) m.setDistance(id, -1e9); }, [d]); await page.waitForTimeout(700); }
   shots.push({ d, buf: (await page.screenshot({ clip: { x: 150, y: 150, width: 300, height: 300 } })).toString('base64') });
 }
 // assemble on a canvas in the page
