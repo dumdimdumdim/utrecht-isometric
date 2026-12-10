@@ -52,9 +52,9 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 const BOAT_KINDS = { motorboat: 11, rowboat: 4.2, barge: 8.5, sailboat: 5 };
 const FLEET = [
-  { kind: 'motorboat', phase: 0, speed: 2.0, lat: 1.8 },
-  { kind: 'rowboat', phase: 260, speed: 1.1, lat: 2.2 },
-  { kind: 'barge', phase: 610, speed: 1.4, lat: 1.6 },
+  { kind: 'motorboat', phase: 0, speed: 2.0, lat: 1.0 },
+  { kind: 'rowboat', phase: 260, speed: 1.1, lat: 1.2 },
+  { kind: 'barge', phase: 610, speed: 1.4, lat: 0.9 },
 ];
 
 export function createMotionLayer(canvas, getState, opts = {}) {
@@ -203,6 +203,15 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       }
       if (sx * dpr < -w || sx * dpr > vw * dpr + w || sy * dpr < -h || sy * dpr > vh * dpr + h) continue;
       any = true;
+      if (spr) {
+        // painted boats are drawn only where a depth tile can hide them behind
+        // buildings and bridges; elsewhere (no depth, or overview levels) skip
+        if (L < 3 || !depthMeta) continue;
+        const atx = Math.floor(lx / TILE), aty = Math.floor(ly / TILE);
+        ensureDepth(L, atx, aty);
+        const st = depthCache.get(depthTileKey(L, atx, aty)).state;
+        if (st !== 'ok') continue;
+      }
       // screen heading for the flip
       const [qx, qy] = worldToPixel(frame, L, [p[0] + tan[0], p[1], p[2] + tan[1]]);
       const flip = (qx - lx) < 0;
