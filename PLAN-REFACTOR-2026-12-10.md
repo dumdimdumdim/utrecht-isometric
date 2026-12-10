@@ -100,3 +100,10 @@ utrecht-isometric/
 ## 6. Вне этого плана
 
 - `terrain.bin` 124 МБ и push — отдельная тема, см. `AUDIT-2026-12-07.md`.
+
+## Итог шагов 6–10 (2026-12-10, по ответу владельца «продолжить уборку»)
+
+- Шаг 6 (сделано): тяжёлые промежуточные файлы перенесены в `../archive-2026-12-10/nb/` (preview_gemini, out, out_alt, big, cmp_old, review, gemini_in) и `_work/derive_levels`, `_work/rebuild_check`, `_work/audit`, `_work/boats` туда же. Входы сборки оставлены: `_work/nb/tiles`, `centre_full.png`, `windows.json`, `landmarks`.
+- Шаг 7 (частично): два скрипта без ссылок (`ground_lookup.py`, `bridge_shots.mjs`) скопированы в архив и удалены из репо. 46 патчей в `scripts/patches/` не трогал: по манифесту описаны только 3, остальные нужно классифицировать отдельно (некоторые читают BGT из `shared-raw`).
+- Шаг 8 (не сделано, нужно решение владельца): у веток `work/combined` (285 коммитов не в main), `style/white-outside-singel` (158), `style/white-outside-singel-combined` (175), `archive/main-local-2026-12-07` (135) и других есть несмерженная работа. Рабочие копии wt-combined (283 изменённых файла), wt-white (158), wt-white-combined (8) грязные. Ничего не удалено.
+- Шаг 9 (сделано частично): `bank-investigation`, `nanobanana-test`, `shared-raw`, `_depth_fix_copy` перенесены в `../archive-2026-12-10/`, кроме `nanobanana-test` и `shared-raw`: их читают `scripts/repaint/owner/run_landmarks.py` и патчи (вернул на место). `Utrecht Knowledge Base`, `ahn`, `archive-2026-12-07`, 3D-данные и внешние georef-папки не трогал.
