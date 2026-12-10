@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats14';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats14';
+import { PALETTE } from '../config.js?v=boats15';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats15';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,35 +51,35 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats14';
+const ASSET_V = '?v=boats15';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
-const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
+const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
-const SETS = { sloep: { len: 5.5 }, barge: { len: 8 }, tourboat: { len: 10 } };
+const SETS = { kater: { len: 6 }, cargo: { len: 7 }, tour: { len: 10 } };   // owner's sheets, a=-90..90
 // phase: fraction of the route length where the boat starts
 const FLEET = [   // Oudegracht: one way, bow first; spread along the route, half go the other way
-  { id: 'motorboat', kind: 'tourboat', set: 'tourboat', phase: 0.0, speed: 2.0, lat: 0.5 },
-  { id: 'rowboat', kind: 'sloep', set: 'sloep', phase: 0.17, speed: 1.3, lat: 0.5 },
-  { id: 'barge', kind: 'barge', set: 'barge', phase: 0.33, speed: 1.4, lat: 0.5 },
-  { id: 'motorboat2', kind: 'tourboat', set: 'tourboat', phase: 0.5, speed: 1.8, lat: 0.5, rev: true },
-  { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 0.67, speed: 1.2, lat: 0.5, rev: true },
-  { id: 'barge2', kind: 'barge', set: 'barge', phase: 0.83, speed: 1.3, lat: 0.5, rev: true },
-  { id: 'rowboat3', kind: 'sloep', set: 'sloep', phase: 0.92, speed: 1.1, lat: 0.5 },
+  { id: 'motorboat', kind: 'tour', set: 'tour', phase: 0.0, speed: 2.0, lat: 0.5 },
+  { id: 'rowboat', kind: 'kater', set: 'kater', phase: 0.17, speed: 1.3, lat: 0.5 },
+  { id: 'barge', kind: 'cargo', set: 'cargo', phase: 0.33, speed: 1.4, lat: 0.5 },
+  { id: 'motorboat2', kind: 'tour', set: 'tour', phase: 0.5, speed: 1.8, lat: 0.5, rev: true },
+  { id: 'rowboat2', kind: 'kater', set: 'kater', phase: 0.67, speed: 1.2, lat: 0.5, rev: true },
+  { id: 'barge2', kind: 'cargo', set: 'cargo', phase: 0.83, speed: 1.3, lat: 0.5, rev: true },
+  { id: 'rowboat3', kind: 'kater', set: 'kater', phase: 0.92, speed: 1.1, lat: 0.5 },
 ];
 // narrow canals: small boats only, no tour boat
 const CANAL_FLEET = [
-  { id: 'sloep', kind: 'sloep', set: 'sloep', phase: 0.05, speed: 1.3, lat: 0.4 },
-  { id: 'barge', kind: 'barge', set: 'barge', phase: 0.5, speed: 1.2, lat: 0.4, rev: true },
-  { id: 'sloep2', kind: 'sloep', set: 'sloep', phase: 0.3, speed: 1.1, lat: 0.4, rev: true },
+  { id: 'sloep', kind: 'kater', set: 'kater', phase: 0.05, speed: 1.3, lat: 0.4 },
+  { id: 'barge', kind: 'cargo', set: 'cargo', phase: 0.5, speed: 1.2, lat: 0.4, rev: true },
+  { id: 'sloep2', kind: 'kater', set: 'kater', phase: 0.3, speed: 1.1, lat: 0.4, rev: true },
 ];
 // the Singel is wide: tour boats too
 const SINGEL_FLEET = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({
-  id: ['tour', 'sloep', 'barge', 'sloep', 'tour'][i % 5] + i,
-  kind: ['tourboat', 'sloep', 'barge', 'sloep', 'tourboat'][i % 5],
-  set: ['tourboat', 'sloep', 'barge', 'sloep', 'tourboat'][i % 5],
+  id: ['tour', 'kater', 'cargo', 'kater', 'tour'][i % 5] + i,
+  kind: ['tour', 'kater', 'cargo', 'kater', 'tour'][i % 5],
+  set: ['tour', 'kater', 'cargo', 'kater', 'tour'][i % 5],
   phase: i / 10 + 0.03, speed: [2.0, 1.3, 1.3, 1.1, 1.8][i % 5], lat: 1.5, rev: i % 2 === 1,
 }));
 const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
@@ -300,7 +300,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
         // screen length of the hull along its heading (foreshortened), in device px
         const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
-        sc = Math.max(SETS[rt.set].len * per, (rt.set === 'sloep' ? 24 : 30) * dpr) / spr.axisPx;
+        sc = Math.max(SETS[rt.set].len * per, (rt.set === 'kater' ? 24 : 30) * dpr) / spr.axisPx;
         const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
         w = h = side;
       } else if (spr) {

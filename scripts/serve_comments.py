@@ -30,5 +30,10 @@ class H(SimpleHTTPRequestHandler):
         return self._json(200, '{"ok":true}')
     def log_message(self, *a): pass
 
-print(f'http://127.0.0.1:{PORT}/painted.html?swept=1')
+import socket, threading
+class H6(ThreadingHTTPServer): address_family = socket.AF_INET6
+try:   # also on ::1, so http://localhost:PORT works when localhost resolves to IPv6
+    threading.Thread(target=H6(('::1', PORT), H).serve_forever, daemon=True).start()
+except OSError: pass
+print(f'http://localhost:{PORT}/painted.html?swept=1', flush=True)
 ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
