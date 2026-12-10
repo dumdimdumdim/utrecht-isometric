@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
 const [url, out, stepArg] = process.argv.slice(2); const STEP = +(stepArg || 30);
-const boat = JSON.parse(fs.readFileSync(new URL('../public/routes.json', import.meta.url))).routes.find(r => r.id === 'boat');
+const boat = JSON.parse(fs.readFileSync(new URL('../public/routes.json', import.meta.url))).routes.find(r => r.id === (process.env.ROUTE || 'boat'));
 const P = boat.points; const cum = [0];
 for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]));
 const at = (d) => { let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const k = (d - cum[i - 1]) / (cum[i] - cum[i - 1]); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][2] + (P[i][2] - P[i - 1][2]) * k]; };
@@ -18,7 +18,7 @@ for (let d = 5; d < cum[cum.length - 1]; d += STEP) {
   await page.evaluate(([x, z, zm]) => window.__VIEWER.setViewWorld(x, z, zm), [x, z, +(process.env.Z || 16)]);
   await page.waitForTimeout(250);
   await page.waitForFunction(() => window.__VIEWER.stats().pending === 0, null, { timeout: 30000 });
-  for (let i = 0; i < 2; i++) { await page.evaluate(([d, id]) => { const m = window.__VIEWER.motion(); for (const o of ['motorboat','rowboat','barge','motorboat2','rowboat2','barge2']) m.setDistance(o, o === id ? d : -1e9); }, [d, process.env.BOAT || 'motorboat']); await page.waitForTimeout(700); }
+  for (let i = 0; i < 2; i++) { await page.evaluate(([d, id]) => { const m = window.__VIEWER.motion(); for (const o of m.stats().ids || ['motorboat','rowboat','barge','motorboat2','rowboat2','barge2']) m.setDistance(o, o === id ? d : -1e9); }, [d, process.env.BOAT || 'motorboat']); await page.waitForTimeout(700); }
   shots.push({ d, buf: (await page.screenshot({ clip: (() => { const c = +(process.env.CLIP || 300); return { x: 300 - c / 2, y: 300 - c / 2, width: c, height: c }; })() })).toString('base64') });
 }
 // assemble on a canvas in the page

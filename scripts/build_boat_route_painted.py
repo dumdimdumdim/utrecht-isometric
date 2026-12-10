@@ -3,7 +3,9 @@ cheapest path between two canal points that keeps to the middle of the water and
 crosses non-water (bridge decks) only where it must. Pixels go back to world on the
 water plane (y = WATER_Y), so the route projects exactly onto the painted canal.
 Writes the 'boat' route into public/routes.json (other routes kept) and a check plot.
-Usage: python3 scripts/build_boat_route_painted.py"""
+Usage: python3 scripts/build_boat_route_painted.py                       (Oudegracht sample -> route 'boat')
+       python3 scripts/build_boat_route_painted.py ID AX AY BX BY        (L4 px endpoints -> route ID)"""
+import sys
 import json, os, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -17,6 +19,12 @@ WATER_Y = 0.5
 # the next bridges (L4 level pixels; snapped to the nearest water pixel).
 A, B = (8192 + 700, 3584 + 395), (8192 + 540, 3584 + 1730)
 BOX = (8192, 3584, 8192 + 1536, 3584 + 2048)
+RID = 'boat'
+if len(sys.argv) > 5:
+    RID = sys.argv[1]; A = (int(sys.argv[2]), int(sys.argv[3])); B = (int(sys.argv[4]), int(sys.argv[5]))
+    M = 400
+    BOX = ((min(A[0], B[0]) - M) // 512 * 512, (min(A[1], B[1]) - M) // 512 * 512,
+           (max(A[0], B[0]) + M) // 512 * 512 + 512, (max(A[1], B[1]) + M) // 512 * 512 + 512)
 
 m = json.load(open('public/tiles_painted/manifest.json')); f = m['frame']
 k = 2 ** L; W, H, s = f['W0'] * k, f['H0'] * k, f['s0'] * k
@@ -67,10 +75,12 @@ seg = np.r_[0, np.cumsum(np.hypot(np.diff(wp[:, 0]), np.diff(wp[:, 2])))]
 pts = [wp[np.searchsorted(seg, t, side='left').clip(0, len(wp) - 1)] for t in np.arange(0, seg[-1], 3.0)] + [wp[-1]]
 pts = [[round(float(p[0]), 3), WATER_Y, round(float(p[2]), 3)] for p in pts]
 doc = json.load(open('public/routes.json'))
-for rt in doc['routes']:
-    if rt['id'] == 'boat': rt['points'] = pts; rt['source'] = 'painted water mask (scripts/build_boat_route_painted.py)'
+src_note = 'painted water mask (scripts/build_boat_route_painted.py)'
+hit = [rt for rt in doc['routes'] if rt['id'] == RID]
+if hit: hit[0]['points'] = pts; hit[0]['source'] = src_note
+else: doc['routes'].append({'id': RID, 'surface': 'water', 'speed': 2, 'height': 1.2, 'points': pts, 'source': src_note})
 json.dump(doc, open('public/routes.json', 'w'))
 dr = ImageDraw.Draw(img); dr.line([(p[0] - x0, p[1] - y0) for p in pp], fill=(255, 0, 0), width=3)
-os.makedirs('_work/boats_shots', exist_ok=True); img.save('_work/boats_shots/route_painted_L4.png')
+os.makedirs('_work/boats_shots', exist_ok=True); img.save(f'_work/boats_shots/route_{RID}_L4.png')
 print('boat route', len(pts), 'points', round(seg[-1]), 'm; water share of path',
       round(float(np.mean([wd[n // w, n % w] for n in path])), 3))

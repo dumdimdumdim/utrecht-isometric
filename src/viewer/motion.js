@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats12';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats12';
+import { PALETTE } from '../config.js?v=boats13';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats13';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats12';
+const ASSET_V = '?v=boats13';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
@@ -67,6 +67,14 @@ const FLEET = [   // one way, bow first; phases spread along the route, half go 
   { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 270, speed: 1.2, lat: 0.5, rev: true },
   { id: 'barge2', kind: 'barge', set: 'barge', phase: 450, speed: 1.3, lat: 0.5, rev: true },
 ];
+// other canals (routes with surface 'water' besides 'boat'): narrow ones get
+// small boats only, no tour boat
+const CANAL_FLEET = [
+  { id: 'sloep', kind: 'sloep', set: 'sloep', phase: 40, speed: 1.3, lat: 0.4 },
+  { id: 'barge', kind: 'barge', set: 'barge', phase: 300, speed: 1.2, lat: 0.4, rev: true },
+  { id: 'sloep2', kind: 'sloep', set: 'sloep', phase: 200, speed: 1.1, lat: 0.4, rev: true },
+];
+const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET };
 
 export function createMotionLayer(canvas, getState, opts = {}) {
   const ctx = canvas.getContext('2d');
@@ -131,7 +139,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   async function loadRoutes() {
     const url = (typeof import.meta.env !== 'undefined') ? 'routes.json' : 'public/routes.json';
     const r = await fetch(url + ASSET_V).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
-    routes = r.routes.filter(rt => !kinds || kinds.includes(rt.id)).map(rt => {
+    routes = r.routes.filter(rt => !kinds || kinds.includes(rt.id) || (kinds.includes('boat') && rt.surface === 'water')).map(rt => {
       const c = [0];
       for (let i = 1; i < rt.points.length; i++) {
         c.push(c[i - 1] + Math.hypot(rt.points[i][0] - rt.points[i - 1][0], rt.points[i][2] - rt.points[i - 1][2]));
@@ -142,9 +150,14 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       await loadSprites();
       await loadSets();
       // replace the single vector boat by the sprite fleet on the same route
-      const base = routes.find(rt => rt.id === 'boat');
-      routes = routes.filter(rt => rt.id !== 'boat');
-      if (base) for (const f of FLEET) if (f.set ? (sets[f.set] && sets[f.set].length) : sprites[f.kind]) routes.push({ ...base, ...f, sprite: f.set ? null : f.kind });
+      // (and each other canal by its own small fleet)
+      const ok = f => f.set ? (sets[f.set] && sets[f.set].length) : sprites[f.kind];
+      const canals = routes.filter(rt => rt.id === 'boat' || CANAL_FLEETS[rt.id]);
+      routes = routes.filter(rt => !canals.includes(rt));
+      for (const base of canals) {
+        const fleet = base.id === 'boat' ? FLEET : CANAL_FLEETS[base.id];
+        for (const f of fleet) if (ok(f)) routes.push({ ...base, ...f, id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
+      }
     }
   }
   function pose(rt) {
@@ -465,7 +478,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       clearManual: () => { for (const k of Object.keys(manual)) delete manual[k]; },
       stats: () => ({
         draws, avgFrameMs: frameN ? +(frameMs / frameN).toFixed(2) : 0,
-        running, paused, t: +t.toFixed(2),
+        running, paused, t: +t.toFixed(2), ids: (routes || []).map(r => r.id),
         depthTiles: [...depthCache.values()].filter(e => e.state === 'ok').length,
       }),
     },
