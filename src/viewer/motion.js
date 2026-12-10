@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats5';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats5';
+import { PALETTE } from '../config.js?v=boats6';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats6';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats5';
+const ASSET_V = '?v=boats6';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
@@ -297,8 +297,11 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       }
       tmpCtx.restore();
       const img = tmpCtx.getImageData(0, 0, w, h);
-      if (spr) {
-        // last guard: the painted map around the waterline must be mostly water
+      if (spr && !depthOk) {
+        // last guard (only without a depth tile): drop a boat with hardly any water
+        // around it; partial cover (bridge arch, quay) is clipped per pixel below,
+        // so a boat slides under an arch instead of vanishing whole.
+        // was: the painted map around the waterline must be mostly water
         // (a boat on a quay, roof or bank is dropped whatever the route says).
         // Under a bridge or behind a house the anchor is covered anyway, so the
         // boat is hidden there too.
@@ -315,7 +318,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
             n++; if (g > r + 12 && b > r + 5 && b > g - 45) wn++;
           }
-          if (n && wn / n < 0.6) continue;
+          if (n && wn / n < 0.15) continue;
         }
       }
       // per-pixel occlusion against the depth tile (same camera)
