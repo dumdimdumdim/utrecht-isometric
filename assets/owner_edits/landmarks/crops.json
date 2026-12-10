@@ -1,0 +1,74 @@
+{
+ "domtoren": {
+  "box_l5": [
+   18085,
+   8004,
+   20133,
+   10052
+  ],
+  "ground_l5": [
+   19109,
+   9538
+  ],
+  "crop_centre_l5": [
+   19109,
+   9028.4
+  ],
+  "height_m": 112,
+  "missing_tiles": 0
+ },
+ "stadsschouwburg": {
+  "box_l5": [
+   23850,
+   8670,
+   25898,
+   10718
+  ],
+  "ground_l5": [
+   24874,
+   9831
+  ],
+  "crop_centre_l5": [
+   24874,
+   9694.5
+  ],
+  "height_m": 30,
+  "missing_tiles": 0
+ },
+ "bibliotheek_neude11": {
+  "box_l5": [
+   18120,
+   6226,
+   20168,
+   8274
+  ],
+  "ground_l5": [
+   19144,
+   7391
+  ],
+  "crop_centre_l5": [
+   19144,
+   7249.95
+  ],
+  "height_m": 31,
+  "missing_tiles": 0
+ },
+ "jacobikerk": {
+  "box_l5": [
+   18074,
+   4357,
+   20122,
+   6405
+  ],
+  "ground_l5": [
+   19098,
+   5668
+  ],
+  "crop_centre_l5": [
+   19098,
+   5381.35
+  ],
+  "height_m": 63,
+  "missing_tiles": 0
+ }
+}
