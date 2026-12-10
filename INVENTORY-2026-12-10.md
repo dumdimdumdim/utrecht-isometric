@@ -53,3 +53,17 @@
 ## Старые карты 1500–1600 годов (georef)
 
 В репо и папке знаний не найдено файлов с названиями Van Deventer, trajectum/allmaps, utrecht-through-time, utrecht-1649. Упоминания только в `scripts/patches/oudegracht_corridor.geojson`, `_sample/city/data/buildings_meta.json`, `Utrecht Knowledge Base/03-options.md`. Нужно, чтобы владелец указал, где лежат эти файлы.
+
+## Старые карты: внешние места (keep, external, не перемещать)
+
+Пути указаны координатором по памяти проекта; существование проверено командой `ls` (2026-12-10), содержимое не открывалось.
+
+| Место | Что | Решение |
+|---|---|---|
+| `~/Documents/ChatGPT/kayak/utrecht-through-time` | Van Deventer, Allmaps-тайлы | keep, external |
+| `~/Documents/ChatGPT/kayak/utrecht-1649` | карта 1649 | keep, external |
+| `~/Documents/deepseek-harness/default-workspace/utrecht-historical` | trajectum (utrecht-1569-v004.geojson), allmaps (utrecht-1581-v017.geojson) | keep, external |
+| `~/Documents/utrecht ancient map/sources` | RCE 1575, векторы | keep, external |
+| github.com/dumdimdumdim/utrecht-through-time | копия репозитория | keep |
+
+Ссылок из кода `utrecht-isometric` на эти места нет.
