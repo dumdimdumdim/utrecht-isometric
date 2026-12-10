@@ -11,7 +11,7 @@ const DEF_BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/t
 // painted.html sets window.TILE_SET = 'tiles_painted' (colour tiles only; depth/id/cards stay in tiles/).
 const BASE = window.TILE_SET ? DEF_BASE.replace('tiles/', window.TILE_SET + '/') : DEF_BASE;
 // Cache-busting for the painted set: a new version string forces browsers to fetch the rebuilt zoom levels.
-const TILE_VER = window.TILE_SET ? '?v=20261210b' : '';
+const TILE_VER = window.TILE_SET ? '?v=20261210c' : '';
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
