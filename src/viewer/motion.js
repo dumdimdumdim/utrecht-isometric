@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js';
+import { PALETTE } from '../config.js?v=boats5';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats5';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -49,6 +49,9 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // len = hull length in metres; the sprite is scaled so its long axis spans it.
 // Each fleet entry rides the 'boat' route at its own phase/speed, keeping to the
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
+// cache key for routes/sprites: the plain static server sends no Cache-Control, so a
+// browser can keep serving an old routes.json after the route is rebuilt
+const ASSET_V = '?v=boats5';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
@@ -73,12 +76,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   async function loadSets() {
     for (const name of Object.keys(SETS)) {
       try {
-        const ix = await fetch(SPRITE_BASE + name + '/index.json').then(r => r.json());
+        const ix = await fetch(SPRITE_BASE + name + '/index.json' + ASSET_V).then(r => r.json());
         sets[name] = await Promise.all(ix.sprites.map(c => new Promise(res => {
           const img = new Image();
           img.onload = () => res({ img, h: c.h, axisPx: c.axisPx, mx: c.cx, my: c.cy });
           img.onerror = () => res(null);
-          img.src = SPRITE_BASE + name + '/' + c.file;
+          img.src = SPRITE_BASE + name + '/' + c.file + ASSET_V;
         }))).then(a => a.filter(Boolean));
       } catch (e) { /* set missing: boats of that kind are skipped */ }
     }
@@ -110,7 +113,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         res();
       };
       img.onerror = () => res();
-      img.src = SPRITE_BASE + kind + '.png';
+      img.src = SPRITE_BASE + kind + '.png' + ASSET_V;
     })));
   }
   let routes = null, depthMeta = null;
@@ -124,7 +127,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   function loadDepthMeta(manifest) { depthMeta = manifest.depth || null; }
   async function loadRoutes() {
     const url = (typeof import.meta.env !== 'undefined') ? 'routes.json' : 'public/routes.json';
-    const r = await fetch(url).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
+    const r = await fetch(url + ASSET_V).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
     routes = r.routes.filter(rt => !kinds || kinds.includes(rt.id)).map(rt => {
       const c = [0];
       for (let i = 1; i < rt.points.length; i++) {
@@ -294,6 +297,27 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       }
       tmpCtx.restore();
       const img = tmpCtx.getImageData(0, 0, w, h);
+      if (spr) {
+        // last guard: the painted map around the waterline must be mostly water
+        // (a boat on a quay, roof or bank is dropped whatever the route says).
+        // Under a bridge or behind a house the anchor is covered anyway, so the
+        // boat is hidden there too.
+        const base = opts.baseCanvas || document.getElementById('view');
+        const rr = Math.max(3, Math.round(0.25 * spr.axisPx * sc));
+        const ax = Math.round(sx * dpr), ay = Math.round(sy * dpr);
+        const bx0 = Math.max(0, ax - rr), by0 = Math.max(0, ay - rr);
+        const bw = Math.min(base.width, ax + rr) - bx0, bh = Math.min(base.height, ay + rr) - by0;
+        if (bw > 0 && bh > 0) {
+          const bd = base.getContext('2d').getImageData(bx0, by0, bw, bh).data;
+          let n = 0, wn = 0;
+          for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+            if ((x + bx0 - ax) ** 2 + (y + by0 - ay) ** 2 > rr * rr) continue;
+            const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
+            n++; if (g > r + 12 && b > r + 5 && b > g - 45) wn++;
+          }
+          if (n && wn / n < 0.6) continue;
+        }
+      }
       // per-pixel occlusion against the depth tile (same camera)
       if (spr && !depthOk) {
         const base = opts.baseCanvas || document.getElementById('view');
