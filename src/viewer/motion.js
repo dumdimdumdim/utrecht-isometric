@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats8';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats8';
+import { PALETTE } from '../config.js?v=boats12';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats12';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,8 +51,10 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats8';
+const ASSET_V = '?v=boats12';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
+// painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
+const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
 const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
@@ -249,7 +251,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
         // screen length of the hull along its heading (foreshortened), in device px
         const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
-        sc = Math.max(SETS[rt.set].len * per, 12 * dpr) / spr.axisPx;
+        sc = Math.max(SETS[rt.set].len * per, (rt.set === 'sloep' ? 24 : 30) * dpr) / spr.axisPx;
         const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
         w = h = side;
       } else if (spr) {
@@ -307,6 +309,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       }
       tmpCtx.restore();
       const img = tmpCtx.getImageData(0, 0, w, h);
+      const opaque = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) opaque[i] = img.data[i * 4 + 3] > 0 ? 1 : 0;
       if (spr && !depthOk) {
         // last guard (only without a depth tile): drop a boat with hardly any water
         // around it; partial cover (bridge arch, quay) is clipped per pixel below,
@@ -326,13 +330,17 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
             if ((x + bx0 - ax) ** 2 + (y + by0 - ay) ** 2 > rr * rr) continue;
             const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
-            n++; if (g > r + 12 && b > r + 5 && b > g - 45) wn++;
+            n++; if (isWater(r, g, b)) wn++;
           }
           if (n && wn / n < 0.15) continue;
         }
       }
-      // per-pixel occlusion against the depth tile (same camera)
-      if (spr && !depthOk) {
+      // Per-pixel occlusion. The painted map is what the viewer sees, so a sprite
+      // pixel over painted water is never hidden (the 3D depth can disagree with the
+      // painting: trees, rebuilt quays). Elsewhere the depth tile decides; without
+      // one, a non-water pixel hides the boat.
+      let dil = null;
+      if (spr) {
         const base = opts.baseCanvas || document.getElementById('view');
         const bx0 = Math.max(0, gx0), by0 = Math.max(0, gy0);
         const bw = Math.min(base.width, gx0 + w) - bx0, bh = Math.min(base.height, gy0 + h) - by0;
@@ -341,10 +349,11 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           const bd = base.getContext('2d').getImageData(bx0, by0, bw, bh).data;
           for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
             const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
-            if (g > r + 12 && b > r + 5 && b > g - 45) wat[(y + by0 - gy0) * w + (x + bx0 - gx0)] = 1;
+            if (isWater(r, g, b)) wat[(y + by0 - gy0) * w + (x + bx0 - gx0)] = 1;
           }
         }
-        const R = 2, dil = new Uint8Array(w * h), tmpM = new Uint8Array(w * h);
+        const R = Math.round(2 * dpr), tmpM = new Uint8Array(w * h);
+        dil = new Uint8Array(w * h);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
           let v = 0; for (let d = -R; d <= R && !v; d++) { const xx = x + d; if (xx >= 0 && xx < w) v = wat[y * w + xx]; }
           tmpM[y * w + x] = v;
@@ -353,8 +362,9 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           let v = 0; for (let d = -R; d <= R && !v; d++) { const yy = y + d; if (yy >= 0 && yy < h) v = tmpM[yy * w + x]; }
           dil[y * w + x] = v;
         }
-        for (let i = 0; i < w * h; i++) if (!dil[i]) img.data[i * 4 + 3] = 0;
-      } else if (L >= 3 && depthMeta) {
+        if (!depthOk) for (let i = 0; i < w * h; i++) if (!dil[i]) img.data[i * 4 + 3] = 0;
+      }
+      if ((!spr || depthOk) && L >= 3 && depthMeta) {
         // Expected depth of the sprite's own surface per pixel: the ray through the
         // pixel meets the route's height plane (water / deck) there. A pixel is hidden
         // only when the depth tile has something nearer than that plane. Comparing
@@ -378,7 +388,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             // frame.d points from the scene towards the camera, so a LARGER value is
             // NEARER (checked: Maartensbrug deck reads ~4.6 m above the water plane
             // behind it). The old '<' test never hid anything.
-            if (sd > expected + 0.8) img.data[o + 3] = 0;
+            if (sd > expected + 0.8 && !(dil && dil[y * w + x])) img.data[o + 3] = 0;
           }
         }
         // make sure every depth tile under the sprite is requested
@@ -389,6 +399,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         for (let ty = Math.floor(py0 / TILE); ty <= Math.floor(py1 / TILE); ty++) {
           for (let tx = Math.floor(px0 / TILE); tx <= Math.floor(px1 / TILE); tx++) ensureDepth(L, tx, ty);
         }
+      }
+      if (spr) {
+        // a boat with only a sliver left (deep under a bridge, behind a corner)
+        // reads as a speck on the water: hide it until a fifth of it shows
+        let tot = 0, vis = 0;
+        for (let i = 3; i < img.data.length; i += 4) { if (opaque[i >> 2]) { tot++; if (img.data[i] > 0) vis++; } }
+        if (tot && vis < 0.2 * tot) continue;
       }
       tmpCtx.putImageData(img, 0, 0);
       ctx.globalAlpha = fade;

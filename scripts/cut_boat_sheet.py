@@ -72,7 +72,15 @@ for row in range(N):
         outer = np.abs(rt) > 0.3 * (t.max() - t.min()) / 2
         npos, nneg = int((rt[outer] > 0).sum()), int((rt[outer] < 0).sum())
         idx = row * N + col
-        if ref is not None and idx in ref:
+        if os.environ.get("BOW") == "taper":
+            # bow = the narrower (pointed) end: mask width across the axis near each end
+            vv = -(xx - mx) * uy + (yy - my) * ux
+            half = (t.max() - t.min()) / 2
+            def width(sign):
+                sel = (sign * t > 0.78 * half) & (sign * t < 0.95 * half)
+                return np.ptp(vv[sel]) if sel.sum() > 5 else 1e9
+            bx, by = (ux, uy) if width(1) < width(-1) else (-ux, -uy)
+        elif ref is not None and idx in ref:
             hr = math.radians(ref[idx]); rx_, ry_ = math.cos(hr), -math.sin(hr)
             bx, by = (ux, uy) if ux * rx_ + uy * ry_ > 0 else (-ux, -uy)
         else:

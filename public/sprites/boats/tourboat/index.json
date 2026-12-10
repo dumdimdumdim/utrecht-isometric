@@ -2,40 +2,40 @@
  "source": "tourboat.png",
  "sprites": [
   {
-   "h": 3.8,
-   "axisPx": 164.9,
-   "elong": 3.0,
-   "cx": 86.1,
-   "cy": 29.4,
-   "label": 260,
-   "file": "c26.png"
-  },
-  {
-   "h": 12.6,
+   "h": 11.0,
    "axisPx": 164.8,
-   "elong": 2.94,
-   "cx": 83.6,
-   "cy": 36.0,
-   "label": 240,
-   "file": "c24.png"
-  },
-  {
-   "h": 17.5,
-   "axisPx": 164.1,
    "elong": 2.88,
-   "cx": 81.1,
-   "cy": 40.5,
-   "label": 230,
-   "file": "c23.png"
+   "cx": 78.0,
+   "cy": 33.7,
+   "label": 90,
+   "file": "c09.png"
   },
   {
-   "h": 25.3,
-   "axisPx": 168.6,
-   "elong": 2.89,
-   "cx": 80.4,
-   "cy": 47.7,
-   "label": 290,
-   "file": "c29.png"
+   "h": 15.7,
+   "axisPx": 163.6,
+   "elong": 2.83,
+   "cx": 76.6,
+   "cy": 37.7,
+   "label": 80,
+   "file": "c08.png"
+  },
+  {
+   "h": 20.6,
+   "axisPx": 160.2,
+   "elong": 2.74,
+   "cx": 75.7,
+   "cy": 42.3,
+   "label": 120,
+   "file": "c12.png"
+  },
+  {
+   "h": 25.2,
+   "axisPx": 155.7,
+   "elong": 2.63,
+   "cx": 71.6,
+   "cy": 46.2,
+   "label": 130,
+   "file": "c13.png"
   },
   {
    "h": 31.6,
@@ -92,31 +92,49 @@
    "file": "c14.png"
   },
   {
-   "h": 191.0,
+   "h": 175.2,
+   "axisPx": 164.0,
+   "elong": 2.94,
+   "cx": 84.9,
+   "cy": 29.5,
+   "label": 280,
+   "file": "c28.png"
+  },
+  {
+   "h": 179.2,
+   "axisPx": 164.9,
+   "elong": 2.95,
+   "cx": 86.3,
+   "cy": 27.0,
+   "label": 270,
+   "file": "c27.png"
+  },
+  {
+   "h": 183.8,
+   "axisPx": 164.9,
+   "elong": 3.0,
+   "cx": 86.1,
+   "cy": 29.4,
+   "label": 260,
+   "file": "c26.png"
+  },
+  {
+   "h": 192.6,
    "axisPx": 164.8,
+   "elong": 2.94,
+   "cx": 83.6,
+   "cy": 36.0,
+   "label": 240,
+   "file": "c24.png"
+  },
+  {
+   "h": 197.5,
+   "axisPx": 164.1,
    "elong": 2.88,
-   "cx": 78.0,
-   "cy": 33.7,
-   "label": 90,
-   "file": "c09.png"
-  },
-  {
-   "h": 195.7,
-   "axisPx": 163.6,
-   "elong": 2.83,
-   "cx": 76.6,
-   "cy": 37.7,
-   "label": 80,
-   "file": "c08.png"
-  },
-  {
-   "h": 200.6,
-   "axisPx": 160.2,
-   "elong": 2.74,
-   "cx": 75.7,
-   "cy": 42.3,
-   "label": 120,
-   "file": "c12.png"
+   "cx": 81.1,
+   "cy": 40.5,
+   "label": 230,
+   "file": "c23.png"
   },
   {
    "h": 206.1,
@@ -144,24 +162,6 @@
    "cy": 58.0,
    "label": 50,
    "file": "c05.png"
-  },
-  {
-   "h": 355.2,
-   "axisPx": 164.0,
-   "elong": 2.94,
-   "cx": 84.9,
-   "cy": 29.5,
-   "label": 280,
-   "file": "c28.png"
-  },
-  {
-   "h": 359.2,
-   "axisPx": 164.9,
-   "elong": 2.95,
-   "cx": 86.3,
-   "cy": 27.0,
-   "label": 270,
-   "file": "c27.png"
   }
  ]
 }
