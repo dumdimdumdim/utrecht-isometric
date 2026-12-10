@@ -10,6 +10,8 @@ import { createCards } from './cards.js';
 const DEF_BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 // painted.html sets window.TILE_SET = 'tiles_painted' (colour tiles only; depth/id/cards stay in tiles/).
 const BASE = window.TILE_SET ? DEF_BASE.replace('tiles/', window.TILE_SET + '/') : DEF_BASE;
+// Cache-busting for the painted set: a new version string forces browsers to fetch the rebuilt zoom levels.
+const TILE_VER = window.TILE_SET ? '?v=20261210b' : '';
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
@@ -48,7 +50,7 @@ function pump() {
     img.decoding = 'async';
     img.onload = () => { cache.set(key, { state: 'ok', img }); active--; pump(); requestDraw(); };
     img.onerror = () => { cache.set(key, { state: 'fail' }); active--; pump(); requestDraw(); };
-    img.src = BASE + tileName(L, tx, ty);
+    img.src = BASE + tileName(L, tx, ty) + TILE_VER;
   }
 }
 function ensureTile(L, tx, ty) {
@@ -228,7 +230,7 @@ async function boot() {
         img.decoding = 'async';
         img.onload = () => { cache.set(key, { state: 'ok', img }); res(); };
         img.onerror = () => { cache.set(key, { state: 'fail' }); res(); };
-        img.src = BASE + tileName(L, tx, ty);
+        img.src = BASE + tileName(L, tx, ty) + TILE_VER;
       }));
     }
   }
