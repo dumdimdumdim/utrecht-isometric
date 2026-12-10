@@ -8,3 +8,6 @@ data/raw/
 
 # Backups made by scripts/bridge_rebuild.py; kept in _sample, not served
 public/data/*.orig.bin
+
+# Source images for the painted map (large, not in git; backups under repaint/sources/_backup)
+repaint/sources/

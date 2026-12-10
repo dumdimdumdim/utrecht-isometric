@@ -7,16 +7,15 @@ reproduce the published set first, change the method later). Differences:
   - it refuses to write into public/tiles_painted unless --into-repo is given
   - it writes BUILD.json with sha256 of every input and every output tile
 
-Inputs:  RUN/centre_full.png, RUN/windows.json, RUN/tiles/L5_<x>_<y>_color.webp (RUN = e.g. _work/nb)
-         SRC = public/tiles (base map, levels 0..5)
-Usage:   python3 scripts/repaint/build_painted.py _work/nb _work/rebuild_check
+Inputs (all in RUN = repaint/sources): centre_full.png, windows.json, tiles/L5_<x>_<y>_color.webp,
+         base_tiles/ (base map, levels 0..5). Nothing is read from public/tiles.
+Usage:   python3 scripts/repaint/build_painted.py repaint/sources _work/rebuild_check
 """
 import hashlib, json, os, shutil, sys
 from PIL import Image, ImageDraw
 
 Image.MAX_IMAGE_PIXELS = None
 T = 512
-SRC = "public/tiles"
 REPO_DST = os.path.normpath("public/tiles_painted")
 
 
@@ -33,6 +32,8 @@ def main(argv):
     if len(args) != 2:
         sys.exit(__doc__)
     RUN, DST = args
+    global SRC
+    SRC = os.path.join(RUN, "base_tiles")  # untouched base tiles live with the sources
     if os.path.normpath(DST) == REPO_DST and "--into-repo" not in argv:
         sys.exit("refusing to write into public/tiles_painted without --into-repo")
 

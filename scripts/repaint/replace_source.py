@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Replace one window source and rebuild the painted map.
+
+Usage:
+    python3 scripts/repaint/replace_source.py <new_file> [window]
+    e.g. python3 scripts/repaint/replace_source.py ~/Downloads/c07_fixed.png
+         python3 scripts/repaint/replace_source.py ~/Downloads/c07_fixed.png c07
+
+The window name is taken from the file name (c07, c07_gemini.jpg, ...) unless given.
+
+What it does:
+  1. backup -> repaint/sources/_backup/<timestamp>/ : the old window file and the old centre crop
+  2. copy the new file to repaint/sources/windows/<window>.<ext>  (same name, same folder)
+  3. paste the new window into repaint/sources/centre_full.png (feathered edge, 128 px)
+  4. build the L5 tiles (build_painted.py), derive L4..L0 from L5 (derive_levels.py)
+  5. replace public/tiles_painted with the result, bump the tile cache key in src/viewer/viewer.js
+  6. git commit (no push)
+"""
+import datetime, glob, json, os, re, shutil, subprocess, sys
+import numpy as np
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = os.path.join(REPO, "repaint", "sources")
+S, OVL = 2048, 128
+TMP = os.path.join(REPO, "_work", "replace_tmp")
+
+
+def run(cmd):
+    print("+", " ".join(cmd), flush=True)
+    subprocess.run(cmd, cwd=REPO, check=True)
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        sys.exit(__doc__)
+    new = os.path.abspath(os.path.expanduser(argv[0]))
+    if not os.path.isfile(new):
+        sys.exit(f"no such file: {new}")
+    m = re.search(r"c\d\d", os.path.basename(new)) if len(argv) < 2 else None
+    name = argv[1] if len(argv) > 1 else (m.group(0) if m else None)
+    if not name:
+        sys.exit("cannot tell the window name from the file name; give it as the second argument (c00..c40)")
+    wins = {w["name"]: w for w in json.load(open(os.path.join(SRC, "windows.json")))["windows"]}
+    if name not in wins:
+        sys.exit(f"{name} is not a window in windows.json")
+    w = wins[name]
+    X0 = min(v["x0"] for v in wins.values())
+    Y0 = min(v["y0"] for v in wins.values())
+    lx, ly = w["x0"] - X0, w["y0"] - Y0
+    ext = os.path.splitext(new)[1].lower()
+    print(f"window {name} at canvas ({lx}, {ly}), new file {os.path.basename(new)}")
+
+    # 1. backup
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    bdir = os.path.join(SRC, "_backup", stamp)
+    os.makedirs(bdir, exist_ok=True)
+    old = glob.glob(os.path.join(SRC, "windows", name + ".*"))
+    for p in old:
+        shutil.copy2(p, bdir)
+    centre_path = os.path.join(SRC, "centre_full.png")
+    centre = Image.open(centre_path).convert("RGB")
+    centre.crop((lx, ly, lx + S, ly + S)).save(os.path.join(bdir, f"centre_{name}_before.png"))
+    print("backup:", bdir)
+
+    # 2. copy the new window source
+    for p in old:
+        os.remove(p)
+    shutil.copy2(new, os.path.join(SRC, "windows", name + ext))
+
+    # 3. paste into the centre with a feathered edge
+    im = Image.open(new).convert("RGB")
+    if im.size != (S, S):
+        im = im.resize((S, S), Image.LANCZOS)
+    ramp = np.clip(np.minimum(np.arange(S) + 0.5, S - np.arange(S) - 0.5) / OVL, 0.0, 1.0).astype(np.float32)
+    alpha = (ramp[None, :] * ramp[:, None] * 255).astype(np.uint8)
+    centre.paste(im, (lx, ly), Image.fromarray(alpha, "L"))
+    os.makedirs(TMP, exist_ok=True)
+    tmp_centre = os.path.join(TMP, "centre_full.png")
+    centre.save(tmp_centre)
+    shutil.move(tmp_centre, centre_path)
+    print("centre updated")
+
+    # 4. rebuild: L5 from sources, L4..L0 from L5
+    out = os.path.join(TMP, "painted")
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    run([sys.executable, "scripts/repaint/build_painted.py", "repaint/sources", out])
+    lev = os.path.join(TMP, "levels")
+    if os.path.exists(lev):
+        shutil.rmtree(lev)
+    run([sys.executable, "scripts/repaint/derive_levels.py", out, lev])
+    for L in range(5):
+        dst = os.path.join(out, str(L))
+        shutil.rmtree(dst)
+        shutil.copytree(os.path.join(lev, str(L)), dst)
+
+    # 5. publish into the repo folder and bump the cache key
+    dest = os.path.join(REPO, "public", "tiles_painted")
+    shutil.rmtree(dest)
+    shutil.move(out, dest)
+    viewer = os.path.join(REPO, "src", "viewer", "viewer.js")
+    v = datetime.datetime.now().strftime("%Y%m%d%H%M")
+    s = open(viewer, encoding="utf-8").read()
+    s2 = re.sub(r"'\?v=\d+'", f"'?v={v}'", s, count=1)
+    open(viewer, "w", encoding="utf-8").write(s2)
+    print("cache key:", v)
+
+    # 6. commit (no push)
+    run(["git", "add", "public/tiles_painted", "src/viewer/viewer.js"])
+    subprocess.run(["git", "commit", "-q", "-m", f"Painted map: replace source {name}, rebuild tiles L0-L5\n\n"
+                    f"Backup of the previous source in repaint/sources/_backup/{stamp}/ (not in git)."],
+                   cwd=REPO, check=True)
+    print("committed; backup in", bdir)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
