@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats6';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats6';
+import { PALETTE } from '../config.js?v=boats8';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats8';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,19 +51,19 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats6';
+const ASSET_V = '?v=boats8';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
-const SETS = { sloep: { len: 5.5 } };
-const FLEET = [   // phases spread over the 2*len ping-pong cycle so some boat is always in view
-  { id: 'motorboat', kind: 'motorboat', phase: 0, speed: 2.0, lat: 0.5 },
+const SETS = { sloep: { len: 5.5 }, barge: { len: 8 }, tourboat: { len: 10 } };
+const FLEET = [   // one way, bow first; phases spread along the route, half go the other way
+  { id: 'motorboat', kind: 'tourboat', set: 'tourboat', phase: 0, speed: 2.0, lat: 0.5 },
   { id: 'rowboat', kind: 'sloep', set: 'sloep', phase: 180, speed: 1.3, lat: 0.5 },
-  { id: 'barge', kind: 'barge', phase: 360, speed: 1.4, lat: 0.5 },
-  { id: 'motorboat2', kind: 'motorboat', phase: 540, speed: 1.8, lat: 0.5 },
-  { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 720, speed: 1.2, lat: 0.5 },
-  { id: 'barge2', kind: 'barge', phase: 900, speed: 1.3, lat: 0.5 },
+  { id: 'barge', kind: 'barge', set: 'barge', phase: 360, speed: 1.4, lat: 0.5 },
+  { id: 'motorboat2', kind: 'tourboat', set: 'tourboat', phase: 90, speed: 1.8, lat: 0.5, rev: true },
+  { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 270, speed: 1.2, lat: 0.5, rev: true },
+  { id: 'barge2', kind: 'barge', set: 'barge', phase: 450, speed: 1.3, lat: 0.5, rev: true },
 ];
 
 export function createMotionLayer(canvas, getState, opts = {}) {
@@ -72,7 +72,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   const useSprites = !!opts.boatSprites;
   let enabled = true;
   const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
-  const sets = {};                         // set -> [{img, h, axisPx, mx, my}]
+  const sets = {};
+  const lastPick = {};                     // QA: chosen cell per boat                         // set -> [{img, h, axisPx, mx, my}]
   async function loadSets() {
     for (const name of Object.keys(SETS)) {
       try {
@@ -145,9 +146,16 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     }
   }
   function pose(rt) {
-    let d, dir;
+    let d, dir, fade = 1;
     if (manual[rt.id] != null) { d = Math.max(0, Math.min(rt.len, manual[rt.id])); dir = 1; }
-    else {
+    else if (rt.sprite || rt.set) {
+      // painted boats go one way only, bow first; at the end of the route they
+      // fade out and come back at the start (rev: the other way along the route)
+      const u = (t * rt.speed + (rt.phase || 0)) % rt.len;
+      d = rt.rev ? rt.len - u : u;
+      dir = rt.rev ? -1 : 1;
+      fade = Math.max(0, Math.min(1, u / 10, (rt.len - u) / 10));
+    } else {
       const u = (t * rt.speed + (rt.phase || 0)) % (2 * rt.len);
       d = u < rt.len ? u : 2 * rt.len - u;
       dir = u < rt.len ? 1 : -1;
@@ -168,7 +176,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       const tl = Math.hypot(tan[0], tan[1]) || 1;
       p[0] += (-tan[1] / tl) * rt.lat; p[2] += (tan[0] / tl) * rt.lat;
     }
-    return { p, tan };
+    return { p, tan, fade };
   }
 
   function depthTileKey(L, tx, ty) { return L + '/' + tx + '/' + ty; }
@@ -217,7 +225,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     let any = false;
     const t0 = performance.now();
     for (const rt of routes) {
-      const { p, tan } = pose(rt);
+      const { p, tan, fade } = pose(rt);
+      if (fade <= 0) continue;
       const [lx, ly] = worldToPixel(frame, L, p);
       const sx = (lx / k - view.cx) * view.z + vw / 2;
       const sy = (ly / k - view.cy) * view.z + vh / 2;
@@ -236,6 +245,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           }
         }
         spr = best.c;
+        lastPick[rt.id] = { a: +a.toFixed(1), h: best.c.h, flip: best.fl, d: +best.d.toFixed(1) };
         setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
         // screen length of the hull along its heading (foreshortened), in device px
         const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
@@ -381,7 +391,9 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         }
       }
       tmpCtx.putImageData(img, 0, 0);
+      ctx.globalAlpha = fade;
       ctx.drawImage(tmp, gx0, gy0);
+      ctx.globalAlpha = 1;
       draws++;
     }
     if (any) { frameN++; frameMs += performance.now() - t0; }
@@ -432,6 +444,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2] + tPl * (dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
         return { L, sd, expected, P0 };
       },
+      picks: () => ({ ...lastPick }),
       clearManual: () => { for (const k of Object.keys(manual)) delete manual[k]; },
       stats: () => ({
         draws, avgFrameMs: frameN ? +(frameMs / frameN).toFixed(2) : 0,

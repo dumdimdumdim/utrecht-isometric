@@ -14,6 +14,12 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 src, kind = sys.argv[1], sys.argv[2]
+# optional reference kind: the owner's sheets share one cell layout, so the bow of
+# cell i points the same way as the bow of cell i on the reference sheet (the sloep,
+# whose flag reads cleanly). Only the bow SIDE is taken from it; the axis is measured.
+ref = None
+if len(sys.argv) > 3:
+    ref = {c["idx"]: c["h"] for c in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "boat_sheets", sys.argv[3] + "_cells.json")))}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "public", "sprites", "boats", kind)
 os.makedirs(OUT, exist_ok=True)
@@ -65,16 +71,22 @@ for row in range(N):
         rt = (rx - mx) * ux + (ry - my) * uy
         outer = np.abs(rt) > 0.3 * (t.max() - t.min()) / 2
         npos, nneg = int((rt[outer] > 0).sum()), int((rt[outer] < 0).sum())
-        if npos + nneg < 3:
-            if abs(uy) > 0.9:     # top-down cells (sheet 170-190): stern at the bottom, bow up
-                bx, by = (ux, uy) if uy < 0 else (-ux, -uy)
-            else:
-                print("no flag in cell", row * N + col); continue
+        idx = row * N + col
+        if ref is not None and idx in ref:
+            hr = math.radians(ref[idx]); rx_, ry_ = math.cos(hr), -math.sin(hr)
+            bx, by = (ux, uy) if ux * rx_ + uy * ry_ > 0 else (-ux, -uy)
         else:
-            bx, by = (-ux, -uy) if npos > nneg else (ux, uy)    # bow away from the flag
+            if npos + nneg < 3:
+                if abs(uy) > 0.9:     # top-down cells (sheet 170-190): stern at the bottom, bow up
+                    bx, by = (ux, uy) if uy < 0 else (-ux, -uy)
+                else:
+                    print("no flag in cell", row * N + col); continue
+            else:
+                bx, by = (-ux, -uy) if npos > nneg else (ux, uy)    # bow away from the flag
         h = math.degrees(math.atan2(-by, bx)) % 360         # screen y down -> up positive
         cells.append(dict(idx=row * N + col, label=(row * N + col) * 10, h=round(h, 1), axisPx=round(axis_px, 1),
                           elong=round(elong, 2), cx=round(float(mx), 1), cy=round(float(my), 1), img=out))
+json.dump([{k: c[k] for k in ('idx', 'h')} for c in cells], open(os.path.join(ROOT, '_work', 'boat_sheets', f'{kind}_cells.json'), 'w'))
 # drop near-duplicates: keep the most elongated (clearest side view) within 4 deg
 cells.sort(key=lambda c: c["h"])
 kept = []

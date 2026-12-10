@@ -1,0 +1,185 @@
+{
+ "source": "barge.png",
+ "sprites": [
+  {
+   "h": 1.2,
+   "axisPx": 156.9,
+   "elong": 3.14,
+   "cx": 77.0,
+   "cy": 27.2,
+   "label": 240,
+   "file": "c24.png"
+  },
+  {
+   "h": 17.0,
+   "axisPx": 152.2,
+   "elong": 2.93,
+   "cx": 71.2,
+   "cy": 36.5,
+   "label": 230,
+   "file": "c23.png"
+  },
+  {
+   "h": 23.4,
+   "axisPx": 148.1,
+   "elong": 2.78,
+   "cx": 66.6,
+   "cy": 41.3,
+   "label": 220,
+   "file": "c22.png"
+  },
+  {
+   "h": 29.0,
+   "axisPx": 143.8,
+   "elong": 2.68,
+   "cx": 63.1,
+   "cy": 45.9,
+   "label": 210,
+   "file": "c21.png"
+  },
+  {
+   "h": 36.1,
+   "axisPx": 136.7,
+   "elong": 2.49,
+   "cx": 57.9,
+   "cy": 50.7,
+   "label": 200,
+   "file": "c20.png"
+  },
+  {
+   "h": 80.5,
+   "axisPx": 113.8,
+   "elong": 1.9,
+   "cx": 31.6,
+   "cy": 56.8,
+   "label": 190,
+   "file": "c19.png"
+  },
+  {
+   "h": 89.6,
+   "axisPx": 113.0,
+   "elong": 1.88,
+   "cx": 28.9,
+   "cy": 56.4,
+   "label": 180,
+   "file": "c18.png"
+  },
+  {
+   "h": 102.9,
+   "axisPx": 114.6,
+   "elong": 1.91,
+   "cx": 30.4,
+   "cy": 56.8,
+   "label": 170,
+   "file": "c17.png"
+  },
+  {
+   "h": 130.8,
+   "axisPx": 124.0,
+   "elong": 2.13,
+   "cx": 43.3,
+   "cy": 53.2,
+   "label": 160,
+   "file": "c16.png"
+  },
+  {
+   "h": 146.3,
+   "axisPx": 137.6,
+   "elong": 2.49,
+   "cx": 56.2,
+   "cy": 49.0,
+   "label": 150,
+   "file": "c15.png"
+  },
+  {
+   "h": 151.1,
+   "axisPx": 142.4,
+   "elong": 2.6,
+   "cx": 61.5,
+   "cy": 45.6,
+   "label": 140,
+   "file": "c14.png"
+  },
+  {
+   "h": 155.4,
+   "axisPx": 148.1,
+   "elong": 2.76,
+   "cx": 65.2,
+   "cy": 42.5,
+   "label": 130,
+   "file": "c13.png"
+  },
+  {
+   "h": 163.6,
+   "axisPx": 154.5,
+   "elong": 2.94,
+   "cx": 73.3,
+   "cy": 34.7,
+   "label": 110,
+   "file": "c11.png"
+  },
+  {
+   "h": 181.5,
+   "axisPx": 159.3,
+   "elong": 3.17,
+   "cx": 81.0,
+   "cy": 28.7,
+   "label": 90,
+   "file": "c09.png"
+  },
+  {
+   "h": 189.1,
+   "axisPx": 158.4,
+   "elong": 3.11,
+   "cx": 80.1,
+   "cy": 36.1,
+   "label": 80,
+   "file": "c08.png"
+  },
+  {
+   "h": 199.6,
+   "axisPx": 154.8,
+   "elong": 2.94,
+   "cx": 75.4,
+   "cy": 47.4,
+   "label": 70,
+   "file": "c07.png"
+  },
+  {
+   "h": 205.4,
+   "axisPx": 154.6,
+   "elong": 2.89,
+   "cx": 72.4,
+   "cy": 53.3,
+   "label": 310,
+   "file": "c31.png"
+  },
+  {
+   "h": 209.8,
+   "axisPx": 150.5,
+   "elong": 2.76,
+   "cx": 67.5,
+   "cy": 56.0,
+   "label": 40,
+   "file": "c04.png"
+  },
+  {
+   "h": 343.5,
+   "axisPx": 154.8,
+   "elong": 3.01,
+   "cx": 71.6,
+   "cy": 43.5,
+   "label": 280,
+   "file": "c28.png"
+  },
+  {
+   "h": 353.6,
+   "axisPx": 159.6,
+   "elong": 3.2,
+   "cx": 76.8,
+   "cy": 34.4,
+   "label": 260,
+   "file": "c26.png"
+  }
+ ]
+}
