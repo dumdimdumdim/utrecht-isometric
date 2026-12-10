@@ -33,6 +33,14 @@
   #controls button { width:40px; height:40px; border-radius:12px; border:1px solid rgba(90,70,40,.18);
     background:rgba(250,247,238,.92); color:var(--ink); font-size:20px; line-height:1; cursor:pointer;
     box-shadow:0 2px 8px rgba(60,50,30,.12); padding:0; }
+  #pins { position:fixed; left:0; top:0; z-index:9; pointer-events:none; }
+  #pins .pin { position:absolute; left:-11px; top:-11px; width:22px; height:22px; border-radius:50%; background:#1d6fe0; color:#fff;
+    font:600 12px/22px system-ui; text-align:center; pointer-events:auto; cursor:default; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  #pins .pin .tip { display:none; position:absolute; left:26px; top:-4px; min-width:160px; max-width:280px; padding:6px 24px 6px 8px;
+    background:#fff; color:#222; border-radius:8px; font:13px/1.35 system-ui; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,.3); white-space:pre-wrap; }
+  #pins .pin:hover .tip { display:block; }
+  #pins .pin .tip button { position:absolute; right:4px; top:2px; border:0; background:none; font-size:16px; cursor:pointer; }
+  body.commenting #map, body.commenting canvas { cursor:crosshair; }
   #controls button.off { opacity:.45; filter:grayscale(1); }
   #controls button:hover { border-color:var(--accent); color:var(--accent); }
   #attr { position:fixed; left:12px; bottom:10px; z-index:10; font-size:10px; line-height:1.3; color:#7a8590;
@@ -59,13 +67,15 @@
   <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
   <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
   <button id="boatsBtn" aria-label="Boats on/off" title="Boats on/off">⛵</button>
+  <button id="sweptBtn" aria-label="Boat lanes in red" title="Где ходят лодки (красным)">🟥</button>
+  <button id="commentBtn" aria-label="Comment mode" title="Режим комментариев: клик по карте">💬</button>
 </div>
 <div id="attr">Painted with Nano Banana from the 3D map · 3DBAG © CC BY 4.0 · BGT © CC0 · trees © gemeente Utrecht · <a href="index.html">3D map</a> · by <a href="https://kisleyko.com" target="_blank" rel="noopener">Kisleyko</a></div>
 <div id="loading">
   <div class="logo">Utrecht <span>isometrisch</span></div>
   <div id="loadlabel">Loading map…</div>
 </div>
-<script>window.TILE_SET = 'tiles_painted'; window.MOTION = { kinds: ['boat'], boatSprites: true };</script>
-<script type="module" src="./src/viewer/viewer.js?v=boats13"></script>
+<script>window.TILE_SET = 'tiles_painted'; window.MOTION = { kinds: ['boat'], boatSprites: true, swept: /[?&]swept=1/.test(location.search) };</script>
+<script type="module" src="./src/viewer/viewer.js?v=boats14"></script>
 </body>
 </html>

@@ -3,9 +3,10 @@
 // Startup loads levels 0..1 only; deeper levels are fetched per visible tile,
 // with a loaded-ancestor fallback so panning/zooming never shows holes.
 // Shares the pure pyramid math with the exporter (src/export/tiles.js).
-import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js?v=boats13';
-import { createMotionLayer } from './motion.js?v=boats13';
-import { createCards } from './cards.js?v=boats13';
+import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js?v=boats14';
+import { createMotionLayer } from './motion.js?v=boats14';
+import { createCards } from './cards.js?v=boats14';
+import { createComments } from './comments.js?v=boats14';
 
 const DEF_BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 // painted.html sets window.TILE_SET = 'tiles_painted' (colour tiles only; depth/id/cards stay in tiles/).
@@ -257,6 +258,15 @@ async function boot() {
       localStorage.setItem('boats', v ? 'on' : 'off');
     });
   }
+  const sweptBtn = $('sweptBtn');
+  if (sweptBtn) {
+    sweptBtn.classList.toggle('off', !motion.qa.isSwept());
+    sweptBtn.addEventListener('click', () => {
+      const v = !motion.qa.isSwept(); motion.qa.setSwept(v); sweptBtn.classList.toggle('off', !v);
+      if (v && !motion.isEnabled()) { motion.setEnabled(true); if (boatsBtn) boatsBtn.classList.remove('off'); }
+    });
+  }
+  if ($('commentBtn')) createComments(motion.qa);
   motion.start();
 }
 

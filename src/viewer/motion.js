@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats13';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats13';
+import { PALETTE } from '../config.js?v=boats14';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats14';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats13';
+const ASSET_V = '?v=boats14';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
@@ -59,22 +59,30 @@ const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
 const SETS = { sloep: { len: 5.5 }, barge: { len: 8 }, tourboat: { len: 10 } };
-const FLEET = [   // one way, bow first; phases spread along the route, half go the other way
-  { id: 'motorboat', kind: 'tourboat', set: 'tourboat', phase: 0, speed: 2.0, lat: 0.5 },
-  { id: 'rowboat', kind: 'sloep', set: 'sloep', phase: 180, speed: 1.3, lat: 0.5 },
-  { id: 'barge', kind: 'barge', set: 'barge', phase: 360, speed: 1.4, lat: 0.5 },
-  { id: 'motorboat2', kind: 'tourboat', set: 'tourboat', phase: 90, speed: 1.8, lat: 0.5, rev: true },
-  { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 270, speed: 1.2, lat: 0.5, rev: true },
-  { id: 'barge2', kind: 'barge', set: 'barge', phase: 450, speed: 1.3, lat: 0.5, rev: true },
+// phase: fraction of the route length where the boat starts
+const FLEET = [   // Oudegracht: one way, bow first; spread along the route, half go the other way
+  { id: 'motorboat', kind: 'tourboat', set: 'tourboat', phase: 0.0, speed: 2.0, lat: 0.5 },
+  { id: 'rowboat', kind: 'sloep', set: 'sloep', phase: 0.17, speed: 1.3, lat: 0.5 },
+  { id: 'barge', kind: 'barge', set: 'barge', phase: 0.33, speed: 1.4, lat: 0.5 },
+  { id: 'motorboat2', kind: 'tourboat', set: 'tourboat', phase: 0.5, speed: 1.8, lat: 0.5, rev: true },
+  { id: 'rowboat2', kind: 'sloep', set: 'sloep', phase: 0.67, speed: 1.2, lat: 0.5, rev: true },
+  { id: 'barge2', kind: 'barge', set: 'barge', phase: 0.83, speed: 1.3, lat: 0.5, rev: true },
+  { id: 'rowboat3', kind: 'sloep', set: 'sloep', phase: 0.92, speed: 1.1, lat: 0.5 },
 ];
-// other canals (routes with surface 'water' besides 'boat'): narrow ones get
-// small boats only, no tour boat
+// narrow canals: small boats only, no tour boat
 const CANAL_FLEET = [
-  { id: 'sloep', kind: 'sloep', set: 'sloep', phase: 40, speed: 1.3, lat: 0.4 },
-  { id: 'barge', kind: 'barge', set: 'barge', phase: 300, speed: 1.2, lat: 0.4, rev: true },
-  { id: 'sloep2', kind: 'sloep', set: 'sloep', phase: 200, speed: 1.1, lat: 0.4, rev: true },
+  { id: 'sloep', kind: 'sloep', set: 'sloep', phase: 0.05, speed: 1.3, lat: 0.4 },
+  { id: 'barge', kind: 'barge', set: 'barge', phase: 0.5, speed: 1.2, lat: 0.4, rev: true },
+  { id: 'sloep2', kind: 'sloep', set: 'sloep', phase: 0.3, speed: 1.1, lat: 0.4, rev: true },
 ];
-const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET };
+// the Singel is wide: tour boats too
+const SINGEL_FLEET = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({
+  id: ['tour', 'sloep', 'barge', 'sloep', 'tour'][i % 5] + i,
+  kind: ['tourboat', 'sloep', 'barge', 'sloep', 'tourboat'][i % 5],
+  set: ['tourboat', 'sloep', 'barge', 'sloep', 'tourboat'][i % 5],
+  phase: i / 10 + 0.03, speed: [2.0, 1.3, 1.3, 1.1, 1.8][i % 5], lat: 1.5, rev: i % 2 === 1,
+}));
+const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
 
 export function createMotionLayer(canvas, getState, opts = {}) {
   const ctx = canvas.getContext('2d');
@@ -130,7 +138,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   let routes = null, depthMeta = null;
   let t = 0, last = 0, acc = 0, raf = 0, running = false, paused = false;
   let frameMs = 0, frameN = 0, draws = 0;
-  const manual = {};                       // QA: frozen route distances
+  const manual = {};
+  let canalBases = [], swept = !!opts.swept;   // QA: red band where boats can be                       // QA: frozen route distances
   const depthCache = new Map();            // "L/tx/ty" -> {state, data}
   const tmp = document.createElement('canvas');
   const tmpCtx = tmp.getContext('2d', { willReadFrequently: true });
@@ -154,9 +163,10 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       const ok = f => f.set ? (sets[f.set] && sets[f.set].length) : sprites[f.kind];
       const canals = routes.filter(rt => rt.id === 'boat' || CANAL_FLEETS[rt.id]);
       routes = routes.filter(rt => !canals.includes(rt));
+      canalBases = canals;
       for (const base of canals) {
         const fleet = base.id === 'boat' ? FLEET : CANAL_FLEETS[base.id];
-        for (const f of fleet) if (ok(f)) routes.push({ ...base, ...f, id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
+        for (const f of fleet) if (ok(f)) routes.push({ ...base, ...f, phase: f.phase * base.len, id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
       }
     }
   }
@@ -229,6 +239,31 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     return depthMeta.min + (v / SENTINEL) * (depthMeta.max - depthMeta.min);
   }
 
+  // QA view: every canal route as a red band as wide as the boats can reach
+  // (keep-right offset + half a tour boat's beam each side), drawn over everything
+  function drawSwept(frame, view, vw, vh, dpr, L, k) {
+    const scr = (x, z) => { const [lx, ly] = worldToPixel(frame, L, [x, 0.5, z]);
+      return [((lx / k - view.cx) * view.z + vw / 2) * dpr, ((ly / k - view.cy) * view.z + vh / 2) * dpr]; };
+    for (const base of canalBases) {
+      const lats = routes.filter(r => r.canal === base.id).map(r => r.lat || 0);
+      const half = Math.max(0, ...lats) + 2.0;
+      const P = base.points, left = [], right = [];
+      for (let i = 0; i < P.length; i++) {
+        const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+        let tx = b[0] - a[0], tz = b[2] - a[2]; const n = Math.hypot(tx, tz) || 1; tx /= n; tz /= n;
+        left.push(scr(P[i][0] - tz * half, P[i][2] + tx * half));
+        right.push(scr(P[i][0] + tz * half, P[i][2] - tx * half));
+      }
+      ctx.beginPath(); ctx.moveTo(...left[0]);
+      for (const q of left) ctx.lineTo(...q);
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(...right[i]);
+      ctx.closePath(); ctx.fillStyle = 'rgba(230,0,0,0.5)'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(...scr(P[0][0], P[0][2]));
+      for (const q of P) ctx.lineTo(...scr(q[0], q[2]));
+      ctx.strokeStyle = 'rgba(120,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.stroke();
+    }
+  }
+
   function drawFrame() {
     const s = getState();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -236,6 +271,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     if (!routes || !s.frame || !enabled) return false;
     const { frame, view, vw, vh, dpr, L } = s;
     const k = Math.pow(2, L);
+    if (swept) drawSwept(frame, view, vw, vh, dpr, L, k);
     const m = view.z * frame.s0 * dpr;          // device px per metre
     let any = false;
     const t0 = performance.now();
@@ -475,6 +511,19 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         return { L, sd, expected, P0 };
       },
       picks: () => ({ ...lastPick }),
+      setSwept: (v) => { swept = !!v; }, isSwept: () => swept,
+      // css px on screen <-> world point on the water plane (comments use these)
+      screenToWorld: (cssX, cssY, planeY = 0.5) => {
+        const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
+        const px = ((cssX - vw / 2) / view.z + view.cx) * k, py = ((cssY - vh / 2) / view.z + view.cy) * k;
+        const P0 = pixelToWorld(frame, L, px, py), d = frame.d, t = (planeY - P0[1]) / d[1];
+        return [P0[0] + d[0] * t, planeY, P0[2] + d[2] * t];
+      },
+      worldToScreen: (p) => {
+        const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
+        const [lx, ly] = worldToPixel(frame, L, p);
+        return [(lx / k - view.cx) * view.z + vw / 2, (ly / k - view.cy) * view.z + vh / 2];
+      },
       clearManual: () => { for (const k of Object.keys(manual)) delete manual[k]; },
       stats: () => ({
         draws, avgFrameMs: frameN ? +(frameMs / frameN).toFixed(2) : 0,
