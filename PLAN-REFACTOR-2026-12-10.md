@@ -107,3 +107,10 @@ utrecht-isometric/
 - Шаг 7 (частично): два скрипта без ссылок (`ground_lookup.py`, `bridge_shots.mjs`) скопированы в архив и удалены из репо. 46 патчей в `scripts/patches/` не трогал: по манифесту описаны только 3, остальные нужно классифицировать отдельно (некоторые читают BGT из `shared-raw`).
 - Шаг 8 (не сделано, нужно решение владельца): у веток `work/combined` (285 коммитов не в main), `style/white-outside-singel` (158), `style/white-outside-singel-combined` (175), `archive/main-local-2026-12-07` (135) и других есть несмерженная работа. Рабочие копии wt-combined (283 изменённых файла), wt-white (158), wt-white-combined (8) грязные. Ничего не удалено.
 - Шаг 9 (сделано частично): `bank-investigation`, `nanobanana-test`, `shared-raw`, `_depth_fix_copy` перенесены в `../archive-2026-12-10/`, кроме `nanobanana-test` и `shared-raw`: их читают `scripts/repaint/owner/run_landmarks.py` и патчи (вернул на место). `Utrecht Knowledge Base`, `ahn`, `archive-2026-12-07`, 3D-данные и внешние georef-папки не трогал.
+
+## Шаг 8 выполнен (2026-12-10, по ответу владельца «продолжить уборку»; ничего не удалено)
+
+- Все ссылки git сохранены в `../archive-2026-12-10/all-branches-2026-12-10.bundle` (проверено `git bundle verify`).
+- Ветки не удалены, у каждой из 9 несмерженных веток тег `archive/<ветка>-2026-12-10`.
+- Рабочие копии перенесены целиком в `../archive-2026-12-10/worktrees/`: `wt-combined`, `wt-white`, `wt-white-combined`. Незакоммиченные изменения сохранены в виде патчей рядом (`*-uncommitted.patch`, `*-untracked-list.txt`) и внутри папок. Метаданные worktree в git очищены (`git worktree prune`).
+- Три заблокированные копии (`wt-watertoren`, `wt-colours`, `wt-windows`) лежат в путях `/sessions/...`, туда я не могу зайти; их не трогал.
