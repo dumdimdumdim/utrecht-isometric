@@ -241,11 +241,22 @@ async function boot() {
   window.__READY = true;
   // T1b: motion layer (routes + depth occlusion) and building cards. Routes are
   // a few KB; depth/ID tiles stay lazy (only when sprites are on screen / click).
-  motion = createMotionLayer($('motion'), getState);
+  // painted.html sets window.MOTION = { kinds:['boat'], boatSprites:true } (painted boats only).
+  motion = createMotionLayer($('motion'), getState, window.MOTION || {});
   motion.loadDepthMeta(manifest);
   cards = createCards(getState);
   motion.resize(vw, vh, dpr);
   await motion.loadRoutes();
+  const boatsBtn = $('boatsBtn');
+  if (boatsBtn) {
+    const on = localStorage.getItem('boats') !== 'off';
+    motion.setEnabled(on); boatsBtn.classList.toggle('off', !on);
+    boatsBtn.addEventListener('click', () => {
+      const v = !motion.isEnabled();
+      motion.setEnabled(v); boatsBtn.classList.toggle('off', !v);
+      localStorage.setItem('boats', v ? 'on' : 'off');
+    });
+  }
   motion.start();
 }
 

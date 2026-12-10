@@ -45,8 +45,54 @@ const SHAPES = {
 };
 const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 
-export function createMotionLayer(canvas, getState) {
+// Painted boat sprites (public/sprites/boats, made by scripts/make_boats.py).
+// len = hull length in metres; the sprite is scaled so its long axis spans it.
+// Each fleet entry rides the 'boat' route at its own phase/speed, keeping to the
+// right of the centreline (lat metres) so boats meeting each other pass side by side.
+const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
+const BOAT_KINDS = { motorboat: 11, rowboat: 4.2, barge: 8.5, sailboat: 5 };
+const FLEET = [
+  { kind: 'motorboat', phase: 0, speed: 2.0, lat: 1.8 },
+  { kind: 'rowboat', phase: 260, speed: 1.1, lat: 2.2 },
+  { kind: 'barge', phase: 610, speed: 1.4, lat: 1.6 },
+];
+
+export function createMotionLayer(canvas, getState, opts = {}) {
   const ctx = canvas.getContext('2d');
+  const kinds = opts.kinds || null;        // e.g. ['boat'] on painted.html
+  const useSprites = !!opts.boatSprites;
+  let enabled = true;
+  const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
+  function loadSprites() {
+    return Promise.all(Object.keys(BOAT_KINDS).map(kind => new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        // long axis of the hull from the alpha mask (principal component)
+        const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+        const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+        const d = cx.getImageData(0, 0, img.width, img.height).data;
+        let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+        for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
+          if (d[(y * img.width + x) * 4 + 3] < 128) continue;
+          n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+        }
+        const mx = sx / n, my = sy / n;
+        const cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my;
+        const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+        // extent of the hull along that axis, in image px
+        const ux = Math.cos(ang), uy = Math.sin(ang);
+        let lo = Infinity, hi = -Infinity;
+        for (let y = 0; y < img.height; y += 2) for (let x = 0; x < img.width; x += 2) {
+          if (d[(y * img.width + x) * 4 + 3] < 128) continue;
+          const t = (x - mx) * ux + (y - my) * uy; if (t < lo) lo = t; if (t > hi) hi = t;
+        }
+        sprites[kind] = { img, ang, axisPx: hi - lo, mx, my };
+        res();
+      };
+      img.onerror = () => res();
+      img.src = SPRITE_BASE + kind + '.png';
+    })));
+  }
   let routes = null, depthMeta = null;
   let t = 0, last = 0, acc = 0, raf = 0, running = false, paused = false;
   let frameMs = 0, frameN = 0, draws = 0;
@@ -59,19 +105,26 @@ export function createMotionLayer(canvas, getState) {
   async function loadRoutes() {
     const url = (typeof import.meta.env !== 'undefined') ? 'routes.json' : 'public/routes.json';
     const r = await fetch(url).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
-    routes = r.routes.map(rt => {
+    routes = r.routes.filter(rt => !kinds || kinds.includes(rt.id)).map(rt => {
       const c = [0];
       for (let i = 1; i < rt.points.length; i++) {
         c.push(c[i - 1] + Math.hypot(rt.points[i][0] - rt.points[i - 1][0], rt.points[i][2] - rt.points[i - 1][2]));
       }
       return { ...rt, cum: c, len: c[c.length - 1] };
     });
+    if (useSprites) {
+      await loadSprites();
+      // replace the single vector boat by the sprite fleet on the same route
+      const base = routes.find(rt => rt.id === 'boat');
+      routes = routes.filter(rt => rt.id !== 'boat');
+      if (base) for (const f of FLEET) if (sprites[f.kind]) routes.push({ ...base, ...f, id: f.kind, sprite: f.kind });
+    }
   }
   function pose(rt) {
     let d, dir;
     if (manual[rt.id] != null) { d = Math.max(0, Math.min(rt.len, manual[rt.id])); dir = 1; }
     else {
-      const u = (t * rt.speed) % (2 * rt.len);
+      const u = (t * rt.speed + (rt.phase || 0)) % (2 * rt.len);
       d = u < rt.len ? u : 2 * rt.len - u;
       dir = u < rt.len ? 1 : -1;
     }
@@ -79,10 +132,13 @@ export function createMotionLayer(canvas, getState) {
     let i = 1; while (i < c.length - 1 && c[i] < d) i++;
     const a = rt.points[i - 1], b = rt.points[i];
     const k = (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1);
-    return {
-      p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k],
-      tan: [(b[0] - a[0]) * dir, (b[2] - a[2]) * dir],
-    };
+    const p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const tan = [(b[0] - a[0]) * dir, (b[2] - a[2]) * dir];
+    if (rt.lat) {   // keep right of the centreline (right of heading in x/z)
+      const tl = Math.hypot(tan[0], tan[1]) || 1;
+      p[0] += (-tan[1] / tl) * rt.lat; p[2] += (tan[0] / tl) * rt.lat;
+    }
+    return { p, tan };
   }
 
   function depthTileKey(L, tx, ty) { return L + '/' + tx + '/' + ty; }
@@ -124,7 +180,7 @@ export function createMotionLayer(canvas, getState) {
     const s = getState();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!routes || !s.frame) return false;
+    if (!routes || !s.frame || !enabled) return false;
     const { frame, view, vw, vh, dpr, L } = s;
     const k = Math.pow(2, L);
     const m = view.z * frame.s0 * dpr;          // device px per metre
@@ -135,8 +191,16 @@ export function createMotionLayer(canvas, getState) {
       const [lx, ly] = worldToPixel(frame, L, p);
       const sx = (lx / k - view.cx) * view.z + vw / 2;
       const sy = (ly / k - view.cy) * view.z + vh / 2;
-      const [wm, hm] = SIZE[rt.id];
-      const w = Math.ceil(wm * m) + 4, h = Math.ceil(hm * m) + 4;
+      const spr = rt.sprite ? sprites[rt.sprite] : null;
+      let w, h, sc = 1, rot = 0, sflip = false;
+      if (spr) {
+        sc = (BOAT_KINDS[rt.sprite] * m) / spr.axisPx;
+        const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
+        w = h = side;
+      } else {
+        const [wm, hm] = SIZE[rt.id];
+        w = Math.ceil(wm * m) + 4; h = Math.ceil(hm * m) + 4;
+      }
       if (sx * dpr < -w || sx * dpr > vw * dpr + w || sy * dpr < -h || sy * dpr > vh * dpr + h) continue;
       any = true;
       // screen heading for the flip
@@ -146,12 +210,30 @@ export function createMotionLayer(canvas, getState) {
       tmpCtx.setTransform(1, 0, 0, 1, 0, 0);
       tmpCtx.clearRect(0, 0, w, h);
       tmpCtx.save();
-      tmpCtx.translate(w / 2, h - 2);
-      if (flip) tmpCtx.scale(-1, 1);
-      SHAPES[rt.id](tmpCtx, m);
+      let gx0, gy0;
+      if (spr) {
+        // Align the hull's long axis with the canal on screen: pick the mirror whose
+        // diagonal matches, then rotate the small remainder (clamped). Bow direction
+        // follows the heading where the mirror allows it.
+        const a = Math.atan2(qy - ly, qx - lx);
+        const wrap = (v) => { while (v > Math.PI / 2) v -= Math.PI; while (v < -Math.PI / 2) v += Math.PI; return v; };
+        const dA = wrap(a - spr.ang), dB = wrap(a - (Math.PI - spr.ang));
+        sflip = Math.abs(dB) < Math.abs(dA);
+        rot = Math.max(-0.5, Math.min(0.5, sflip ? dB : dA));
+        tmpCtx.translate(w / 2, h / 2);
+        tmpCtx.rotate(rot);
+        if (sflip) tmpCtx.scale(-1, 1);
+        tmpCtx.scale(sc, sc);
+        tmpCtx.drawImage(spr.img, -spr.mx, -spr.my);
+        gx0 = Math.round(sx * dpr - w / 2); gy0 = Math.round(sy * dpr - h / 2);
+      } else {
+        tmpCtx.translate(w / 2, h - 2);
+        if (flip) tmpCtx.scale(-1, 1);
+        SHAPES[rt.id](tmpCtx, m);
+        gx0 = Math.round(sx * dpr - w / 2); gy0 = Math.round(sy * dpr - h + 2);
+      }
       tmpCtx.restore();
       const img = tmpCtx.getImageData(0, 0, w, h);
-      const gx0 = Math.round(sx * dpr - w / 2), gy0 = Math.round(sy * dpr - h + 2);
       // per-pixel occlusion against the depth tile (same camera)
       if (L >= 3 && depthMeta) {
         // Expected depth of the sprite's own surface per pixel: the ray through the
@@ -174,7 +256,10 @@ export function createMotionLayer(canvas, getState) {
             const tPl = (planeY - P0[1]) / dir[1];
             const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2]
                            + tPl * (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-            if (sd < expected - 0.25) img.data[o + 3] = 0;
+            // frame.d points from the scene towards the camera, so a LARGER value is
+            // NEARER (checked: Maartensbrug deck reads ~4.6 m above the water plane
+            // behind it). The old '<' test never hid anything.
+            if (sd > expected + 0.8) img.data[o + 3] = 0;
           }
         }
         // make sure every depth tile under the sprite is requested
@@ -222,11 +307,22 @@ export function createMotionLayer(canvas, getState) {
   }
   return {
     loadRoutes, loadDepthMeta, start, resize,
+    setEnabled: (v) => { enabled = !!v; if (enabled) start(); else drawFrame(); },
+    isEnabled: () => enabled,
     redraw: () => { drawFrame(); },
     qa: {
       pause: (v = true) => { paused = v; if (v) { if (raf) cancelAnimationFrame(raf); raf = 0; running = false; } else start(); },
       setT: (v) => { t = v; drawFrame(); },
       setDistance: (id, d) => { manual[id] = d; drawFrame(); },
+      // QA: scene depth vs the water-plane depth under a css screen point
+      probe: (cssX, cssY, planeY = 0.5) => {
+        const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
+        const px = ((cssX - vw / 2) / view.z + view.cx) * k, py = ((cssY - vh / 2) / view.z + view.cy) * k;
+        const sd = sceneDepth(L, px, py); const dir = frame.d, C = frame.C;
+        const P0 = pixelToWorld(frame, L, px, py); const tPl = (planeY - P0[1]) / dir[1];
+        const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2] + tPl * (dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
+        return { L, sd, expected, P0 };
+      },
       clearManual: () => { for (const k of Object.keys(manual)) delete manual[k]; },
       stats: () => ({
         draws, avgFrameMs: frameN ? +(frameMs / frameN).toFixed(2) : 0,
