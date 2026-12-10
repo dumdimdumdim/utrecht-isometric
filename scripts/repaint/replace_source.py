@@ -11,7 +11,8 @@ The window name is taken from the file name (c07, c07_gemini.jpg, ...) unless gi
 What it does:
   1. backup -> repaint/sources/_backup/<timestamp>/ : the old window file and the old centre crop
   2. copy the new file to repaint/sources/windows/<window>.<ext>  (same name, same folder)
-  3. paste the new window into repaint/sources/centre_full.png (feathered edge, 128 px)
+  3. paste the new window into repaint/sources/centre_full.png (feathered edge, 128 px;
+     pure-black pixels = outside the map edge are not pasted, the old centre stays)
   4. build the L5 tiles (build_painted.py), derive L4..L0 from L5 (derive_levels.py)
   5. replace public/tiles_painted with the result, bump the tile cache key in src/viewer/viewer.js
   6. git commit (no push)
@@ -30,6 +31,52 @@ TMP = os.path.join(REPO, "_work", "replace_tmp")
 def run(cmd):
     print("+", " ".join(cmd), flush=True)
     subprocess.run(cmd, cwd=REPO, check=True)
+
+
+def load_square(path):
+    im = Image.open(path).convert("RGB")
+    if im.size != (S, S):
+        im = im.resize((S, S), Image.LANCZOS)
+    return im
+
+
+def no_invented_water(flux_img, clean_img):
+    """Same filter as compose.py: where the painted window has water the clean render lacks, use the clean render."""
+    def wm(im):
+        a = np.asarray(im.convert("RGB"), np.int16)
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        return Image.fromarray((((g > 150) & (b > 150) & (r < 170) & (g - r > 40)) * 255).astype(np.uint8), "L")
+    from PIL import ImageFilter
+    cw = wm(clean_img).filter(ImageFilter.MaxFilter(9))
+    bad = Image.fromarray(np.asarray(wm(flux_img)) & (255 - np.asarray(cw)), "L").filter(ImageFilter.MaxFilter(7))
+    return Image.composite(clean_img.convert("RGB"), flux_img.convert("RGB"), bad)
+
+
+def rebuild_and_publish(message, backup_note):
+    """L5 from sources, L4..L0 from L5, publish into public/tiles_painted, bump cache key, commit (no push)."""
+    out = os.path.join(TMP, "painted")
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    run([sys.executable, "scripts/repaint/build_painted.py", "repaint/sources", out])
+    lev = os.path.join(TMP, "levels")
+    if os.path.exists(lev):
+        shutil.rmtree(lev)
+    run([sys.executable, "scripts/repaint/derive_levels.py", out, lev])
+    for L in range(5):
+        dst = os.path.join(out, str(L))
+        shutil.rmtree(dst)
+        shutil.copytree(os.path.join(lev, str(L)), dst)
+    dest = os.path.join(REPO, "public", "tiles_painted")
+    shutil.rmtree(dest)
+    shutil.move(out, dest)
+    viewer = os.path.join(REPO, "src", "viewer", "viewer.js")
+    v = datetime.datetime.now().strftime("%Y%m%d%H%M")
+    s = open(viewer, encoding="utf-8").read()
+    open(viewer, "w", encoding="utf-8").write(re.sub(r"'\?v=\d+'", f"'?v={v}'", s, count=1))
+    print("cache key:", v, flush=True)
+    run(["git", "add", "public/tiles_painted", "src/viewer/viewer.js"])
+    subprocess.run(["git", "commit", "-q", "-m", f"{message}\n\nBackup (not in git): {backup_note}"], cwd=REPO, check=True)
+    print("committed", flush=True)
 
 
 def main(argv):
@@ -74,7 +121,12 @@ def main(argv):
     if im.size != (S, S):
         im = im.resize((S, S), Image.LANCZOS)
     ramp = np.clip(np.minimum(np.arange(S) + 0.5, S - np.arange(S) - 0.5) / OVL, 0.0, 1.0).astype(np.float32)
-    alpha = (ramp[None, :] * ramp[:, None] * 255).astype(np.uint8)
+    alpha = (ramp[None, :] * ramp[:, None] * 255).astype(np.float32)
+    # pure black = outside the map edge (no picture): keep the old centre there
+    black = np.asarray(im).max(axis=2) < 8
+    alpha[black] = 0
+    alpha = alpha.astype(np.uint8)
+    print(f"black (keep old) share: {black.mean():.3f}")
     centre.paste(im, (lx, ly), Image.fromarray(alpha, "L"))
     os.makedirs(TMP, exist_ok=True)
     tmp_centre = os.path.join(TMP, "centre_full.png")
