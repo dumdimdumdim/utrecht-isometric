@@ -101,6 +101,18 @@ Exact attribution and terms: <https://docs.3dbag.nl/en/copyright/>,
 <https://www.pdok.nl/ogc-apis/-/article/basisregistratie-grootschalige-topografie-bgt->.
 Google Maps/Earth/Street View were **not** used in the pipeline.
 
+## Painted map (раскрашенная карта): how it is built
+
+Published tiles: `public/tiles_painted/` (levels 0–5). The viewer is `painted.html`.
+
+1. **Inputs (not in git, in `_work/nb/`):** `centre_full.png` (composite of Nano Banana windows, L5 px), `windows.json` (window list), `tiles/L5_*_color.webp` (clean L5 export), `landmarks/masks.json`.
+2. **L5 and the composite:** `python3 scripts/repaint/build_painted.py _work/nb <out_dir>` writes a full set into `<out_dir>` (never into the repo by default; check it against `public/tiles_painted` first).
+3. **Zoom levels L4..L0 from L5 only:** `python3 scripts/repaint/derive_levels.py public/tiles_painted <out_dir>`.
+4. **Owner-edit index (which windows cover each L5 tile):** `python3 scripts/repaint/tile_index.py _work/nb` → `scripts/repaint/owner/tile_index.json`.
+5. **Cache:** when tiles change, bump `TILE_VER` in `src/viewer/viewer.js`.
+
+Old intermediates and worktrees are archived outside the repo (`../archive-2026-12-10/`), not deleted.
+
 ## Layout
 
 ```
