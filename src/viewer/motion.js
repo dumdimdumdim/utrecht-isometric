@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats15';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats15';
+import { PALETTE } from '../config.js?v=boats16';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats16';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats15';
+const ASSET_V = '?v=boats16';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
@@ -258,9 +258,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       for (const q of left) ctx.lineTo(...q);
       for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(...right[i]);
       ctx.closePath(); ctx.fillStyle = 'rgba(230,0,0,0.5)'; ctx.fill();
+      // centreline, never thinner than 4 css px so the lanes show when zoomed out
       ctx.beginPath(); ctx.moveTo(...scr(P[0][0], P[0][2]));
       for (const q of P) ctx.lineTo(...scr(q[0], q[2]));
-      ctx.strokeStyle = 'rgba(120,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.stroke();
+      ctx.lineJoin = ctx.lineCap = 'round';
+      const bandPx = 2 * half * view.z * frame.s0 * dpr;
+      if (bandPx < 4 * dpr) { ctx.strokeStyle = 'rgba(230,0,0,0.85)'; ctx.lineWidth = 4 * dpr; ctx.stroke(); }
+      else { ctx.strokeStyle = 'rgba(120,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.stroke(); }
     }
   }
 
