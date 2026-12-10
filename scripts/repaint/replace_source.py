@@ -72,7 +72,7 @@ def rebuild_and_publish(message, backup_note):
     viewer = os.path.join(REPO, "src", "viewer", "viewer.js")
     v = datetime.datetime.now().strftime("%Y%m%d%H%M")
     s = open(viewer, encoding="utf-8").read()
-    open(viewer, "w", encoding="utf-8").write(re.sub(r"'\?v=\d+'", f"'?v={v}'", s, count=1))
+    open(viewer, "w", encoding="utf-8").write(re.sub(r"'\?v=[^']*'", f"'?v={v}'", s, count=1))
     print("cache key:", v, flush=True)
     run(["git", "add", "public/tiles_painted", "src/viewer/viewer.js"])
     subprocess.run(["git", "commit", "-q", "-m", f"{message}\n\nBackup (not in git): {backup_note}"], cwd=REPO, check=True)
@@ -155,7 +155,7 @@ def main(argv):
     viewer = os.path.join(REPO, "src", "viewer", "viewer.js")
     v = datetime.datetime.now().strftime("%Y%m%d%H%M")
     s = open(viewer, encoding="utf-8").read()
-    s2 = re.sub(r"'\?v=\d+'", f"'?v={v}'", s, count=1)
+    s2 = re.sub(r"'\?v=[^']*'", f"'?v={v}'", s, count=1)
     open(viewer, "w", encoding="utf-8").write(s2)
     print("cache key:", v)
 
