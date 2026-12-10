@@ -25,6 +25,7 @@ Image.MAX_IMAGE_PIXELS = None
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(REPO, "repaint", "sources")
 S, OVL = 2048, 128
+KEEP_WHITE = False
 TMP = os.path.join(REPO, "_work", "replace_tmp")
 
 
@@ -80,6 +81,9 @@ def rebuild_and_publish(message, backup_note):
 
 
 def main(argv):
+    global KEEP_WHITE
+    KEEP_WHITE = "--keep-white" in argv
+    argv = [a for a in argv if a != "--keep-white"]
     if not argv or argv[0] in ("-h", "--help"):
         sys.exit(__doc__)
     new = os.path.abspath(os.path.expanduser(argv[0]))
@@ -123,7 +127,10 @@ def main(argv):
     ramp = np.clip(np.minimum(np.arange(S) + 0.5, S - np.arange(S) - 0.5) / OVL, 0.0, 1.0).astype(np.float32)
     alpha = (ramp[None, :] * ramp[:, None] * 255).astype(np.float32)
     # pure black = outside the map edge (no picture): keep the old centre there
-    black = np.asarray(im).max(axis=2) < 8
+    arr = np.asarray(im)
+    black = arr.max(axis=2) < 8
+    if KEEP_WHITE:  # white = empty beyond the map edge in some windows (owner's call, --keep-white)
+        black = black | (arr.min(axis=2) >= 250)
     alpha[black] = 0
     alpha = alpha.astype(np.uint8)
     print(f"black (keep old) share: {black.mean():.3f}")
