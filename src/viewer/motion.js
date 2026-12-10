@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats16';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats16';
+import { PALETTE } from '../config.js?v=boats17';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats17';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats16';
+const ASSET_V = '?v=boats17';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
@@ -272,12 +272,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     const s = getState();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!routes || !s.frame || !enabled) return false;
+    if (!routes || !s.frame || (!enabled && !swept)) return false;
     const { frame, view, vw, vh, dpr, L } = s;
     const k = Math.pow(2, L);
-    if (swept) drawSwept(frame, view, vw, vh, dpr, L, k);
+    if (swept) drawSwept(frame, view, vw, vh, dpr, L, k);   // shown even with the boats off
+    if (!enabled) return swept;
     const m = view.z * frame.s0 * dpr;          // device px per metre
-    let any = false;
+    let any = swept;            // keep redrawing while the lanes are shown
     const t0 = performance.now();
     for (const rt of routes) {
       const { p, tan, fade } = pose(rt);
@@ -515,7 +516,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         return { L, sd, expected, P0 };
       },
       picks: () => ({ ...lastPick }),
-      setSwept: (v) => { swept = !!v; }, isSwept: () => swept,
+      setSwept: (v) => { swept = !!v; drawFrame(); }, isSwept: () => swept,
       // css px on screen <-> world point on the water plane (comments use these)
       screenToWorld: (cssX, cssY, planeY = 0.5) => {
         const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
