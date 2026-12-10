@@ -50,14 +50,14 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // Each fleet entry rides the 'boat' route at its own phase/speed, keeping to the
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
-const BOAT_KINDS = { motorboat: 11, rowboat: 4.2, barge: 8.5, sailboat: 5 };
+const BOAT_KINDS = { motorboat: 8, rowboat: 3.6, barge: 7, sailboat: 5 };
 const FLEET = [   // phases spread over the 2*len ping-pong cycle so some boat is always in view
-  { id: 'motorboat', kind: 'motorboat', phase: 0, speed: 2.0, lat: 1.0 },
-  { id: 'rowboat', kind: 'rowboat', phase: 180, speed: 1.1, lat: 1.2 },
-  { id: 'barge', kind: 'barge', phase: 360, speed: 1.4, lat: 0.9 },
-  { id: 'motorboat2', kind: 'motorboat', phase: 540, speed: 1.8, lat: 1.0 },
-  { id: 'rowboat2', kind: 'rowboat', phase: 720, speed: 1.0, lat: 1.2 },
-  { id: 'barge2', kind: 'barge', phase: 900, speed: 1.3, lat: 0.9 },
+  { id: 'motorboat', kind: 'motorboat', phase: 0, speed: 2.0, lat: 0.5 },
+  { id: 'rowboat', kind: 'rowboat', phase: 180, speed: 1.1, lat: 0.5 },
+  { id: 'barge', kind: 'barge', phase: 360, speed: 1.4, lat: 0.5 },
+  { id: 'motorboat2', kind: 'motorboat', phase: 540, speed: 1.8, lat: 0.5 },
+  { id: 'rowboat2', kind: 'rowboat', phase: 720, speed: 1.0, lat: 0.5 },
+  { id: 'barge2', kind: 'barge', phase: 900, speed: 1.3, lat: 0.5 },
 ];
 
 export function createMotionLayer(canvas, getState, opts = {}) {
@@ -131,12 +131,18 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       d = u < rt.len ? u : 2 * rt.len - u;
       dir = u < rt.len ? 1 : -1;
     }
-    const c = rt.cum;
-    let i = 1; while (i < c.length - 1 && c[i] < d) i++;
-    const a = rt.points[i - 1], b = rt.points[i];
-    const k = (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1);
-    const p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-    const tan = [(b[0] - a[0]) * dir, (b[2] - a[2]) * dir];
+    const at = (dd) => {
+      dd = Math.max(0, Math.min(rt.len, dd));
+      const c = rt.cum;
+      let i = 1; while (i < c.length - 1 && c[i] < dd) i++;
+      const a = rt.points[i - 1], b = rt.points[i];
+      const k = (dd - c[i - 1]) / ((c[i] - c[i - 1]) || 1);
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    };
+    const p = at(d);
+    // heading over +-5 m of route: no jitter from the traced polyline
+    const pa = at(d - 5), pb = at(d + 5);
+    const tan = [(pb[0] - pa[0]) * dir, (pb[2] - pa[2]) * dir];
     if (rt.lat) {   // keep right of the centreline (right of heading in x/z)
       const tl = Math.hypot(tan[0], tan[1]) || 1;
       p[0] += (-tan[1] / tl) * rt.lat; p[2] += (tan[0] / tl) * rt.lat;
@@ -199,7 +205,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       if (spr) {
         // true size, but never shorter than MIN_CSS css px on screen (overview zooms
         // would otherwise shrink an 11 m boat to a few pixels)
-        const MIN_CSS = rt.kind === 'rowboat' ? 14 : 22;
+        const MIN_CSS = rt.kind === 'rowboat' ? 10 : 16;
         sc = Math.max(BOAT_KINDS[rt.sprite] * m, MIN_CSS * dpr) / spr.axisPx;
         const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
         w = h = side;
@@ -235,7 +241,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         const wrap = (v) => { while (v > Math.PI / 2) v -= Math.PI; while (v < -Math.PI / 2) v += Math.PI; return v; };
         const dA = wrap(a - spr.ang), dB = wrap(a - (Math.PI - spr.ang));
         sflip = Math.abs(dB) < Math.abs(dA);
-        rot = Math.max(-0.5, Math.min(0.5, sflip ? dB : dA));
+        rot = sflip ? dB : dA;   // full alignment with the canal on screen
         tmpCtx.translate(w / 2, h / 2);
         tmpCtx.rotate(rot);
         if (sflip) tmpCtx.scale(-1, 1);
