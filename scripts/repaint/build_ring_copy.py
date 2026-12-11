@@ -22,7 +22,9 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 W = sys.argv[1]
-ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
+ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 and sys.argv[2] != "all" else None
+RING = sys.argv[3] if len(sys.argv) > 3 else os.path.join(W, "ring_list.json")
+WINS = sys.argv[4] if len(sys.argv) > 4 else os.path.join(W, "windows_ring.json")
 SRC, DST, T = "public/tiles_painted", "public/tiles_painted_ring", 512
 BAND = 2  # px along each tile side that counts as touching it
 
@@ -32,8 +34,8 @@ shutil.copytree(SRC, DST)
 
 man = json.load(open(os.path.join(SRC, "manifest.json")))
 painted = set(map(tuple, man["levels"][5]["tiles"]))
-ring = set(map(tuple, json.load(open(os.path.join(W, "ring_list.json")))))
-wins = json.load(open(os.path.join(W, "windows_ring.json")))
+ring = set(map(tuple, json.load(open(RING))))
+wins = json.load(open(WINS))
 filled = painted | ring
 
 def void(t):
