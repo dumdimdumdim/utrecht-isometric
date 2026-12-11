@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats21';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats21';
+import { PALETTE } from '../config.js?v=boats23';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats23';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats21';
+const ASSET_V = '?v=boats23';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);

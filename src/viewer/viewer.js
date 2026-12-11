@@ -3,10 +3,10 @@
 // Startup loads levels 0..1 only; deeper levels are fetched per visible tile,
 // with a loaded-ancestor fallback so panning/zooming never shows holes.
 // Shares the pure pyramid math with the exporter (src/export/tiles.js).
-import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js?v=boats21';
-import { createMotionLayer } from './motion.js?v=boats21';
-import { createCards } from './cards.js?v=boats21';
-import { createComments } from './comments.js?v=boats21';
+import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js?v=boats23';
+import { createMotionLayer } from './motion.js?v=boats23';
+import { createCards } from './cards.js?v=boats23';
+import { createComments } from './comments.js?v=boats23';
 
 const DEF_BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 // painted.html sets window.TILE_SET = 'tiles_painted' (colour tiles only; depth/id/cards stay in tiles/).
