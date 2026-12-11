@@ -15,6 +15,9 @@ from scipy.sparse.csgraph import dijkstra
 
 L, T, DS = 4, 512, 2                     # level, tile px, downsample for the graph
 WATER_Y = 0.5
+LAND_COST = 400.0     # per graph step off the painted water
+MAX_LAND_M = 35.0     # a longer dry stretch is no bridge: the route is cut there (locks, buildings)
+MIN_PIECE_M = 120.0
 # Sample stretch: Oudegracht from below the Stadhuisbrug down past Maartensbrug and
 # the next bridges (L4 level pixels; snapped to the nearest water pixel).
 A, B = (8192 + 700, 3584 + 395), (8192 + 540, 3584 + 1730)
@@ -46,12 +49,12 @@ def trace(A, B, BOX=None):
             if os.path.exists(fn): img.paste(Image.open(fn).convert('RGB'), (tx * T - x0, ty * T - y0))
     a = np.asarray(img).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    water = (g > r + 12) & (b > r + 5) & (b > g - 45)
+    water = ((g > r + 12) & (b > r + 5) & (b > g - 45)) | ((r > 190) & (g >= r) & (b >= r - 4))   # + wave highlights
     water = ndimage.binary_opening(water, iterations=2)
     water = ndimage.binary_closing(water, iterations=3)
     wd = water[::DS, ::DS]
     dist = ndimage.distance_transform_edt(wd)
-    cost = np.where(wd, 1 + 30.0 / (1 + dist) ** 1.5, 60.0)
+    cost = np.where(wd, 1 + 60.0 / (1 + dist) ** 1.5, LAND_COST)   # mid-water strongly preferred; land only under bridges
     h, w = wd.shape
     idx = np.arange(h * w).reshape(h, w)
     rows, cols, vals = [], [], []
@@ -71,32 +74,50 @@ def trace(A, B, BOX=None):
     while n != idx[sa] and n >= 0: path.append(n); n = pred[n]
     path.append(idx[sa]); path.reverse()
     pp = np.array([((n % w) * DS + x0 + DS / 2, (n // w) * DS + y0 + DS / 2) for n in path], float)
-    share = float(np.mean([wd[n // w, n % w] for n in path]))
-    return pp, share, img, BOX
+    wet = np.array([bool(wd[n // w, n % w]) for n in path])
+    return pp, float(wet.mean()), wet, BOX
 
-parts = []
+parts, wets = [], []
 for i in range(len(WPS) - 1):
-    pp_i, sh, img, BOX = trace(WPS[i], WPS[i + 1], BOX if len(WPS) == 2 and RID == 'boat' and len(sys.argv) <= 5 else None)
+    pp_i, sh, wet_i, BOX = trace(WPS[i], WPS[i + 1], BOX if len(WPS) == 2 and RID == 'boat' and len(sys.argv) <= 5 else None)
     print(f'  segment {i}: {WPS[i]} -> {WPS[i + 1]} water {sh:.2f}')
-    parts.append(pp_i if not parts else pp_i[1:])
-pp = np.concatenate(parts)
-# smooth (moving average) and resample every ~3 m
+    parts.append(pp_i if not parts else pp_i[1:]); wets.append(wet_i if len(wets) == 0 else wet_i[1:])
+pp = np.concatenate(parts); wet = np.concatenate(wets)
+# smooth (moving average)
 for _ in range(3):
     pp[1:-1] = (pp[:-2] + 2 * pp[1:-1] + pp[2:]) / 4
 wp = np.array([to_world(*p) for p in pp])
 seg = np.r_[0, np.cumsum(np.hypot(np.diff(wp[:, 0]), np.diff(wp[:, 2])))]
-pts = [wp[np.searchsorted(seg, t, side='left').clip(0, len(wp) - 1)] for t in np.arange(0, seg[-1], 3.0)] + [wp[-1]]
-pts = [[round(float(p[0]), 3), WATER_Y, round(float(p[2]), 3)] for p in pts]
+# cut at long dry stretches (a canal does not run through buildings or a lock)
+pieces, start, i = [], 0, 0
+while i < len(wet):
+    if not wet[i]:
+        j = i
+        while j < len(wet) and not wet[j]: j += 1
+        if seg[min(j, len(seg) - 1)] - seg[i] > MAX_LAND_M:
+            pieces.append((start, i)); start = j
+            print(f'  cut: dry {seg[min(j, len(seg) - 1)] - seg[i]:.0f} m at {seg[i]:.0f} m')
+        i = j
+    else: i += 1
+pieces.append((start, len(wet)))
 doc = json.load(open('public/routes.json'))
+doc['routes'] = [rt for rt in doc['routes'] if not (rt['id'] == RID or rt['id'].startswith(RID + '_p'))]
 src_note = 'painted water mask (scripts/build_boat_route_painted.py)'
-hit = [rt for rt in doc['routes'] if rt['id'] == RID]
-if hit: hit[0]['points'] = pts; hit[0]['source'] = src_note
-else: doc['routes'].append({'id': RID, 'surface': 'water', 'speed': 2, 'height': 1.2, 'points': pts, 'source': src_note})
+kept_pp, n_out = [], 0
+for (i0, i1) in sorted(pieces, key=lambda q: -(seg[q[1] - 1] - seg[q[0]]) if q[1] > q[0] else 0):
+    if i1 - i0 < 2 or seg[i1 - 1] - seg[i0] < MIN_PIECE_M: continue
+    sw = wp[i0:i1]; ss = seg[i0:i1] - seg[i0]
+    pts = [sw[np.searchsorted(ss, t, side='left').clip(0, len(sw) - 1)] for t in np.arange(0, ss[-1], 3.0)] + [sw[-1]]
+    pts = [[round(float(p[0]), 3), WATER_Y, round(float(p[2]), 3)] for p in pts]
+    rid = RID if n_out == 0 else f'{RID}_p{n_out + 1}'
+    doc['routes'].append({'id': rid, 'surface': 'water', 'speed': 2, 'height': 1.2, 'points': pts, 'source': src_note})
+    print(f'  route {rid}: {len(pts)} points, {ss[-1]:.0f} m')
+    kept_pp.append(pp[i0:i1]); n_out += 1
 json.dump(doc, open('public/routes.json', 'w'))
 # plot over the L2 overview (L4 px / 4), with the waypoints
 ov = Image.open('_work/boats_shots/overview_L2.png').convert('RGB'); dr = ImageDraw.Draw(ov)
-dr.line([(p[0] / 4, p[1] / 4) for p in pp], fill=(255, 0, 0), width=3)
+for q in kept_pp: dr.line([(p[0] / 4, p[1] / 4) for p in q], fill=(255, 0, 0), width=3)
 for q in WPS: dr.ellipse([q[0] / 4 - 5, q[1] / 4 - 5, q[0] / 4 + 5, q[1] / 4 + 5], outline=(255, 255, 0), width=2)
 xs, ys = pp[:, 0] / 4, pp[:, 1] / 4
 ov.crop((int(xs.min()) - 60, int(ys.min()) - 60, int(xs.max()) + 60, int(ys.max()) + 60)).save(f'_work/boats_shots/route_{RID}_ov.png')
-print('boat route', RID, len(pts), 'points', round(seg[-1]), 'm')
+print('done', RID, n_out, 'pieces')

@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats17';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats17';
+import { PALETTE } from '../config.js?v=boats20';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats20';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,13 +51,14 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats17';
+const ASSET_V = '?v=boats20';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
 const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
+const GUARD_DEPTH = 0.08, GUARD_NODEPTH = 0.15;   // min painted-water share around a boat
 const SETS = { kater: { len: 6 }, cargo: { len: 7 }, tour: { len: 10 } };   // owner's sheets, a=-90..90
 // phase: fraction of the route length where the boat starts
 const FLEET = [   // Oudegracht: one way, bow first; spread along the route, half go the other way
@@ -161,12 +162,24 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       // replace the single vector boat by the sprite fleet on the same route
       // (and each other canal by its own small fleet)
       const ok = f => f.set ? (sets[f.set] && sets[f.set].length) : sprites[f.kind];
-      const canals = routes.filter(rt => rt.id === 'boat' || CANAL_FLEETS[rt.id]);
+      // a canal may come in pieces (<id>_p2, _p3: cut where it runs under buildings or
+      // through a lock); each piece gets its share of the canal's fleet
+      const fam = id => id.replace(/_p\d+$/, '');
+      const fleetOf = id => fam(id) === 'boat' ? FLEET : CANAL_FLEETS[fam(id)];
+      const canals = routes.filter(rt => fleetOf(rt.id));
       routes = routes.filter(rt => !canals.includes(rt));
       canalBases = canals;
+      const famLen = {};
+      for (const b of canals) famLen[fam(b.id)] = (famLen[fam(b.id)] || 0) + b.len;
       for (const base of canals) {
-        const fleet = base.id === 'boat' ? FLEET : CANAL_FLEETS[base.id];
-        for (const f of fleet) if (ok(f)) routes.push({ ...base, ...f, phase: f.phase * base.len, id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
+        const fleet = fleetOf(base.id);
+        const n = Math.max(2, Math.round(fleet.length * base.len / famLen[fam(base.id)]));
+        fleet.slice(0, n).forEach((f, i) => {
+          if (!ok(f)) return;
+          const phase = n > 1 ? i / n + 0.03 : f.phase;
+          routes.push({ ...base, ...f, phase: phase * base.len, rev: i % 2 === 1,
+            id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
+        });
       }
     }
   }
@@ -239,32 +252,96 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     return depthMeta.min + (v / SENTINEL) * (depthMeta.max - depthMeta.min);
   }
 
-  // QA view: every canal route as a red band as wide as the boats can reach
-  // (keep-right offset + half a tour boat's beam each side), drawn over everything
+  // QA view: every canal route as a band as wide as the boats can reach (keep-right
+  // offset + half a tour boat's beam each side). Red where a boat there is drawn,
+  // dark blue where it is hidden (under a bridge or a building), by the same rules
+  // as the boats: painted water shows it; elsewhere the depth tile decides (L>=3),
+  // and with no depth it is hidden.
+  // Reading the map canvas back is slow, so this runs only when the view has been
+  // still for 0.3 s, and once more 1.5 s later (tiles that arrived meanwhile).
+  let sweptKey = '', sweptMoved = 0, sweptPass = 2, sweptVis = new Map();
+  function laneVisibility(frame, view, vw, vh, dpr, L, k) {
+    const key = [view.cx, view.cy, view.z, vw, vh, L].join(',');
+    const now = performance.now();
+    if (key !== sweptKey) { sweptKey = key; sweptMoved = now; sweptPass = 0; return; }
+    if (sweptPass >= 2 || now - sweptMoved < (sweptPass === 0 ? 300 : 1500)) return;
+    sweptPass++;
+    const base = opts.baseCanvas || document.getElementById('view');
+    let bd = null;
+    try { bd = base.getContext('2d').getImageData(0, 0, base.width, base.height).data; } catch (e) { bd = null; }
+    const water = (X, Y) => {
+      if (!bd) return true;
+      const r = Math.round(2 * dpr);
+      for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+        const x = X + dx, y = Y + dy;
+        if (x < 0 || y < 0 || x >= base.width || y >= base.height) continue;
+        const o = (y * base.width + x) * 4;
+        if (isWater(bd[o], bd[o + 1], bd[o + 2])) return true;
+      }
+      return false;
+    };
+    const dir = frame.d, C = frame.C;
+    for (const rt of canalBases) {
+      const vis = rt.points.map(q => {
+        const [lx, ly] = worldToPixel(frame, L, q);
+        const sx = (lx / k - view.cx) * view.z + vw / 2, sy = (ly / k - view.cy) * view.z + vh / 2;
+        const X = Math.round(sx * dpr), Y = Math.round(sy * dpr);
+        if (X < 0 || Y < 0 || X >= vw * dpr || Y >= vh * dpr) return 1;
+        // the boat guard: share of painted water around the point (radius ~ a quarter boat)
+        const rr = Math.max(3, Math.round(0.25 * 8 * view.z * frame.s0 * dpr));
+        let n = 0, wn = 0; const st = Math.max(1, Math.round(rr / 6));
+        for (let y = -rr; y <= rr; y += st) for (let x = -rr; x <= rr; x += st) {
+          if (x * x + y * y > rr * rr) continue;
+          const xx = X + x, yy = Y + y;
+          if (!bd || xx < 0 || yy < 0 || xx >= base.width || yy >= base.height) continue;
+          const o = (yy * base.width + xx) * 4; n++; if (isWater(bd[o], bd[o + 1], bd[o + 2])) wn++;
+        }
+        const hasDepth = L >= 3 && depthMeta && sceneDepth(L, lx, ly) != null;
+        if (n && wn / n < (hasDepth ? GUARD_DEPTH : GUARD_NODEPTH)) return 0;
+        if (water(X, Y)) return 1;
+        if (L < 3 || !depthMeta) return 0;
+        const sd = sceneDepth(L, lx, ly);
+        if (sd == null) return 0;
+        const P0 = pixelToWorld(frame, L, lx, ly), t = (q[1] - P0[1]) / dir[1];
+        const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2] + t * (dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
+        return sd > expected + 0.8 ? 0 : 1;
+      });
+      sweptVis.set(rt.id, vis);
+    }
+  }
   function drawSwept(frame, view, vw, vh, dpr, L, k) {
+    laneVisibility(frame, view, vw, vh, dpr, L, k);
     const scr = (x, z) => { const [lx, ly] = worldToPixel(frame, L, [x, 0.5, z]);
       return [((lx / k - view.cx) * view.z + vw / 2) * dpr, ((ly / k - view.cy) * view.z + vh / 2) * dpr]; };
+    const RED = 'rgba(230,0,0,0.55)', HID = 'rgba(25,30,110,0.75)';
+    ctx.lineJoin = ctx.lineCap = 'round';
     for (const base of canalBases) {
       const lats = routes.filter(r => r.canal === base.id).map(r => r.lat || 0);
       const half = Math.max(0, ...lats) + 2.0;
-      const P = base.points, left = [], right = [];
+      const P = base.points, left = [], right = [], mid = [];
       for (let i = 0; i < P.length; i++) {
         const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
         let tx = b[0] - a[0], tz = b[2] - a[2]; const n = Math.hypot(tx, tz) || 1; tx /= n; tz /= n;
         left.push(scr(P[i][0] - tz * half, P[i][2] + tx * half));
         right.push(scr(P[i][0] + tz * half, P[i][2] - tx * half));
+        mid.push(scr(P[i][0], P[i][2]));
       }
-      ctx.beginPath(); ctx.moveTo(...left[0]);
-      for (const q of left) ctx.lineTo(...q);
-      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(...right[i]);
-      ctx.closePath(); ctx.fillStyle = 'rgba(230,0,0,0.5)'; ctx.fill();
-      // centreline, never thinner than 4 css px so the lanes show when zoomed out
-      ctx.beginPath(); ctx.moveTo(...scr(P[0][0], P[0][2]));
-      for (const q of P) ctx.lineTo(...scr(q[0], q[2]));
-      ctx.lineJoin = ctx.lineCap = 'round';
-      const bandPx = 2 * half * view.z * frame.s0 * dpr;
-      if (bandPx < 4 * dpr) { ctx.strokeStyle = 'rgba(230,0,0,0.85)'; ctx.lineWidth = 4 * dpr; ctx.stroke(); }
-      else { ctx.strokeStyle = 'rgba(120,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.stroke(); }
+      const vis = sweptVis.get(base.id) || [];
+      const thin = 2 * half * view.z * frame.s0 * dpr < 4 * dpr;     // zoomed out: 4 px line
+      for (let i = 0; i + 1 < P.length; i++) {
+        const col = (vis[i] ?? 1) && (vis[i + 1] ?? 1) ? RED : HID;
+        if (thin) {
+          ctx.beginPath(); ctx.moveTo(...mid[i]); ctx.lineTo(...mid[i + 1]);
+          ctx.strokeStyle = col; ctx.lineWidth = 4 * dpr; ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(...left[i]); ctx.lineTo(...left[i + 1]); ctx.lineTo(...right[i + 1]); ctx.lineTo(...right[i]);
+          ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+        }
+      }
+      if (!thin) {
+        ctx.beginPath(); ctx.moveTo(...mid[0]); for (const q of mid) ctx.lineTo(...q);
+        ctx.strokeStyle = 'rgba(90,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.stroke();
+      }
     }
   }
 
@@ -365,8 +442,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       const img = tmpCtx.getImageData(0, 0, w, h);
       const opaque = new Uint8Array(w * h);
       for (let i = 0; i < w * h; i++) opaque[i] = img.data[i * 4 + 3] > 0 ? 1 : 0;
-      if (spr && !depthOk) {
-        // last guard (only without a depth tile): drop a boat with hardly any water
+      if (spr) {
+        // last guard: drop a boat with hardly any painted water around it (with a depth
+        // tile too: where the 3D scene has open water but the painting has houses, the
+        // depth test alone would show the boat on the roofs). Partial cover (bridge
+        // arch, quay) is clipped per pixel below, so a boat still slides under an arch.
+        // Earlier: drop a boat with hardly any water
         // around it; partial cover (bridge arch, quay) is clipped per pixel below,
         // so a boat slides under an arch instead of vanishing whole.
         // was: the painted map around the waterline must be mostly water
@@ -386,7 +467,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
             n++; if (isWater(r, g, b)) wn++;
           }
-          if (n && wn / n < 0.15) continue;
+          if (n && wn / n < (depthOk ? GUARD_DEPTH : GUARD_NODEPTH)) continue;
         }
       }
       // Per-pixel occlusion. The painted map is what the viewer sees, so a sprite
