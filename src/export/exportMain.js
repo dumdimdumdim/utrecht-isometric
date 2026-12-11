@@ -192,6 +192,20 @@ async function boot() {
     return crop.toDataURL('image/webp', WEBP_QUALITY);
   }
 
+  // Same tile with the whole building layer hidden (ground, roads, trees, water only), PNG with alpha.
+  // Used by the ring copy: pixels of a removed building are taken from this render.
+  function renderTileNoBuildings(L, tx, ty) {
+    setLevel(L);
+    applyTile(camera, frame, L, tx, ty);
+    const prev = buildings.group.visible;
+    buildings.group.visible = false;
+    outline.render();
+    buildings.group.visible = prev;
+    cropCtx.clearRect(0, 0, TILE, TILE);
+    cropCtx.drawImage(renderer.domElement, FIELD, FIELD, TILE, TILE, 0, 0, TILE, TILE);
+    return crop.toDataURL('image/png');
+  }
+
   // Raw RGBA of a freshly rendered tile (for the pixel-identity re-export check).
   function renderTilePixels(L, tx, ty) {
     setLevel(L);
@@ -365,6 +379,7 @@ async function boot() {
     depthRange,
     plan: () => plan,
     renderTile,
+    renderTileNoBuildings,
     renderTilePixels,
     renderDepth,
     renderId,

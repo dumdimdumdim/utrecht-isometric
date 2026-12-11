@@ -1,19 +1,30 @@
 #!/usr/bin/env python3
-"""Separate painted-map copy with the 17 model-render ring windows pasted into empty L5 tiles.
+"""Separate painted-map copy with the model-render ring tiles pasted into empty L5 tiles.
 
-Source : public/tiles_painted (untouched) + _work/nb/west-outline/windows/rNN_render.png (2048 px, 4x4 L5 tiles)
-         + windows_ring.json (tx0/ty0 per window) + ring_list.json (the 59 ring tiles).
-Output : public/tiles_painted_ring (copy). Only ring tiles that are NOT already painted get the render crop
-         pasted as-is. Levels L4..L0 keep the existing copy tiles and get the new L5 crops pasted
-         (downsampled by 2^(5-L)) into the tiles that cover them; no other pixels change.
-Usage  : python3 scripts/repaint/build_ring_copy.py _work/nb/west-outline
+Owner rule (v2): for each side of a ring tile
+  - side touches another filled tile (painted or ring)  -> nothing
+  - side touches void                                   -> every BUILDING touching that side is removed
+  - trees and roads are kept
+A removed building is cut out by its building ID (ID pass): its pixels become transparent.
+
+Source : public/tiles_painted (untouched)
+         _work/nb/west-outline/tiles/L5_<tx>_<ty>_color.webp  (RGBA model render, L5)
+         _work/nb/west-outline/ids/L5_<tx>_<ty>_id.png        (building ID pass, RGB 24-bit, 0 = none)
+         _work/nb/west-outline/ring_list.json                  (the 59 ring tiles)
+Output : public/tiles_painted_ring (copy). Only ring tiles not already painted are pasted.
+         L4..L0 keep the copy's existing tiles and get the new L5 tiles pasted (downsampled).
+Usage  : python3 scripts/repaint/build_ring_copy.py _work/nb/west-outline [r00,r01,...]
+         (second argument optional: only these windows, for a probe)
 """
 import json, os, shutil, sys
+import numpy as np
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 W = sys.argv[1]
-SRC, DST, T, S = "public/tiles_painted", "public/tiles_painted_ring", 512, 2048
+ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
+SRC, DST, T = "public/tiles_painted", "public/tiles_painted_ring", 512
+BAND = 2  # px along each tile side that counts as touching it
 
 if os.path.exists(DST):
     shutil.rmtree(DST)
@@ -23,21 +34,48 @@ man = json.load(open(os.path.join(SRC, "manifest.json")))
 painted = set(map(tuple, man["levels"][5]["tiles"]))
 ring = set(map(tuple, json.load(open(os.path.join(W, "ring_list.json")))))
 wins = json.load(open(os.path.join(W, "windows_ring.json")))
+filled = painted | ring
 
-new = {}  # (tx, ty) -> RGB crop, as-is from the render window
+def void(t):
+    return t not in filled
+
+new = {}  # (tx, ty) -> RGBA tile after building removal
+stats = []
 for w in wins:
-    img = Image.open(os.path.join(W, "windows", f"{w['name']}_render.png")).convert("RGB")
-    assert img.size == (S, S), (w["name"], img.size)
+    if ONLY and w["name"] not in ONLY:
+        continue
     for j in range(4):
         for i in range(4):
             t = (w["tx0"] + i, w["ty0"] + j)
-            if t in ring and t not in painted and t not in new:
-                new[t] = img.crop((i * T, j * T, (i + 1) * T, (j + 1) * T))
-print("new L5 tiles:", len(new), "of ring", len(ring), "painted skipped", len(ring & painted))
+            if t not in ring or t in painted or t in new:
+                continue
+            tx, ty = t
+            col = Image.open(os.path.join(W, "tiles", f"L5_{tx}_{ty}_color.webp")).convert("RGBA")
+            ids = np.asarray(Image.open(os.path.join(W, "ids", f"L5_{tx}_{ty}_id.png")).convert("RGB")).astype(np.int64)
+            idv = ids[..., 0] * 65536 + ids[..., 1] * 256 + ids[..., 2]
+            # sides touching void
+            band = np.zeros(idv.shape, bool)
+            if void((tx, ty - 1)): band[:BAND, :] = True   # north
+            if void((tx, ty + 1)): band[-BAND:, :] = True  # south
+            if void((tx - 1, ty)): band[:, :BAND] = True   # west
+            if void((tx + 1, ty)): band[:, -BAND:] = True  # east
+            remove = set(np.unique(idv[band & (idv > 0)]).tolist())
+            if remove:
+                # removed building pixels come from the render with the building layer hidden
+                kill = np.isin(idv, list(remove)) & (idv > 0)
+                nob = np.asarray(Image.open(os.path.join(W, "nobuild", f"L5_{tx}_{ty}_nobuild.png")).convert("RGBA")).copy()
+                a = np.asarray(col).copy()
+                a[kill] = nob[kill]
+                col = Image.fromarray(a, "RGBA")
+            new[t] = col
+            stats.append((w["name"], tx, ty, len(remove)))
+print("new L5 tiles:", len(new), "| buildings removed:", sum(s[3] for s in stats))
+for s in stats:
+    print(" ", s)
 
-# L5: paste as-is (opaque)
+# L5
 for (tx, ty), im in new.items():
-    im.convert("RGBA").save(os.path.join(DST, "5", f"{tx}_{ty}.webp"), quality=82, method=4)
+    im.save(os.path.join(DST, "5", f"{tx}_{ty}.webp"), quality=85, method=4)
 
 added = {5: set(new)}
 for L in range(4, -1, -1):
@@ -46,16 +84,13 @@ for L in range(4, -1, -1):
     for (tx, ty), im in new.items():
         ax, ay = tx // k, ty // k
         p = os.path.join(DST, str(L), f"{ax}_{ay}.webp")
-        if os.path.exists(p):
-            base = Image.open(p).convert("RGBA")
-        else:
-            base = Image.new("RGBA", (T, T), (0, 0, 0, 0))
-        small = im.resize((sub, sub), Image.LANCZOS).convert("RGBA")
+        base = Image.open(p).convert("RGBA") if os.path.exists(p) else Image.new("RGBA", (T, T), (0, 0, 0, 0))
+        small = im.resize((sub, sub), Image.LANCZOS)
+        # paste replaces the child region (incl. transparency), so removed buildings stay removed
         base.paste(small, ((tx % k) * sub, (ty % k) * sub))
-        base.save(p, quality=82, method=4)
+        base.save(p, quality=85, method=4)
         added.setdefault(L, set()).add((ax, ay))
 
-# manifest: sparse levels get the new tile list (full levels 0..3 unchanged)
 for L in range(6):
     lv = man["levels"][L]
     if lv["full"]:
@@ -64,7 +99,7 @@ for L in range(6):
     lv["tiles"] = [list(t) for t in sorted(tiles)]
     lv["count"] = len(tiles)
 man["painted"] = {
-    "source": "Painted copy: existing painted tiles + 17 model-render ring windows (r00-r16), pasted as-is into empty ring L5 tiles",
+    "source": "Painted copy: existing painted tiles + model-render ring tiles (r00-r16); buildings touching void sides removed, trees and roads kept",
     "date": "2026-12-11",
 }
 json.dump(man, open(os.path.join(DST, "manifest.json"), "w"))
