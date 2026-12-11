@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js?v=boats23';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats23';
+import { PALETTE } from '../config.js?v=boats25';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats25';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -51,7 +51,7 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats23';
+const ASSET_V = '?v=boats25';
 const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
@@ -149,7 +149,9 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   async function loadRoutes() {
     const url = (typeof import.meta.env !== 'undefined') ? 'routes.json' : 'public/routes.json';
     const r = await fetch(url + ASSET_V).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
-    routes = r.routes.filter(rt => !kinds || kinds.includes(rt.id) || (kinds.includes('boat') && rt.surface === 'water')).map(rt => {
+    // built in a local first: the draw loop must never see the bare canal routes
+    // (no sprite yet) while the sprite sets are still loading
+    let rs = r.routes.filter(rt => !kinds || kinds.includes(rt.id) || (kinds.includes('boat') && rt.surface === 'water')).map(rt => {
       const c = [0];
       for (let i = 1; i < rt.points.length; i++) {
         c.push(c[i - 1] + Math.hypot(rt.points[i][0] - rt.points[i - 1][0], rt.points[i][2] - rt.points[i - 1][2]));
@@ -166,8 +168,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       // through a lock); each piece gets its share of the canal's fleet
       const fam = id => id.replace(/_p\d+$/, '');
       const fleetOf = id => fam(id) === 'boat' ? FLEET : CANAL_FLEETS[fam(id)];
-      const canals = routes.filter(rt => fleetOf(rt.id));
-      routes = routes.filter(rt => !canals.includes(rt));
+      const canals = rs.filter(rt => fleetOf(rt.id));
+      rs = rs.filter(rt => !canals.includes(rt));
       canalBases = canals;
       const famLen = {};
       for (const b of canals) famLen[fam(b.id)] = (famLen[fam(b.id)] || 0) + b.len;
@@ -177,11 +179,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         fleet.slice(0, n).forEach((f, i) => {
           if (!ok(f)) return;
           const phase = n > 1 ? i / n + 0.03 : f.phase;
-          routes.push({ ...base, ...f, phase: phase * base.len, rev: i % 2 === 1,
+          rs.push({ ...base, ...f, phase: phase * base.len, rev: i % 2 === 1,
             id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
         });
       }
     }
+    routes = rs;
   }
   function pose(rt) {
     let d, dir, fade = 1;
