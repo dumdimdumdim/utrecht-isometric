@@ -213,7 +213,7 @@ window.addEventListener('resize', resize);
 // ---- boot ----
 async function boot() {
   resize();
-  manifest = await fetch(BASE + 'manifest.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
+  manifest = await fetch(BASE + 'manifest.json' + (window.TILE_VERSION ? TILE_VER : '')).then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
   frame = frameFromManifest(manifest.frame);
   maxLevel = manifest.maxLevel;
   exists = manifest.levels.map(lv => lv.full ? null : new Set((lv.tiles || []).map(([x, y]) => x + '_' + y)));
