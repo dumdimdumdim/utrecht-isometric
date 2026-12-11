@@ -75,14 +75,23 @@ def trace(A, B, BOX=None):
     path.append(idx[sa]); path.reverse()
     pp = np.array([((n % w) * DS + x0 + DS / 2, (n // w) * DS + y0 + DS / 2) for n in path], float)
     wet = np.array([bool(wd[n // w, n % w]) for n in path])
-    return pp, float(wet.mean()), wet, BOX
+    hwm = np.array([dist[n // w, n % w] * DS / s for n in path])     # water half-width, metres
+    return pp, float(wet.mean()), wet, BOX, hwm
 
-parts, wets = [], []
+parts, wets, hws = [], [], []
 for i in range(len(WPS) - 1):
-    pp_i, sh, wet_i, BOX = trace(WPS[i], WPS[i + 1], BOX if len(WPS) == 2 and RID == 'boat' and len(sys.argv) <= 5 else None)
+    pp_i, sh, wet_i, BOX, hw_i = trace(WPS[i], WPS[i + 1], BOX if len(WPS) == 2 and RID == 'boat' and len(sys.argv) <= 5 else None)
     print(f'  segment {i}: {WPS[i]} -> {WPS[i + 1]} water {sh:.2f}')
-    parts.append(pp_i if not parts else pp_i[1:]); wets.append(wet_i if len(wets) == 0 else wet_i[1:])
-pp = np.concatenate(parts); wet = np.concatenate(wets)
+    parts.append(pp_i if not parts else pp_i[1:]); wets.append(wet_i if len(wets) == 0 else wet_i[1:]); hws.append(hw_i if len(hws) == 0 else hw_i[1:])
+pp = np.concatenate(parts); wet = np.concatenate(wets); hw = np.concatenate(hws)
+# under a bridge (dry) the half-width is that of the water on either side
+i = 0
+while i < len(wet):
+    if wet[i]: i += 1; continue
+    j = i
+    while j < len(wet) and not wet[j]: j += 1
+    hw[i:j] = min(hw[i - 1] if i > 0 else hw[min(j, len(hw) - 1)], hw[j] if j < len(hw) else hw[i - 1])
+    i = j
 # Under a bridge the path finder crosses the dry stretch the cheapest way, which
 # makes a jog (the boat would turn under the bridge). Straighten every short dry
 # run: replace it and STRAIGHT_M of water on each side by a straight line.
@@ -126,8 +135,9 @@ for (i0, i1) in sorted(pieces, key=lambda q: -(seg[q[1] - 1] - seg[q[0]]) if q[1
     sw = wp[i0:i1]; ss = seg[i0:i1] - seg[i0]
     pts = [sw[np.searchsorted(ss, t, side='left').clip(0, len(sw) - 1)] for t in np.arange(0, ss[-1], 3.0)] + [sw[-1]]
     pts = [[round(float(p[0]), 3), WATER_Y, round(float(p[2]), 3)] for p in pts]
+    sh_ = hw[i0:i1]; hwp = [round(float(sh_[np.searchsorted(ss, t, side='left').clip(0, len(sh_) - 1)]), 2) for t in np.arange(0, ss[-1], 3.0)] + [round(float(sh_[-1]), 2)]
     rid = RID if n_out == 0 else f'{RID}_p{n_out + 1}'
-    doc['routes'].append({'id': rid, 'surface': 'water', 'speed': 2, 'height': 1.2, 'points': pts, 'source': src_note})
+    doc['routes'].append({'id': rid, 'surface': 'water', 'speed': 2, 'height': 1.2, 'points': pts, 'hw': hwp, 'source': src_note})
     print(f'  route {rid}: {len(pts)} points, {ss[-1]:.0f} m')
     kept_pp.append(pp[i0:i1]); n_out += 1
 json.dump(doc, open('public/routes.json', 'w'))
