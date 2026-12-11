@@ -83,6 +83,23 @@ for i in range(len(WPS) - 1):
     print(f'  segment {i}: {WPS[i]} -> {WPS[i + 1]} water {sh:.2f}')
     parts.append(pp_i if not parts else pp_i[1:]); wets.append(wet_i if len(wets) == 0 else wet_i[1:])
 pp = np.concatenate(parts); wet = np.concatenate(wets)
+# Under a bridge the path finder crosses the dry stretch the cheapest way, which
+# makes a jog (the boat would turn under the bridge). Straighten every short dry
+# run: replace it and STRAIGHT_M of water on each side by a straight line.
+STRAIGHT_M = 8.0
+wp0 = np.array([to_world(*p) for p in pp])
+seg0 = np.r_[0, np.cumsum(np.hypot(np.diff(wp0[:, 0]), np.diff(wp0[:, 2])))]
+i = 0
+while i < len(wet):
+    if wet[i]: i += 1; continue
+    j = i
+    while j < len(wet) and not wet[j]: j += 1
+    if 0 < i and j < len(wet) and seg0[j] - seg0[i] <= MAX_LAND_M:
+        a = int(np.searchsorted(seg0, seg0[i] - STRAIGHT_M)); b = int(np.searchsorted(seg0, seg0[j] + STRAIGHT_M)); b = min(b, len(pp) - 1)
+        if b - a > 1:
+            tt = (seg0[a:b + 1] - seg0[a]) / max(seg0[b] - seg0[a], 1e-6)
+            pp[a:b + 1] = pp[a] + (pp[b] - pp[a]) * tt[:, None]
+    i = j
 # smooth (moving average)
 for _ in range(3):
     pp[1:-1] = (pp[:-2] + 2 * pp[1:-1] + pp[2:]) / 4
