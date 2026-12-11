@@ -5,7 +5,7 @@ Line: Vaartsestraat - Arthur van Schendelstraat - Herman Gorterstraat - Laan van
 Moreelsehoek - Smakkelaarshoek (NWB road centrelines, PDOK, projected to sheet px).
 Rule per sheet row y: cut x = westernmost street point in that row (streets stay), median-smoothed
 so short side stubs do not notch the edge. Above the line's top the top x continues straight up;
-below the E-W part of Vaartsestraat the cut follows the east end of that street straight down.
+below the south end of Vaartsestraat (at the singel) the ring tiles west of sheet x 4000 are cut.
 Everything west of the cut x becomes transparent.
 
 Usage: python3 scripts/repaint/cut_ring_by_streets.py <cut_lines_px.json> <sheet_rgba.png> <out.png>
@@ -30,12 +30,10 @@ for _, p in lines:
             pts.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
 pts = np.array(pts)
 
-# Vaartsestraat E-W part: the south end of the line
-vs = [p for n, p in lines if n == "Vaartsestraat"]
-ew = max(vs, key=lambda p: abs(p[-1][0] - p[0][0]) - abs(p[-1][1] - p[0][1]))
-ew_pts = [q for p in vs for q in p if abs(q[1] - np.mean([e[1] for e in ew])) < 40]
-y_south = max(q[1] for q in ew_pts)
-x_south = max(q[0] for q in ew_pts)
+# south end: the last street point (Vaartsestraat runs on to the south-west); below it the
+# cut continues straight down from that point
+y_south = pts[:, 1].max()
+x_south = pts[pts[:, 1].argmax(), 0]
 
 ys = np.arange(Ht)
 xcut = np.full(Ht, np.nan)
@@ -54,7 +52,7 @@ lo, hi = int(keep_pts[:, 1].min()), int(y_south)
 for y in range(lo, hi + 1):
     sm[y] = np.median(xcut[max(lo, y - k):min(hi, y + k) + 1])
 sm[:lo] = sm[lo]
-sm[hi + 1:] = x_south
+sm[hi + 1:] = max(x_south, 4000)  # below the line's south end (at the singel) the west ring tiles go
 a = np.asarray(sheet).copy()
 xx = np.arange(Wd)[None, :]
 cut = xx < sm[:, None]
