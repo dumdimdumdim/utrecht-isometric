@@ -112,7 +112,8 @@ async function boot() {
         const g = mesh.geometry;
         const pos = g.attributes.position;
         const n = pos.count;
-        const pad = mesh.name === 'roofs' ? 0.45 : 0.05;
+        // roofs: 3 m pad (ring copy): roof triangles beyond a 0.45 m pad got id 0 and floated once walls were cut
+        const pad = mesh.name === 'roofs' ? 3.0 : 0.05;
         const ids = new Float32Array(n);
         const src = pos.data ? pos.data.array : pos.array;
         const stride = pos.data ? pos.data.stride : pos.itemSize;
