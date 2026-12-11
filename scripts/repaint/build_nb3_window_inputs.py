@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_work", "nb"))  # NB work folder (tiles/ in, big/ out)
-TILES = os.path.join(HERE, "tiles")
+TILES = os.environ.get("NB_TILES") or os.path.join(HERE, "tiles")  # default: clean centre tiles
 TS, S = 512, 2048
 meta = json.load(open(os.path.join(TILES, "meta.json")))
 mn, mx = meta["depthRange"]["min"], meta["depthRange"]["max"]
@@ -23,7 +23,9 @@ for ty in range(ty0, ty1 + 1):
         dp = os.path.join(TILES, f"L5_{tx}_{ty}_depth.png")
         if not (os.path.exists(cp) and os.path.exists(dp)):
             missing.append((tx, ty)); continue
-        c = np.asarray(Image.open(cp).convert("RGB"))
+        rgba = Image.open(cp).convert("RGBA")  # transparent = no geometry: paper colour, not black
+        paper = Image.new("RGBA", rgba.size, (246, 243, 234, 255))
+        c = np.asarray(Image.alpha_composite(paper, rgba).convert("RGB"))
         d = np.asarray(Image.open(dp).convert("RGB")).astype(np.int64)
         v = d[..., 0] * 65536 + d[..., 1] * 256 + d[..., 2]
         dm = mn + v / 16777215.0 * (mx - mn); dm[v == 16777215] = np.nan
