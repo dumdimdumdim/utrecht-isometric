@@ -640,6 +640,14 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       // pixel over painted water is never hidden (the 3D depth can disagree with the
       // painting: trees, rebuilt quays). Elsewhere the depth tile decides; without
       // one, a non-water pixel hides the boat.
+      const depthNearer = (gx, gy) => {   // device px -> is the scene nearer than the water plane?
+        const px = ((gx / dpr - vw / 2) / view.z + view.cx) * k, py = ((gy / dpr - vh / 2) / view.z + view.cy) * k;
+        const sd = sceneDepth(L, px, py); const dir = frame.d, C = frame.C;
+        if (sd === null || Math.abs(dir[1]) < 1e-6) return false;
+        const P0 = pixelToWorld(frame, L, px, py), tPl = (p[1] - P0[1]) / dir[1];
+        const ex = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2] + tPl * (dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
+        return sd > ex + 0.8;
+      };
       let dil = null;
       if (spr) {
         const base = opts.baseCanvas || document.getElementById('view');
@@ -672,10 +680,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           // waterline) is not over painted water, something in front covers it (bridge
           // deck, near quay), so in that column only pixels over painted water stay.
           // Where the waterline is on water, the cabin may still rise over the far quay.
+          // Only when the 3D depth also has something nearer there: a painted reflection
+          // (a tree's green mirror image in the water) is not water-coloured but covers
+          // nothing, and the boat sailed 'under' it.
           for (let x = 0; x < w; x++) {
             let yb = -1;
             for (let y = h - 1; y >= 0; y--) if (img.data[(y * w + x) * 4 + 3] > 40) { yb = y; break; }
-            if (yb < 0 || dil[yb * w + x]) continue;
+            if (yb < 0 || dil[yb * w + x] || !depthNearer(gx0 + x, gy0 + yb)) continue;
             for (let y = 0; y <= yb; y++) if (!dil[y * w + x]) img.data[(y * w + x) * 4 + 3] = 0;
           }
         }
