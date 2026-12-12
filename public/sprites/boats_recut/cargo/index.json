@@ -1,0 +1,69 @@
+{
+ "source": "cargo_a.png",
+ "recut": "size per cell, pivot hull mid-point, min dh 10",
+ "sprites": [
+  {
+   "h": 3.0,
+   "axisPx": 236.7,
+   "elong": 3.65,
+   "cx": 118.6,
+   "cy": 36.2,
+   "label": 10,
+   "file": "a10.png"
+  },
+  {
+   "h": 17.7,
+   "axisPx": 238.0,
+   "elong": 3.0,
+   "cx": 118.0,
+   "cy": 60.1,
+   "label": 30,
+   "file": "a30.png"
+  },
+  {
+   "h": 28.0,
+   "axisPx": 220.9,
+   "elong": 2.36,
+   "cx": 110.8,
+   "cy": 70.5,
+   "label": 70,
+   "file": "a70.png"
+  },
+  {
+   "h": 89.6,
+   "axisPx": 129.2,
+   "elong": 1.35,
+   "cx": 49.2,
+   "cy": 66.4,
+   "label": 80,
+   "file": "a80.png"
+  },
+  {
+   "h": 195.7,
+   "axisPx": 238.0,
+   "elong": 3.07,
+   "cx": 119.5,
+   "cy": 56.8,
+   "label": -30,
+   "file": "a-30.png"
+  },
+  {
+   "h": 274.9,
+   "axisPx": 137.3,
+   "elong": 1.32,
+   "cx": 48.9,
+   "cy": 70.7,
+   "label": -80,
+   "file": "a-80.png"
+  },
+  {
+   "h": 329.3,
+   "axisPx": 215.7,
+   "elong": 2.1,
+   "cx": 97.6,
+   "cy": 79.2,
+   "label": -70,
+   "file": "a-70.png"
+  }
+ ]
+}

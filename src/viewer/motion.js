@@ -51,8 +51,9 @@ const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 // right of the centreline (lat metres) so boats meeting each other pass side by side.
 // cache key for routes/sprites: the plain static server sends no Cache-Control, so a
 // browser can keep serving an old routes.json after the route is rebuilt
-const ASSET_V = '?v=boats28';
-const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
+const ASSET_V = '?v=boats29';
+// boats_recut: the sheets re-sliced (per-cell size, anchor at hull mid); the old cut stays in boats/
+const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats_recut/' : 'public/sprites/boats_recut/';
 // painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
 const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
 const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
