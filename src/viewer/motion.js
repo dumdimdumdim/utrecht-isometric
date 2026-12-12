@@ -6,8 +6,8 @@
 // than the sprite anchor — the boat disappears under the Maartensbrug arch and
 // reappears behind it. Renders at 30 fps ONLY while a sprite is on screen;
 // otherwise the loop stops (idle 0).
-import { PALETTE } from '../config.js';
-import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js';
+import { PALETTE } from '../config.js?v=boats28';
+import { worldToPixel, pixelToWorld, TILE } from '../export/tiles.js?v=boats28';
 
 const BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 const SENTINEL = 16777215;
@@ -45,12 +45,103 @@ const SHAPES = {
 };
 const SIZE = { boat: [6.4, 1.3], cyclist: [1.6, 1.9], pedestrian: [0.6, 1.8] };
 
-export function createMotionLayer(canvas, getState) {
+// Painted boat sprites (public/sprites/boats, made by scripts/make_boats.py).
+// len = hull length in metres; the sprite is scaled so its long axis spans it.
+// Each fleet entry rides the 'boat' route at its own phase/speed, keeping to the
+// right of the centreline (lat metres) so boats meeting each other pass side by side.
+// cache key for routes/sprites: the plain static server sends no Cache-Control, so a
+// browser can keep serving an old routes.json after the route is rebuilt
+const ASSET_V = '?v=boats28';
+const SPRITE_BASE = (typeof import.meta.env !== 'undefined') ? 'sprites/boats/' : 'public/sprites/boats/';
+// painted water: teal, plus the pale cool wave highlights (warm whites = walls, kept out)
+const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190 && g >= r && b >= r - 4);
+const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
+// Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
+// screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
+const MIN_BOAT_CSS = 14;   // boats shorter than this on screen are not drawn
+const GUARD_DEPTH = 0.08, GUARD_NODEPTH = 0.15;   // min painted-water share around a boat
+const SETS = { kater: { len: 6 }, cargo: { len: 7 }, tour: { len: 10 } };   // owner's sheets, a=-90..90
+// phase: fraction of the route length where the boat starts
+const FLEET = [   // Oudegracht: one way, bow first; spread along the route, half go the other way
+  { id: 'motorboat', kind: 'tour', set: 'tour', phase: 0.0, speed: 2.0, lat: 2.5 },
+  { id: 'rowboat', kind: 'kater', set: 'kater', phase: 0.17, speed: 1.3, lat: 2.5 },
+  { id: 'barge', kind: 'cargo', set: 'cargo', phase: 0.33, speed: 1.4, lat: 2.5 },
+  { id: 'motorboat2', kind: 'tour', set: 'tour', phase: 0.5, speed: 1.8, lat: 2.5, rev: true },
+  { id: 'rowboat2', kind: 'kater', set: 'kater', phase: 0.67, speed: 1.2, lat: 2.5, rev: true },
+  { id: 'barge2', kind: 'cargo', set: 'cargo', phase: 0.83, speed: 1.3, lat: 2.5, rev: true },
+  { id: 'rowboat3', kind: 'kater', set: 'kater', phase: 0.92, speed: 1.1, lat: 2.5 },
+];
+// narrow canals: small boats only, no tour boat
+const CANAL_FLEET = [
+  { id: 'sloep', kind: 'kater', set: 'kater', phase: 0.05, speed: 1.3, lat: 0.4 },
+  { id: 'barge', kind: 'cargo', set: 'cargo', phase: 0.5, speed: 1.2, lat: 0.4, rev: true },
+  { id: 'sloep2', kind: 'kater', set: 'kater', phase: 0.3, speed: 1.1, lat: 0.4, rev: true },
+];
+// the Singel is wide: tour boats too
+const SINGEL_FLEET = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({
+  id: ['tour', 'kater', 'cargo', 'kater', 'tour'][i % 5] + i,
+  kind: ['tour', 'kater', 'cargo', 'kater', 'tour'][i % 5],
+  set: ['tour', 'kater', 'cargo', 'kater', 'tour'][i % 5],
+  phase: i / 10 + 0.03, speed: [2.0, 1.3, 1.3, 1.1, 1.8][i % 5], lat: 1.5, rev: i % 2 === 1,
+}));
+const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
+
+export function createMotionLayer(canvas, getState, opts = {}) {
   const ctx = canvas.getContext('2d');
+  const kinds = opts.kinds || null;        // e.g. ['boat'] on painted.html
+  const useSprites = !!opts.boatSprites;
+  let enabled = true;
+  const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
+  const sets = {};
+  const lastPick = {};                     // QA: chosen cell per boat                         // set -> [{img, h, axisPx, mx, my}]
+  async function loadSets() {
+    for (const name of Object.keys(SETS)) {
+      try {
+        const ix = await fetch(SPRITE_BASE + name + '/index.json' + ASSET_V).then(r => r.json());
+        sets[name] = await Promise.all(ix.sprites.map(c => new Promise(res => {
+          const img = new Image();
+          img.onload = () => res({ img, h: c.h, axisPx: c.axisPx, mx: c.cx, my: c.cy });
+          img.onerror = () => res(null);
+          img.src = SPRITE_BASE + name + '/' + c.file + ASSET_V;
+        }))).then(a => a.filter(Boolean));
+      } catch (e) { /* set missing: boats of that kind are skipped */ }
+    }
+  }
+  function loadSprites() {
+    return Promise.all(Object.keys(BOAT_KINDS).map(kind => new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        // long axis of the hull from the alpha mask (principal component)
+        const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+        const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+        const d = cx.getImageData(0, 0, img.width, img.height).data;
+        let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+        for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
+          if (d[(y * img.width + x) * 4 + 3] < 128) continue;
+          n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+        }
+        const mx = sx / n, my = sy / n;
+        const cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my;
+        const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+        // extent of the hull along that axis, in image px
+        const ux = Math.cos(ang), uy = Math.sin(ang);
+        let lo = Infinity, hi = -Infinity;
+        for (let y = 0; y < img.height; y += 2) for (let x = 0; x < img.width; x += 2) {
+          if (d[(y * img.width + x) * 4 + 3] < 128) continue;
+          const t = (x - mx) * ux + (y - my) * uy; if (t < lo) lo = t; if (t > hi) hi = t;
+        }
+        sprites[kind] = { img, ang, axisPx: hi - lo, mx, my };
+        res();
+      };
+      img.onerror = () => res();
+      img.src = SPRITE_BASE + kind + '.png' + ASSET_V;
+    })));
+  }
   let routes = null, depthMeta = null;
   let t = 0, last = 0, acc = 0, raf = 0, running = false, paused = false;
   let frameMs = 0, frameN = 0, draws = 0;
-  const manual = {};                       // QA: frozen route distances
+  const manual = {};
+  let canalBases = [], swept = !!opts.swept;   // QA: red band where boats can be                       // QA: frozen route distances
   const depthCache = new Map();            // "L/tx/ty" -> {state, data}
   const tmp = document.createElement('canvas');
   const tmpCtx = tmp.getContext('2d', { willReadFrequently: true });
@@ -58,31 +149,80 @@ export function createMotionLayer(canvas, getState) {
   function loadDepthMeta(manifest) { depthMeta = manifest.depth || null; }
   async function loadRoutes() {
     const url = (typeof import.meta.env !== 'undefined') ? 'routes.json' : 'public/routes.json';
-    const r = await fetch(url).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
-    routes = r.routes.map(rt => {
+    const r = await fetch(url + ASSET_V).then(x => { if (!x.ok) throw new Error('routes ' + x.status); return x.json(); });
+    // built in a local first: the draw loop must never see the bare canal routes
+    // (no sprite yet) while the sprite sets are still loading
+    let rs = r.routes.filter(rt => !kinds || kinds.includes(rt.id) || (kinds.includes('boat') && rt.surface === 'water')).map(rt => {
       const c = [0];
       for (let i = 1; i < rt.points.length; i++) {
         c.push(c[i - 1] + Math.hypot(rt.points[i][0] - rt.points[i - 1][0], rt.points[i][2] - rt.points[i - 1][2]));
       }
       return { ...rt, cum: c, len: c[c.length - 1] };
     });
+    if (useSprites) {
+      await loadSprites();
+      await loadSets();
+      // replace the single vector boat by the sprite fleet on the same route
+      // (and each other canal by its own small fleet)
+      const ok = f => f.set ? (sets[f.set] && sets[f.set].length) : sprites[f.kind];
+      // a canal may come in pieces (<id>_p2, _p3: cut where it runs under buildings or
+      // through a lock); each piece gets its share of the canal's fleet
+      const fam = id => id.replace(/_p\d+$/, '');
+      const fleetOf = id => fam(id) === 'boat' ? FLEET : CANAL_FLEETS[fam(id)];
+      const canals = rs.filter(rt => fleetOf(rt.id));
+      rs = rs.filter(rt => !canals.includes(rt));
+      canalBases = canals;
+      const famLen = {};
+      for (const b of canals) famLen[fam(b.id)] = (famLen[fam(b.id)] || 0) + b.len;
+      for (const base of canals) {
+        const fleet = fleetOf(base.id);
+        const n = Math.max(2, Math.round(fleet.length * base.len / famLen[fam(base.id)]));
+        fleet.slice(0, n).forEach((f, i) => {
+          if (!ok(f)) return;
+          const phase = n > 1 ? i / n + 0.03 : f.phase;
+          rs.push({ ...base, ...f, phase: phase * base.len, rev: i % 2 === 1,
+            id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
+        });
+      }
+    }
+    routes = rs;
   }
   function pose(rt) {
-    let d, dir;
+    let d, dir, fade = 1;
     if (manual[rt.id] != null) { d = Math.max(0, Math.min(rt.len, manual[rt.id])); dir = 1; }
-    else {
-      const u = (t * rt.speed) % (2 * rt.len);
+    else if (rt.sprite || rt.set) {
+      // painted boats go one way only, bow first; at the end of the route they
+      // fade out and come back at the start (rev: the other way along the route)
+      const u = (t * rt.speed + (rt.phase || 0)) % rt.len;
+      d = rt.rev ? rt.len - u : u;
+      dir = rt.rev ? -1 : 1;
+      fade = Math.max(0, Math.min(1, u / 10, (rt.len - u) / 10));
+    } else {
+      const u = (t * rt.speed + (rt.phase || 0)) % (2 * rt.len);
       d = u < rt.len ? u : 2 * rt.len - u;
       dir = u < rt.len ? 1 : -1;
     }
-    const c = rt.cum;
-    let i = 1; while (i < c.length - 1 && c[i] < d) i++;
-    const a = rt.points[i - 1], b = rt.points[i];
-    const k = (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1);
-    return {
-      p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k],
-      tan: [(b[0] - a[0]) * dir, (b[2] - a[2]) * dir],
+    const at = (dd) => {
+      dd = Math.max(0, Math.min(rt.len, dd));
+      const c = rt.cum;
+      let i = 1; while (i < c.length - 1 && c[i] < dd) i++;
+      const a = rt.points[i - 1], b = rt.points[i];
+      const k = (dd - c[i - 1]) / ((c[i] - c[i - 1]) || 1);
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
     };
+    const p = at(d);
+    // heading over +-5 m of route: no jitter from the traced polyline
+    const pa = at(d - 5), pb = at(d + 5);
+    const tan = [(pb[0] - pa[0]) * dir, (pb[2] - pa[2]) * dir];
+    if (rt.lat) {   // keep right of the centreline (right of heading in x/z)
+      const tl = Math.hypot(tan[0], tan[1]) || 1;
+      // never more than half the local half-width (hw: metres, from the route builder),
+      // so a narrow stretch keeps the boat off the quay
+      let lat = rt.lat;
+      if (rt.hw) { const c = rt.cum; let i = 0; while (i < c.length - 1 && c[i] < d) i++; lat = Math.min(lat, 0.5 * rt.hw[i]); }
+      p[0] += (-tan[1] / tl) * lat; p[2] += (tan[0] / tl) * lat;
+    }
+    return { p, tan, fade };
   }
 
   function depthTileKey(L, tx, ty) { return L + '/' + tx + '/' + ty; }
@@ -120,40 +260,258 @@ export function createMotionLayer(canvas, getState) {
     return depthMeta.min + (v / SENTINEL) * (depthMeta.max - depthMeta.min);
   }
 
+  // QA view: every canal route as a band as wide as the boats can reach (keep-right
+  // offset + half a tour boat's beam each side). Red where a boat there is drawn,
+  // dark blue where it is hidden (under a bridge or a building), by the same rules
+  // as the boats: painted water shows it; elsewhere the depth tile decides (L>=3),
+  // and with no depth it is hidden.
+  // Reading the map canvas back is slow, so this runs only when the view has been
+  // still for 0.3 s, and once more 1.5 s later (tiles that arrived meanwhile).
+  let sweptKey = '', sweptMoved = 0, sweptPass = 2, sweptVis = new Map();
+  function laneVisibility(frame, view, vw, vh, dpr, L, k) {
+    const key = [view.cx, view.cy, view.z, vw, vh, L].join(',');
+    const now = performance.now();
+    if (key !== sweptKey) { sweptKey = key; sweptMoved = now; sweptPass = 0; return; }
+    if (sweptPass >= 2 || now - sweptMoved < (sweptPass === 0 ? 300 : 1500)) return;
+    sweptPass++;
+    const base = opts.baseCanvas || document.getElementById('view');
+    let bd = null;
+    try { bd = base.getContext('2d').getImageData(0, 0, base.width, base.height).data; } catch (e) { bd = null; }
+    const water = (X, Y) => {
+      if (!bd) return true;
+      const r = Math.round(2 * dpr);
+      for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+        const x = X + dx, y = Y + dy;
+        if (x < 0 || y < 0 || x >= base.width || y >= base.height) continue;
+        const o = (y * base.width + x) * 4;
+        if (isWater(bd[o], bd[o + 1], bd[o + 2])) return true;
+      }
+      return false;
+    };
+    const dir = frame.d, C = frame.C;
+    for (const rt of canalBases) {
+      const vis = rt.points.map(q => {
+        const [lx, ly] = worldToPixel(frame, L, q);
+        const sx = (lx / k - view.cx) * view.z + vw / 2, sy = (ly / k - view.cy) * view.z + vh / 2;
+        const X = Math.round(sx * dpr), Y = Math.round(sy * dpr);
+        if (X < 0 || Y < 0 || X >= vw * dpr || Y >= vh * dpr) return 1;
+        // the boat guard: share of painted water around the point (radius ~ a quarter boat)
+        const rr = Math.max(3, Math.round(0.25 * 8 * view.z * frame.s0 * dpr));
+        let n = 0, wn = 0; const st = Math.max(1, Math.round(rr / 6));
+        for (let y = -rr; y <= rr; y += st) for (let x = -rr; x <= rr; x += st) {
+          if (x * x + y * y > rr * rr) continue;
+          const xx = X + x, yy = Y + y;
+          if (!bd || xx < 0 || yy < 0 || xx >= base.width || yy >= base.height) continue;
+          const o = (yy * base.width + xx) * 4; n++; if (isWater(bd[o], bd[o + 1], bd[o + 2])) wn++;
+        }
+        const hasDepth = L >= 3 && depthMeta && sceneDepth(L, lx, ly) != null;
+        if (n && wn / n < (hasDepth ? GUARD_DEPTH : GUARD_NODEPTH)) return 0;
+        if (water(X, Y)) return 1;
+        if (L < 3 || !depthMeta) return 0;
+        const sd = sceneDepth(L, lx, ly);
+        if (sd == null) return 0;
+        const P0 = pixelToWorld(frame, L, lx, ly), t = (q[1] - P0[1]) / dir[1];
+        const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2] + t * (dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
+        return sd > expected + 0.8 ? 0 : 1;
+      });
+      sweptVis.set(rt.id, vis);
+    }
+  }
+  function drawSwept(frame, view, vw, vh, dpr, L, k) {
+    laneVisibility(frame, view, vw, vh, dpr, L, k);
+    const scr = (x, z) => { const [lx, ly] = worldToPixel(frame, L, [x, 0.5, z]);
+      return [((lx / k - view.cx) * view.z + vw / 2) * dpr, ((ly / k - view.cy) * view.z + vh / 2) * dpr]; };
+    const RED = 'rgba(230,0,0,0.55)', HID = 'rgba(25,30,110,0.75)';
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const base of canalBases) {
+      const lats = routes.filter(r => r.canal === base.id).map(r => r.lat || 0);
+      const half = Math.max(0, ...lats) + 2.0;
+      const P = base.points, left = [], right = [], mid = [];
+      for (let i = 0; i < P.length; i++) {
+        const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+        let tx = b[0] - a[0], tz = b[2] - a[2]; const n = Math.hypot(tx, tz) || 1; tx /= n; tz /= n;
+        left.push(scr(P[i][0] - tz * half, P[i][2] + tx * half));
+        right.push(scr(P[i][0] + tz * half, P[i][2] - tx * half));
+        mid.push(scr(P[i][0], P[i][2]));
+      }
+      const vis = sweptVis.get(base.id) || [];
+      const thin = 2 * half * view.z * frame.s0 * dpr < 4 * dpr;     // zoomed out: 4 px line
+      for (let i = 0; i + 1 < P.length; i++) {
+        const col = (vis[i] ?? 1) && (vis[i + 1] ?? 1) ? RED : HID;
+        if (thin) {
+          ctx.beginPath(); ctx.moveTo(...mid[i]); ctx.lineTo(...mid[i + 1]);
+          ctx.strokeStyle = col; ctx.lineWidth = 4 * dpr; ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(...left[i]); ctx.lineTo(...left[i + 1]); ctx.lineTo(...right[i + 1]); ctx.lineTo(...right[i]);
+          ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+        }
+      }
+      if (!thin) {
+        ctx.beginPath(); ctx.moveTo(...mid[0]); for (const q of mid) ctx.lineTo(...q);
+        ctx.strokeStyle = 'rgba(90,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.stroke();
+      }
+    }
+  }
+
   function drawFrame() {
     const s = getState();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!routes || !s.frame) return false;
+    if (!routes || !s.frame || (!enabled && !swept)) return false;
     const { frame, view, vw, vh, dpr, L } = s;
     const k = Math.pow(2, L);
+    if (swept) drawSwept(frame, view, vw, vh, dpr, L, k);   // shown even with the boats off
+    if (!enabled) return swept;
     const m = view.z * frame.s0 * dpr;          // device px per metre
-    let any = false;
+    let any = swept;            // keep redrawing while the lanes are shown
     const t0 = performance.now();
     for (const rt of routes) {
-      const { p, tan } = pose(rt);
+      const { p, tan, fade } = pose(rt);
+      if (fade <= 0) continue;
       const [lx, ly] = worldToPixel(frame, L, p);
       const sx = (lx / k - view.cx) * view.z + vw / 2;
       const sy = (ly / k - view.cy) * view.z + vh / 2;
-      const [wm, hm] = SIZE[rt.id];
-      const w = Math.ceil(wm * m) + 4, h = Math.ceil(hm * m) + 4;
+      const [qx, qy] = worldToPixel(frame, L, [p[0] + tan[0], p[1], p[2] + tan[1]]);
+      let spr = rt.sprite ? sprites[rt.sprite] : null;
+      let w, h, sc = 1, rot = 0, sflip = false, setPick = null;
+      if (rt.set) {
+        // nearest drawn heading (or its mirror), small remainder rotated (<= 25 deg)
+        const a = Math.atan2(-(qy - ly), qx - lx) * 180 / Math.PI;
+        const dd = (x) => ((x % 360) + 540) % 360 - 180;
+        let best = null;
+        for (const c of sets[rt.set]) {
+          for (const fl of [false, true]) {
+            const hh = fl ? 180 - c.h : c.h, d = dd(a - hh);
+            if (!best || Math.abs(d) < Math.abs(best.d)) best = { c, fl, d };
+          }
+        }
+        spr = best.c;
+        lastPick[rt.id] = { a: +a.toFixed(1), h: best.c.h, flip: best.fl, d: +best.d.toFixed(1) };
+        setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
+        // screen length of the hull along its heading (foreshortened), in device px
+        const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
+        // true size only: no minimum size, so when zoomed out (a boat under ~14 css px)
+        // the boats are not drawn at all instead of being drawn oversized
+        const realPx = SETS[rt.set].len * per;
+        if (realPx < MIN_BOAT_CSS * dpr) continue;
+        sc = realPx / spr.axisPx;
+        const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
+        w = h = side;
+      } else if (spr) {
+        // true size, but never shorter than MIN_CSS css px on screen (overview zooms
+        // would otherwise shrink an 11 m boat to a few pixels)
+        const MIN_CSS = rt.kind === 'rowboat' ? 10 : 16;
+        sc = Math.max(BOAT_KINDS[rt.sprite] * m, MIN_CSS * dpr) / spr.axisPx;
+        const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
+        w = h = side;
+      } else {
+        const [wm, hm] = SIZE[rt.id];
+        w = Math.ceil(wm * m) + 4; h = Math.ceil(hm * m) + 4;
+      }
       if (sx * dpr < -w || sx * dpr > vw * dpr + w || sy * dpr < -h || sy * dpr > vh * dpr + h) continue;
       any = true;
+      // Painted boats: occlusion by the depth tile where one covers the boat;
+      // elsewhere (no depth tile, or overview levels L<3) by the painted map
+      // itself: a sprite pixel shows only over water-coloured screen pixels
+      // (dilated 2 px), so the boat never lands on a roof or a bridge deck.
+      let depthOk = false;
+      if (spr && L >= 3 && depthMeta) {
+        const atx = Math.floor(lx / TILE), aty = Math.floor(ly / TILE);
+        ensureDepth(L, atx, aty);
+        depthOk = depthCache.get(depthTileKey(L, atx, aty)).state === 'ok';
+      }
       // screen heading for the flip
-      const [qx, qy] = worldToPixel(frame, L, [p[0] + tan[0], p[1], p[2] + tan[1]]);
       const flip = (qx - lx) < 0;
       tmp.width = w; tmp.height = h;
       tmpCtx.setTransform(1, 0, 0, 1, 0, 0);
       tmpCtx.clearRect(0, 0, w, h);
       tmpCtx.save();
-      tmpCtx.translate(w / 2, h - 2);
-      if (flip) tmpCtx.scale(-1, 1);
-      SHAPES[rt.id](tmpCtx, m);
+      let gx0, gy0;
+      if (spr) {
+        // Align the hull's long axis with the canal on screen: pick the mirror whose
+        // diagonal matches, then rotate the small remainder (clamped). Bow direction
+        // follows the heading where the mirror allows it.
+        if (setPick) { sflip = setPick.flip; rot = setPick.rot; } else {
+        const a = Math.atan2(qy - ly, qx - lx);
+        const wrap = (v) => { while (v > Math.PI / 2) v -= Math.PI; while (v < -Math.PI / 2) v += Math.PI; return v; };
+        const dA = wrap(a - spr.ang), dB = wrap(a - (Math.PI - spr.ang));
+        sflip = Math.abs(dB) < Math.abs(dA);
+        rot = sflip ? dB : dA;   // full alignment with the canal on screen
+        }
+        tmpCtx.translate(w / 2, h / 2);
+        tmpCtx.rotate(rot);
+        if (sflip) tmpCtx.scale(-1, 1);
+        tmpCtx.scale(sc, sc);
+        tmpCtx.drawImage(spr.img, -spr.mx, -spr.my);
+        gx0 = Math.round(sx * dpr - w / 2); gy0 = Math.round(sy * dpr - h / 2);
+      } else {
+        tmpCtx.translate(w / 2, h - 2);
+        if (flip) tmpCtx.scale(-1, 1);
+        SHAPES[rt.id](tmpCtx, m);
+        gx0 = Math.round(sx * dpr - w / 2); gy0 = Math.round(sy * dpr - h + 2);
+      }
       tmpCtx.restore();
       const img = tmpCtx.getImageData(0, 0, w, h);
-      const gx0 = Math.round(sx * dpr - w / 2), gy0 = Math.round(sy * dpr - h + 2);
-      // per-pixel occlusion against the depth tile (same camera)
-      if (L >= 3 && depthMeta) {
+      const opaque = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) opaque[i] = img.data[i * 4 + 3] > 0 ? 1 : 0;
+      if (spr) {
+        // last guard: drop a boat with hardly any painted water around it (with a depth
+        // tile too: where the 3D scene has open water but the painting has houses, the
+        // depth test alone would show the boat on the roofs). Partial cover (bridge
+        // arch, quay) is clipped per pixel below, so a boat still slides under an arch.
+        // Earlier: drop a boat with hardly any water
+        // around it; partial cover (bridge arch, quay) is clipped per pixel below,
+        // so a boat slides under an arch instead of vanishing whole.
+        // was: the painted map around the waterline must be mostly water
+        // (a boat on a quay, roof or bank is dropped whatever the route says).
+        // Under a bridge or behind a house the anchor is covered anyway, so the
+        // boat is hidden there too.
+        const base = opts.baseCanvas || document.getElementById('view');
+        const rr = Math.max(3, Math.round(0.25 * spr.axisPx * sc));
+        const ax = Math.round(sx * dpr), ay = Math.round(sy * dpr);
+        const bx0 = Math.max(0, ax - rr), by0 = Math.max(0, ay - rr);
+        const bw = Math.min(base.width, ax + rr) - bx0, bh = Math.min(base.height, ay + rr) - by0;
+        if (bw > 0 && bh > 0) {
+          const bd = base.getContext('2d').getImageData(bx0, by0, bw, bh).data;
+          let n = 0, wn = 0;
+          for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+            if ((x + bx0 - ax) ** 2 + (y + by0 - ay) ** 2 > rr * rr) continue;
+            const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
+            n++; if (isWater(r, g, b)) wn++;
+          }
+          if (n && wn / n < (depthOk ? GUARD_DEPTH : GUARD_NODEPTH)) continue;
+        }
+      }
+      // Per-pixel occlusion. The painted map is what the viewer sees, so a sprite
+      // pixel over painted water is never hidden (the 3D depth can disagree with the
+      // painting: trees, rebuilt quays). Elsewhere the depth tile decides; without
+      // one, a non-water pixel hides the boat.
+      let dil = null;
+      if (spr) {
+        const base = opts.baseCanvas || document.getElementById('view');
+        const bx0 = Math.max(0, gx0), by0 = Math.max(0, gy0);
+        const bw = Math.min(base.width, gx0 + w) - bx0, bh = Math.min(base.height, gy0 + h) - by0;
+        const wat = new Uint8Array(w * h);
+        if (bw > 0 && bh > 0) {
+          const bd = base.getContext('2d').getImageData(bx0, by0, bw, bh).data;
+          for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+            const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
+            if (isWater(r, g, b)) wat[(y + by0 - gy0) * w + (x + bx0 - gx0)] = 1;
+          }
+        }
+        const R = Math.round(2 * dpr), tmpM = new Uint8Array(w * h);
+        dil = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let v = 0; for (let d = -R; d <= R && !v; d++) { const xx = x + d; if (xx >= 0 && xx < w) v = wat[y * w + xx]; }
+          tmpM[y * w + x] = v;
+        }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let v = 0; for (let d = -R; d <= R && !v; d++) { const yy = y + d; if (yy >= 0 && yy < h) v = tmpM[yy * w + x]; }
+          dil[y * w + x] = v;
+        }
+        if (!depthOk) for (let i = 0; i < w * h; i++) if (!dil[i]) img.data[i * 4 + 3] = 0;
+      }
+      if ((!spr || depthOk) && L >= 3 && depthMeta) {
         // Expected depth of the sprite's own surface per pixel: the ray through the
         // pixel meets the route's height plane (water / deck) there. A pixel is hidden
         // only when the depth tile has something nearer than that plane. Comparing
@@ -174,7 +532,10 @@ export function createMotionLayer(canvas, getState) {
             const tPl = (planeY - P0[1]) / dir[1];
             const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2]
                            + tPl * (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-            if (sd < expected - 0.25) img.data[o + 3] = 0;
+            // frame.d points from the scene towards the camera, so a LARGER value is
+            // NEARER (checked: Maartensbrug deck reads ~4.6 m above the water plane
+            // behind it). The old '<' test never hid anything.
+            if (sd > expected + 0.8 && !(dil && dil[y * w + x])) img.data[o + 3] = 0;
           }
         }
         // make sure every depth tile under the sprite is requested
@@ -186,8 +547,17 @@ export function createMotionLayer(canvas, getState) {
           for (let tx = Math.floor(px0 / TILE); tx <= Math.floor(px1 / TILE); tx++) ensureDepth(L, tx, ty);
         }
       }
+      if (spr) {
+        // a boat with only a sliver left (deep under a bridge, behind a corner)
+        // reads as a speck on the water: hide it until a fifth of it shows
+        let tot = 0, vis = 0;
+        for (let i = 3; i < img.data.length; i += 4) { if (opaque[i >> 2]) { tot++; if (img.data[i] > 0) vis++; } }
+        if (tot && vis < 0.2 * tot) continue;
+      }
       tmpCtx.putImageData(img, 0, 0);
+      ctx.globalAlpha = fade;
       ctx.drawImage(tmp, gx0, gy0);
+      ctx.globalAlpha = 1;
       draws++;
     }
     if (any) { frameN++; frameMs += performance.now() - t0; }
@@ -222,15 +592,40 @@ export function createMotionLayer(canvas, getState) {
   }
   return {
     loadRoutes, loadDepthMeta, start, resize,
+    setEnabled: (v) => { enabled = !!v; if (enabled) start(); else drawFrame(); },
+    isEnabled: () => enabled,
     redraw: () => { drawFrame(); },
     qa: {
       pause: (v = true) => { paused = v; if (v) { if (raf) cancelAnimationFrame(raf); raf = 0; running = false; } else start(); },
       setT: (v) => { t = v; drawFrame(); },
       setDistance: (id, d) => { manual[id] = d; drawFrame(); },
+      // QA: scene depth vs the water-plane depth under a css screen point
+      probe: (cssX, cssY, planeY = 0.5) => {
+        const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
+        const px = ((cssX - vw / 2) / view.z + view.cx) * k, py = ((cssY - vh / 2) / view.z + view.cy) * k;
+        const sd = sceneDepth(L, px, py); const dir = frame.d, C = frame.C;
+        const P0 = pixelToWorld(frame, L, px, py); const tPl = (planeY - P0[1]) / dir[1];
+        const expected = (P0[0] - C[0]) * dir[0] + (P0[1] - C[1]) * dir[1] + (P0[2] - C[2]) * dir[2] + tPl * (dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
+        return { L, sd, expected, P0 };
+      },
+      picks: () => ({ ...lastPick }),
+      setSwept: (v) => { swept = !!v; drawFrame(); }, isSwept: () => swept,
+      // css px on screen <-> world point on the water plane (comments use these)
+      screenToWorld: (cssX, cssY, planeY = 0.5) => {
+        const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
+        const px = ((cssX - vw / 2) / view.z + view.cx) * k, py = ((cssY - vh / 2) / view.z + view.cy) * k;
+        const P0 = pixelToWorld(frame, L, px, py), d = frame.d, t = (planeY - P0[1]) / d[1];
+        return [P0[0] + d[0] * t, planeY, P0[2] + d[2] * t];
+      },
+      worldToScreen: (p) => {
+        const { frame, view, vw, vh, L } = getState(); const k = Math.pow(2, L);
+        const [lx, ly] = worldToPixel(frame, L, p);
+        return [(lx / k - view.cx) * view.z + vw / 2, (ly / k - view.cy) * view.z + vh / 2];
+      },
       clearManual: () => { for (const k of Object.keys(manual)) delete manual[k]; },
       stats: () => ({
         draws, avgFrameMs: frameN ? +(frameMs / frameN).toFixed(2) : 0,
-        running, paused, t: +t.toFixed(2),
+        running, paused, t: +t.toFixed(2), ids: (routes || []).map(r => r.id),
         depthTiles: [...depthCache.values()].filter(e => e.state === 'ok').length,
       }),
     },

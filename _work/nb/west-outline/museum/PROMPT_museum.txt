@@ -1,0 +1,11 @@
+Image 1 is a part of a hand-painted isometric watercolor map of Utrecht. Inside it there is an unpainted area shown as flat grey-beige 3D model blocks: this is the Spoorwegmuseum (Dutch Railway Museum) at the old Maliebaan station. Images 3-7 are aerial photos of this exact place. Image 2 is the style reference.
+
+Repaint ONLY the flat grey model area, in exactly the same watercolor ink style, colours and line weight as the painted parts around it. Keep the painted parts outside it unchanged, keep the camera, scale and isometric angle, keep the exact outlines and positions of the model blocks. Output the whole image at the same framing.
+
+What is there (follow the photos):
+- The big museum hall (the large angled block in the lower half): a very large flat light grey/white roof with one long continuous strip of glass skylights running along its length, and three raised flat dark blue-grey roof boxes on it (two long ones on the left part, one big one on the right/front). Brick walls in dark red-brown brick with a row of tall arched windows and big garage doors along the long sides. No pitched red tile roofs on the hall.
+- The old Maliebaan station (the long low building above the hall, between the hall and the square): a 19th-century brick station with a central two-storey pavilion with arched windows and a grey slate hipped roof, low grey-roofed wings on both sides, and a long glass-and-iron platform canopy along the track side.
+- Between the station and the hall: railway tracks, several parallel steel rails on gravel, with parked historic trains on them: yellow-and-blue Dutch double-decker coaches, dark red and dark blue old carriages, a red diesel locomotive. Draw trains as long thin rectangles with windows, following the track direction. Tracks also continue along the right side of the hall.
+- The big square above the station (the dark pink area): an open sandy-gravel square / car park with a few scattered parked cars, a small octagonal pavilion with a grey roof near its far left edge, and trees only along its edges. NO houses, NO buildings on the square.
+- On the left end of the hall: a small round turntable with a red wagon on it, among trees.
+- Do not invent extra buildings anywhere in the grey area.

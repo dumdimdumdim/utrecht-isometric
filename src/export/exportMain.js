@@ -112,7 +112,8 @@ async function boot() {
         const g = mesh.geometry;
         const pos = g.attributes.position;
         const n = pos.count;
-        const pad = mesh.name === 'roofs' ? 0.45 : 0.05;
+        // roofs: 3 m pad (ring copy): roof triangles beyond a 0.45 m pad got id 0 and floated once walls were cut
+        const pad = mesh.name === 'roofs' ? 3.0 : 0.05;
         const ids = new Float32Array(n);
         const src = pos.data ? pos.data.array : pos.array;
         const stride = pos.data ? pos.data.stride : pos.itemSize;
@@ -190,6 +191,136 @@ async function boot() {
     cropCtx.clearRect(0, 0, TILE, TILE);
     cropCtx.drawImage(renderer.domElement, FIELD, FIELD, TILE, TILE, 0, 0, TILE, TILE);
     return crop.toDataURL('image/webp', WEBP_QUALITY);
+  }
+
+  // Same tile with the whole building layer hidden (ground, roads, trees, water only), PNG with alpha.
+  // Used by the ring copy: pixels of a removed building are taken from this render.
+  function renderTileNoBuildings(L, tx, ty) {
+    setLevel(L);
+    applyTile(camera, frame, L, tx, ty);
+    const prev = buildings.group.visible;
+    buildings.group.visible = false;
+    outline.render();
+    buildings.group.visible = prev;
+    cropCtx.clearRect(0, 0, TILE, TILE);
+    cropCtx.drawImage(renderer.domElement, FIELD, FIELD, TILE, TILE, 0, 0, TILE, TILE);
+    return crop.toDataURL('image/png');
+  }
+
+  // Ring copy v2: same tile with trees hidden.
+  function renderTileNoTrees(L, tx, ty) {
+    setLevel(L);
+    applyTile(camera, frame, L, tx, ty);
+    const prev = treeLayer.group.visible;
+    treeLayer.group.visible = false;
+    outline.render();
+    treeLayer.group.visible = prev;
+    cropCtx.clearRect(0, 0, TILE, TILE);
+    cropCtx.drawImage(renderer.domElement, FIELD, FIELD, TILE, TILE, 0, 0, TILE, TILE);
+    return crop.toDataURL('image/png');
+  }
+
+  // Ring copy v2: only the given buildings (aId list), everything else hidden, PNG with alpha.
+  // Other buildings' triangles are collapsed for this render and restored after; windows outside
+  // the chosen buildings' bboxes are hidden. The level's shadow map is not rebuilt, so the chosen
+  // buildings keep the shading they have in the normal render.
+  const compCache = new Map();
+  function renderTileOnlyBuildings(L, tx, ty, idList) {
+    setLevel(L);
+    applyTile(camera, frame, L, tx, ty);
+    const keepIds = new Set(idList);
+    // bbox ids are crude (overlapping bboxes): keep whole connected pieces of geometry instead.
+    // A piece (triangles linked by shared vertices, walls+roofs of one cell) is kept when any of
+    // its triangles carries a chosen id.
+    const keepTri = new Map();   // mesh -> Uint8Array per triangle
+    for (const [key, cell] of buildings.cells) {
+      const meshes = cell.group.children.filter(m => m.geometry.attributes.aId);
+      if (!compCache.has(key)) {
+        const parent = [];
+        const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+        const vmap = new Map();
+        const info = [];
+        let base = 0;
+        for (const m of meshes) {
+          const pos = m.geometry.attributes.position;
+          const arr = pos.data ? pos.data.array : pos.array;
+          const stride = pos.data ? pos.data.stride : pos.itemSize;
+          const off = pos.offset || 0;
+          const nt = pos.count / 3;
+          for (let t = 0; t < nt; t++) {
+            const g = base + t; parent[g] = g;
+            for (let v = 0; v < 3; v++) {
+              const o = (t * 3 + v) * stride + off;
+              const k = Math.round(arr[o] * 20) + ',' + Math.round(arr[o + 1] * 20) + ',' + Math.round(arr[o + 2] * 20);
+              const h = vmap.get(k);
+              if (h === undefined) vmap.set(k, g); else { const a = find(h), b = find(g); if (a !== b) parent[a] = b; }
+            }
+          }
+          info.push({ m, base, nt });
+          base += nt;
+        }
+        const comp = new Int32Array(base);
+        for (let g = 0; g < base; g++) comp[g] = find(g);
+        compCache.set(key, { info, comp });
+      }
+      const { info, comp } = compCache.get(key);
+      const chosen = new Set();
+      for (const { m, base, nt } of info) {
+        const aid = m.geometry.attributes.aId.array;
+        for (let t = 0; t < nt; t++) if (keepIds.has(aid[t * 3])) chosen.add(comp[base + t]);
+      }
+      for (const { m, base, nt } of info) {
+        const kt = new Uint8Array(nt);
+        for (let t = 0; t < nt; t++) kt[t] = chosen.has(comp[base + t]) ? 1 : 0;
+        keepTri.set(m, kt);
+      }
+    }
+    const hideList = [ground, streets, green, bridges, water.mesh, treeLayer.group, pilotLayer.group, bContacts];
+    const prevVis = hideList.map(o => o.visible);
+    hideList.forEach(o => { o.visible = false; });
+    const restore = [];
+    for (const [, cell] of buildings.cells) {
+      for (const mesh of cell.group.children) {
+        const g = mesh.geometry, pos = g.attributes.position, aid = g.attributes.aId;
+        if (!aid) continue;
+        const arr = pos.data ? pos.data.array : pos.array;
+        const stride = pos.data ? pos.data.stride : pos.itemSize;
+        const off = pos.offset || 0;
+        const backup = arr.slice();
+        let changed = false;
+        const kt = keepTri.get(mesh);
+        for (let t = 0; t < pos.count; t += 3) {
+          if (kt && kt[t / 3]) continue;
+          const o0 = t * stride + off;
+          for (let v = 1; v < 3; v++) {
+            const o = (t + v) * stride + off;
+            arr[o] = arr[o0]; arr[o + 1] = arr[o0 + 1]; arr[o + 2] = arr[o0 + 2];
+          }
+          changed = true;
+        }
+        if (changed) {
+          (pos.data || pos).needsUpdate = true;
+          restore.push(() => { arr.set(backup); (pos.data || pos).needsUpdate = true; });
+        }
+      }
+    }
+    const win = buildings.windows;
+    const wArr = win.instanceMatrix.array, wBackup = wArr.slice();
+    const boxes = idList.map(i => meta[i - 1]).filter(Boolean);
+    for (let n = 0; n < win.count; n++) {
+      const x = wArr[n * 16 + 12], z = wArr[n * 16 + 14];
+      const inside = boxes.some(b => x >= b.minx - 1 && x <= b.maxx + 1 && z >= b.minz - 1 && z <= b.maxz + 1);
+      if (!inside) for (let k = 0; k < 16; k++) wArr[n * 16 + k] = 0;
+    }
+    win.instanceMatrix.needsUpdate = true;
+    outline.render();
+    cropCtx.clearRect(0, 0, TILE, TILE);
+    cropCtx.drawImage(renderer.domElement, FIELD, FIELD, TILE, TILE, 0, 0, TILE, TILE);
+    const url = crop.toDataURL('image/png');
+    restore.forEach(f => f());
+    wArr.set(wBackup); win.instanceMatrix.needsUpdate = true;
+    hideList.forEach((o, k) => { o.visible = prevVis[k]; });
+    return url;
   }
 
   // Raw RGBA of a freshly rendered tile (for the pixel-identity re-export check).
@@ -365,6 +496,9 @@ async function boot() {
     depthRange,
     plan: () => plan,
     renderTile,
+    renderTileNoBuildings,
+    renderTileNoTrees,
+    renderTileOnlyBuildings,
     renderTilePixels,
     renderDepth,
     renderId,

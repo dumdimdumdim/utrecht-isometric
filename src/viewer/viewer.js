@@ -3,15 +3,16 @@
 // Startup loads levels 0..1 only; deeper levels are fetched per visible tile,
 // with a loaded-ancestor fallback so panning/zooming never shows holes.
 // Shares the pure pyramid math with the exporter (src/export/tiles.js).
-import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js';
-import { createMotionLayer } from './motion.js';
-import { createCards } from './cards.js';
+import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from '../export/tiles.js?v=boats28';
+import { createMotionLayer } from './motion.js?v=boats28';
+import { createCards } from './cards.js?v=boats28';
+import { createComments } from './comments.js?v=boats28';
 
 const DEF_BASE = (typeof import.meta.env !== 'undefined') ? 'tiles/' : 'public/tiles/';
 // painted.html sets window.TILE_SET = 'tiles_painted' (colour tiles only; depth/id/cards stay in tiles/).
 const BASE = window.TILE_SET ? DEF_BASE.replace('tiles/', window.TILE_SET + '/') : DEF_BASE;
 // Cache-busting for the painted set: a new version string forces browsers to fetch the rebuilt zoom levels.
-const TILE_VER = window.TILE_SET ? '?v=202612111039' : '';
+const TILE_VER = window.TILE_SET ? (window.TILE_VERSION || '?v=202612111039') : '';
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
@@ -212,7 +213,7 @@ window.addEventListener('resize', resize);
 // ---- boot ----
 async function boot() {
   resize();
-  manifest = await fetch(BASE + 'manifest.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
+  manifest = await fetch(BASE + 'manifest.json' + (window.TILE_VERSION ? TILE_VER : '')).then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
   frame = frameFromManifest(manifest.frame);
   maxLevel = manifest.maxLevel;
   exists = manifest.levels.map(lv => lv.full ? null : new Set((lv.tiles || []).map(([x, y]) => x + '_' + y)));
@@ -241,11 +242,33 @@ async function boot() {
   window.__READY = true;
   // T1b: motion layer (routes + depth occlusion) and building cards. Routes are
   // a few KB; depth/ID tiles stay lazy (only when sprites are on screen / click).
-  motion = createMotionLayer($('motion'), getState);
+  // painted.html sets window.MOTION = { kinds:['boat'], boatSprites:true } (painted boats only).
+  motion = createMotionLayer($('motion'), getState, window.MOTION || {});
   motion.loadDepthMeta(manifest);
   cards = createCards(getState);
   motion.resize(vw, vh, dpr);
   await motion.loadRoutes();
+  const boatsBtn = $('boatsBtn');
+  if (boatsBtn) {
+    const on = localStorage.getItem('boats') !== 'off';
+    motion.setEnabled(on); boatsBtn.classList.toggle('off', !on);
+    boatsBtn.addEventListener('click', () => {
+      const v = !motion.isEnabled();
+      motion.setEnabled(v); boatsBtn.classList.toggle('off', !v);
+      localStorage.setItem('boats', v ? 'on' : 'off');
+    });
+  }
+  // review tools (red lanes, comments) only on ?swept=1 or ?review=1
+  if (!/[?&](swept|review)=1/.test(location.search)) for (const id of ['sweptBtn', 'commentBtn']) { const el = $(id); if (el) el.remove(); }
+  const sweptBtn = $('sweptBtn');
+  if (sweptBtn) {
+    sweptBtn.classList.toggle('off', !motion.qa.isSwept());
+    sweptBtn.addEventListener('click', () => {
+      const v = !motion.qa.isSwept(); motion.qa.setSwept(v); sweptBtn.classList.toggle('off', !v);
+      if (v && !motion.isEnabled()) { motion.setEnabled(true); if (boatsBtn) boatsBtn.classList.remove('off'); }
+    });
+  }
+  if ($('commentBtn')) createComments(motion.qa);
   motion.start();
 }
 
