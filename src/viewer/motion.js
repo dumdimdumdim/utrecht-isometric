@@ -204,6 +204,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
   const sets = {};
   const lastPick = {};
+  const dbg = { noDepth: false, noColumn: false, noGuard: false, noFront: false };   // QA switches
   // device px per sheet px for a set: median over its cells of (hull length on screen at
   // the cell's own heading) / (hull length in the drawing). Projection is affine, so the
   // ground->screen Jacobian is taken once at the boat.
@@ -631,8 +632,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           if (n) {
             const thr = depthOk ? GUARD_DEPTH : GUARD_NODEPTH;
             const g = Math.max(0, Math.min(1, (wn / n - thr) / 0.15));
-            if (g <= 0) continue;
-            fade *= g;
+            if (!dbg.noGuard) { if (g <= 0) continue; fade *= g; }
           }
         }
       }
@@ -653,12 +653,14 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         const base = opts.baseCanvas || document.getElementById('view');
         const bx0 = Math.max(0, gx0), by0 = Math.max(0, gy0);
         const bw = Math.min(base.width, gx0 + w) - bx0, bh = Math.min(base.height, gy0 + h) - by0;
-        const wat = new Uint8Array(w * h);
+        const wat = new Uint8Array(w * h), front = new Uint8Array(w * h);
         if (bw > 0 && bh > 0) {
           const bd = base.getContext('2d').getImageData(bx0, by0, bw, bh).data;
           for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
             const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
-            if (isWater(r, g, b)) wat[(y + by0 - gy0) * w + (x + bx0 - gx0)] = 1;
+            const ii = (y + by0 - gy0) * w + (x + bx0 - gx0);
+            if (isWater(r, g, b)) wat[ii] = 1;
+            else if (g < r + 10) front[ii] = 1;   // warm / grey paint: deck, railing, quay (green = trees, reflections)
           }
         }
         // 1 css px only: a wider dilation let the hull paint over thin railing bars
@@ -686,8 +688,15 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           for (let x = 0; x < w; x++) {
             let yb = -1;
             for (let y = h - 1; y >= 0; y--) if (img.data[(y * w + x) * 4 + 3] > 40) { yb = y; break; }
-            if (yb < 0 || dil[yb * w + x] || !depthNearer(gx0 + x, gy0 + yb)) continue;
+            if (dbg.noColumn || yb < 0 || dil[yb * w + x] || !depthNearer(gx0 + x, gy0 + yb)) continue;
             for (let y = 0; y <= yb; y++) if (!dil[y * w + x]) img.data[(y * w + x) * 4 + 3] = 0;
+          }
+          // Below the hull's middle (the sprite anchor, at the box centre) any warm/grey
+          // painted pixel is in front of the boat: a far bridge railing or deck edge the
+          // boat sails behind, the near quay. The 3D model has no railings, so the hull was
+          // painted over the bars; now the railing stays a lattice in front of it.
+          if (!dbg.noFront) for (let y = (h >> 1) + 1; y < h; y++) for (let x = 0; x < w; x++) {
+            const i = y * w + x; if (front[i] && !wat[i]) img.data[i * 4 + 3] = 0;
           }
         }
       }
@@ -715,7 +724,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             // frame.d points from the scene towards the camera, so a LARGER value is
             // NEARER (checked: Maartensbrug deck reads ~4.6 m above the water plane
             // behind it). The old '<' test never hid anything.
-            if (sd > expected + 0.8 && !(dil && dil[y * w + x])) img.data[o + 3] = 0;
+            if (!dbg.noDepth && sd > expected + 0.8 && !(dil && dil[y * w + x])) img.data[o + 3] = 0;
           }
         }
         // make sure every depth tile under the sprite is requested
@@ -790,6 +799,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         return { L, sd, expected, P0 };
       },
       picks: () => ({ ...lastPick }),
+      debug: (o) => { Object.assign(dbg, o); drawFrame(); return { ...dbg }; },
       // world positions of all boats now (QA: spacing / meeting checks)
       meet: () => (canalBases || []).map(b => ({ id: b.id, margin: b.meetMargin, oneWay: !!b.oneWay })),
       poses: () => (routes || []).filter(r => r.set || r.sprite).map(r => { const q = pose(r); return { id: r.id, canal: r.canal, set: r.set, rev: !!r.rev, p: q.p, tan: q.tan, fade: q.fade }; }),
