@@ -23,7 +23,9 @@ for (const r of R) {
     let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
     const a = r.points[i - 1], c = r.points[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
     const x = a[0] + (c[0] - a[0]) * f, z = a[2] + (c[2] - a[2]) * f;
-    await p.evaluate(([x, z, zm, bid, d, ids]) => { const v = window.__VIEWER; v.setViewWorld(x, z, zm); const m = v.motion(); for (const id of ids) m.setDistance(id, -1e9); m.setDistance(bid, d); }, [x, z, +ZOOM, bid, d, ids]);
+    // camera on the boat's own pose (the viewer smooths the route, so its arc length differs)
+    await p.evaluate(([x, z, zm, bid, d, ids]) => { const v = window.__VIEWER; const m = v.motion(); for (const id of ids) m.setDistance(id, 1e9); m.setDistance(bid, d);
+      const q = m.poses ? m.poses().find(o => o.id === bid) : null; v.setViewWorld(q ? q.p[0] : x, q ? q.p[2] : z, zm); }, [x, z, +ZOOM, bid, d, ids]);
     await p.waitForFunction(() => window.__VIEWER.stats().pending === 0, null, { timeout: 30000 });
     await p.waitForTimeout(250);
     await p.evaluate(() => window.__VIEWER.motion().setT(0));   // redraw after depth tiles load

@@ -61,7 +61,12 @@ const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets 
 const MIN_BOAT_CSS = 14;
 const SWITCH_MARGIN = 10;  // deg: a new sprite cell must fit this much better to replace the current one   // boats shorter than this on screen are not drawn
 const GUARD_DEPTH = 0.08, GUARD_NODEPTH = 0.15;   // min painted-water share around a boat
-const SETS = { kater: { len: 6 }, cargo: { len: 7 }, tour: { len: 10 } };   // owner's sheets, a=-90..90
+const SETS = { kater: { len: 6, beam: 2.2 }, cargo: { len: 7, beam: 2.6 }, tour: { len: 10, beam: 3.0 } };
+const QUAY_GAP = 0.3;   // m of water kept between a hull and the quay
+// Traffic: all boats of one canal run at one speed, so a boat never drives through the
+// one ahead of it; narrow canals are one-way (two hulls do not fit side by side).
+const FAMILY_SPEED = { boat: 1.6, singel: 1.6, nieuwegracht: 1.2 };
+const ONE_WAY = { nieuwegracht: true };   // owner's sheets, a=-90..90
 // phase: fraction of the route length where the boat starts
 const FLEET = [   // Oudegracht: one way, bow first; spread along the route, half go the other way
   { id: 'motorboat', kind: 'tour', set: 'tour', phase: 0.0, speed: 2.0, lat: 2.5 },
@@ -111,9 +116,55 @@ function smoothRoute(rt) {
     let dx = sx / sw - q[0], dz = sz / sw - q[2];
     const dd = Math.hypot(dx, dz), m = hw ? Math.max(0.3, SMOOTH_FRAC * H[i]) : 1e9;
     if (dd > m) { dx *= m / dd; dz *= m / dd; }
+    // the smoothed line sits off the traced centre: less water on one side
+    if (hw) H[i] = Math.max(0, H[i] - Math.min(dd, m));
     return [q[0] + dx, q[1], q[2] + dz];
   });
   return hw ? { ...rt, points: out, hw: H } : { ...rt, points: out };
+}
+
+// Phases of one canal piece's fleet. All its boats run at one speed, so two oncoming boats
+// always meet at the same two spots of the route ((phiA - phiB) / 2 and that + len/2).
+// Forward boats are spread evenly; the reverse group is shifted by the offset that puts
+// every meeting spot where the canal is wide enough for both hulls side by side
+// (each keeps right: min(lat, hw - beam/2 - QUAY_GAP)), over the length of a hull.
+function placeFleet(base, boats) {
+  const L = base.len, fw = boats.filter(b => !b.rev), rv = boats.filter(b => b.rev);
+  fw.forEach((b, k) => { b.phase = (k / fw.length + 0.03) * L; });
+  if (!rv.length) return;
+  const hw = base.hw, N = hw ? hw.length : 0;
+  const latAt = (b, d) => {
+    if (!hw) return b.lat || 0;
+    const i = Math.max(0, Math.min(N - 1, Math.round(d / L * (N - 1))));
+    return Math.min(b.lat || 0, Math.max(0, hw[i] - SETS[b.set].beam / 2 - QUAY_GAP));
+  };
+  const margin = (a, b, s) => {   // worst side-by-side clearance (m) around meeting spot s
+    let m = Infinity; const half = (SETS[a.set].len + SETS[b.set].len) / 2;
+    for (let d = s - half; d <= s + half; d += 1) {
+      const dd = ((d % L) + L) % L;
+      if (dd < 15 || dd > L - 15) { m = Math.min(m, -1); continue; }   // route ends: one boat fades in over the other
+      m = Math.min(m, latAt(a, dd) + latAt(b, dd) - (SETS[a.set].beam + SETS[b.set].beam) / 2);
+    }
+    return m;
+  };
+  let best = null;
+  for (let off = 0; off < L; off += 1) {
+    rv.forEach((b, k) => { b.phase = (k / rv.length) * L + off; });
+    let worst = Infinity;
+    for (const a of fw) for (const b of rv) {
+      const s1 = (((a.phase - b.phase) / 2) % L + L) % L;
+      worst = Math.min(worst, margin(a, b, s1), margin(a, b, (s1 + L / 2) % L));
+      if (best && worst <= best.worst) break;
+    }
+    if (!best || worst > best.worst) best = { off, worst };
+  }
+  base.meetMargin = +best.worst.toFixed(2);
+  if (best.worst < -0.2) {   // no offset gives room to pass: this piece is one-way
+    boats.forEach((b, k) => { b.rev = false; b.phase = (k / boats.length + 0.03) * L; });
+    base.oneWay = true;
+    return;
+  }
+  rv.forEach((b, k) => { b.phase = (k / rv.length) * L + best.off; });
 }
 
 export function createMotionLayer(canvas, getState, opts = {}) {
@@ -221,12 +272,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       for (const base of canals) {
         const fleet = fleetOf(base.id);
         const n = Math.max(2, Math.round(fleet.length * base.len / famLen[fam(base.id)]));
-        fleet.slice(0, n).forEach((f, i) => {
-          if (!ok(f)) return;
-          const phase = n > 1 ? i / n + 0.03 : f.phase;
-          rs.push({ ...base, ...f, phase: phase * base.len, rev: i % 2 === 1,
-            id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind });
-        });
+        const famId = fam(base.id);
+        const boats = fleet.slice(0, n).filter(ok).map((f, i) => ({ ...base, ...f, rev: !ONE_WAY[famId] && i % 2 === 1,
+          speed: FAMILY_SPEED[famId] || f.speed,
+          id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind }));
+        placeFleet(base, boats);
+        rs.push(...boats);
       }
     }
     routes = rs;
@@ -262,8 +313,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       const tl = Math.hypot(tan[0], tan[1]) || 1;
       // never more than half the local half-width (hw: metres, from the route builder),
       // so a narrow stretch keeps the boat off the quay
+      // never so far right that the hull (half its beam) plus QUAY_GAP leaves the water
       let lat = rt.lat;
-      if (rt.hw) { const c = rt.cum; let i = 0; while (i < c.length - 1 && c[i] < d) i++; lat = Math.min(lat, 0.5 * rt.hw[i]); }
+      if (rt.hw) {
+        const c = rt.cum; let i = 0; while (i < c.length - 1 && c[i] < d) i++;
+        const beam = rt.set ? SETS[rt.set].beam : 2;
+        lat = Math.min(lat, Math.max(0, rt.hw[i] - beam / 2 - QUAY_GAP));
+      }
       p[0] += (-tan[1] / tl) * lat; p[2] += (tan[0] / tl) * lat;
     }
     return { p, tan, fade };
@@ -409,8 +465,10 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     const m = view.z * frame.s0 * dpr;          // device px per metre
     let any = swept;            // keep redrawing while the lanes are shown
     const t0 = performance.now();
-    for (const rt of routes) {
-      let { p, tan, fade } = pose(rt);
+    // far boats first: sort by the anchor's level-pixel y (screen y grows towards the camera)
+    const order = routes.map(rt => { const ps = pose(rt); return { rt, ps, y: worldToPixel(frame, L, ps.p)[1] }; }).sort((a, b) => a.y - b.y);
+    for (const { rt, ps } of order) {
+      let { p, tan, fade } = ps;
       if (fade <= 0) continue;
       const [lx, ly] = worldToPixel(frame, L, p);
       const sx = (lx / k - view.cx) * view.z + vw / 2;
@@ -685,6 +743,9 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         return { L, sd, expected, P0 };
       },
       picks: () => ({ ...lastPick }),
+      // world positions of all boats now (QA: spacing / meeting checks)
+      meet: () => (canalBases || []).map(b => ({ id: b.id, margin: b.meetMargin, oneWay: !!b.oneWay })),
+      poses: () => (routes || []).filter(r => r.set || r.sprite).map(r => { const q = pose(r); return { id: r.id, canal: r.canal, set: r.set, rev: !!r.rev, p: q.p, tan: q.tan, fade: q.fade }; }),
       setSwept: (v) => { swept = !!v; drawFrame(); }, isSwept: () => swept,
       // css px on screen <-> world point on the water plane (comments use these)
       screenToWorld: (cssX, cssY, planeY = 0.5) => {
