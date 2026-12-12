@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """One NB3 call: repaint the Spoorwegmuseum area (owner runs it, GEMINI_API_KEY in env, never printed).
-Usage (repo root): python3 scripts/repaint/run_museum.py"""
+Usage (repo root): python3 scripts/repaint/run_museum.py [dir]   (dir default _work/nb/west-outline/museum; rails: _work/nb/west-outline/rails)"""
 import base64, json, os, sys, urllib.request
-O = "_work/nb/west-outline/museum"; NB = "/Users/Kos/projects/utrecht isometric map/nanobanana-test"
+O = sys.argv[1] if len(sys.argv) > 1 else "_work/nb/west-outline/museum"; NB = "/Users/Kos/projects/utrecht isometric map/nanobanana-test"
 key = os.environ.get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY is not set in this terminal")
 b64 = lambda p: base64.b64encode(open(p, "rb").read()).decode()
 img = lambda p: {"inline_data": {"mime_type": "image/jpeg" if p.endswith(".jpg") else "image/png", "data": b64(p)}}
-parts = [{"text": open(f"{O}/PROMPT_museum.txt", encoding="utf-8").read()}, img(f"{O}/input.png"), img(f"{NB}/3_style_reference.png")] + [img(f"{O}/ref{i}.jpg") for i in range(1, 6)]
+import glob
+parts = [{"text": open(glob.glob(f"{O}/PROMPT_*.txt")[0], encoding="utf-8").read()}, img(f"{O}/input.png")] + ([img(f"{O}/mask_in.png")] if os.path.exists(f"{O}/mask_in.png") else []) + [img(f"{NB}/3_style_reference.png")] + [img(p) for p in sorted(glob.glob(f"{O}/ref*.jpg"))]
 for size in ("4K", "2K"):
     body = {"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"imageSize": size, "aspectRatio": "16:9"}}}
     req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent",
