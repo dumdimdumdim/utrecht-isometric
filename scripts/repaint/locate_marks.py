@@ -12,7 +12,7 @@ for p in glob.glob(D + "/*.webp"):
     if im.shape[2] == 4:
         a = im[..., 3:4] / 255.; im = (im[..., :3] * a + 238 * (1 - a)).astype(np.uint8)
     comp[(int(y)-Y0)*512:(int(y)-Y0+1)*512, (int(x)-X0)*512:(int(x)-X0+1)*512] = im
-shot = cv2.imread(sys.argv[1]); s = 0.5 if max(shot.shape) > 2000 else 1.0
+shot = cv2.imread(sys.argv[1]); s = float(os.environ.get("SHOT_SCALE", 0.5 if max(shot.shape) > 2000 else 1.0))
 sh = cv2.resize(shot, None, fx=s, fy=s)
 sift = cv2.SIFT_create(8000)
 k1, d1 = sift.detectAndCompute(cv2.cvtColor(sh, cv2.COLOR_BGR2GRAY), None)
