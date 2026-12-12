@@ -9,7 +9,7 @@ W = sys.argv[1]; D = os.path.join(W, "nb3_v2"); DST = "public/tiles_painted_ring
 changed = set()
 for w in json.load(open(os.path.join(D, "index.json"))):
     name = w["file"][:-4]
-    out = os.path.join(D, "out", f"{name}_nb3.png")
+    out = os.path.join(D, os.environ.get("NB_OUT", "out"), f"{name}_nb3.png")
     if not os.path.exists(out):
         print("no result", name); continue
     nb = np.asarray(Image.open(out).convert("RGB").resize((4 * T, 4 * T), Image.LANCZOS))
