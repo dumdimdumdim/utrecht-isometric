@@ -18,7 +18,7 @@ from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EF = 0.553
-# drawn stern-first vs the cutter's bow (checked by eye: tour wheelhouse/flag, cargo tiller)
+# drawn stern-first vs the label; the cutter was run with FLIP for these (index.json h confirms)
 REVERSED = {'tour': {10, 20, 30, 40, 50, 60, 70}, 'kater': set(), 'cargo': {-40, -30, -20}}
 SHEETS = {'tour': (4, 5), 'kater': (4, 5), 'cargo': (4, 5)}   # cols, rows
 
@@ -51,6 +51,7 @@ def cut(kind, NC, NR):
         ex, ey = math.cos(math.radians(a)), -EF * math.sin(math.radians(a))
         if abs(a) == 90: ex = 0.0
         if ux * ex + uy * ey < 0: ux, uy = -ux, -uy
+        if a in REVERSED[kind]: ux, uy = -ux, -uy
         t = (xx - mx) * ux + (yy - my) * uy; s = -(xx - mx) * uy + (yy - my) * ux
         L, W = t.max() - t.min(), s.max() - s.min()
         h = math.degrees(math.atan2(-uy, ux)) % 360
@@ -123,7 +124,7 @@ for r, (kind, cells, med) in enumerate(rows):
         col = (0, 0, 0) if c['kept'] else (150, 150, 150)
         dr.text((i * S + 3, y0 - 2), f"a{c['a']} h{c['h']:.0f} dh{c['dh']:+.0f}", fill=col)
         dr.text((i * S + 3, y0 + S - 8), f"x{c['scale_rel']:.2f}" + (' T?' if c['taper'] == -1 else ''), fill=(200, 0, 0) if bad else col)
-        if c['reversed']: dr.text((i * S + S - 40, y0 + S - 8), 'REV', fill=(200, 0, 0))
+        if c['reversed']: dr.text((i * S + S - 40, y0 + S - 8), 'FLIP', fill=(0, 0, 200))
 sheet.save(os.path.join(ROOT, 'docs/boats_sprite_contact.png'))
 for kind, v in report.items():
     print(kind, 'scale_rel', v['scale_rel_min'], '..', v['scale_rel_max'], 'gaps>30', v['gaps_over_30'])
