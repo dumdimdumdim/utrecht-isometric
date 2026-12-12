@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Paste the quay NB3 results into public/tiles_painted_ring inside the owner-marked masks (soft 10 px edge).
 Usage: python3 scripts/repaint/apply_quay.py"""
-import json, os
+import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
-Q = "_work/nb/west-outline/nb3_v2/quay"; R = "public/tiles_painted_ring"; T = 512; changed = {}
+Q = "_work/nb/west-outline/nb3_v2/quay"; R = "public/tiles_painted_ring"; T = 512; changed = {}; claimed = {}
+SRC = sys.argv[1] if len(sys.argv) > 1 else R  # base tiles (backup dir to redo from scratch)
 for w in json.load(open(Q + "/index.json")):
     o = f"{Q}/out/{w['name']}.png"
     if not os.path.exists(o): continue
@@ -15,7 +16,8 @@ for w in json.load(open(Q + "/index.json")):
         for i in range(4):
             t = (w["tx0"] + i, w["ty0"] + j); kk = k[j*T:(j+1)*T, i*T:(i+1)*T]
             if kk.max() == 0 or not os.path.exists(f"{R}/5/{t[0]}_{t[1]}.webp"): continue
-            a = changed.get(t); a = np.asarray(Image.open(f"{R}/5/{t[0]}_{t[1]}.webp").convert("RGBA")).copy() if a is None else a
+            a = changed.get(t); a = np.asarray(Image.open(f"{SRC}/5/{t[0]}_{t[1]}.webp").convert("RGBA")).copy() if a is None else a
+            cl = claimed.setdefault(t, np.zeros((T, T))); kk = np.clip(kk - cl, 0, 1); cl += kk  # a pixel is painted once, by the first window
             a[..., :3] = (a[..., :3] * (1 - kk[..., None]) + nb[j*T:(j+1)*T, i*T:(i+1)*T] * kk[..., None]).astype(np.uint8); changed[t] = a
 for t, a in changed.items(): Image.fromarray(a, "RGBA").save(f"{R}/5/{t[0]}_{t[1]}.webp", quality=85, method=4)
 for lv in range(4, -1, -1):
