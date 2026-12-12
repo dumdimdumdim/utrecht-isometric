@@ -20,6 +20,7 @@ export default defineConfig({
         export: resolve(root, 'export.html'),
         viewer: resolve(root, 'viewer.html'),
         painted: resolve(root, 'painted.html'),
+        painted_ring: resolve(root, 'painted_ring.html'),
       },
     },
   },
