@@ -58,7 +58,8 @@ const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190
 const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
-const MIN_BOAT_CSS = 14;   // boats shorter than this on screen are not drawn
+const MIN_BOAT_CSS = 14;
+const SWITCH_MARGIN = 10;  // deg: a new sprite cell must fit this much better to replace the current one   // boats shorter than this on screen are not drawn
 const GUARD_DEPTH = 0.08, GUARD_NODEPTH = 0.15;   // min painted-water share around a boat
 const SETS = { kater: { len: 6 }, cargo: { len: 7 }, tour: { len: 10 } };   // owner's sheets, a=-90..90
 // phase: fraction of the route length where the boat starts
@@ -86,6 +87,35 @@ const SINGEL_FLEET = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({
 }));
 const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
 
+// Water routes are traced from the painted canal and zigzag a little (a heading swing of
+// 30..70 deg within 20 m turns the boat). Resample at 1 m, gaussian-smooth the centreline
+// (sigma SMOOTH_SIGMA m, ends fixed) and keep each point within SMOOTH_FRAC of the local
+// half-width of the traced line, so a boat still threads a narrow arch.
+const SMOOTH_SIGMA = 9, SMOOTH_FRAC = 0.7, HEADING_WIN = 10;   // m
+function smoothRoute(rt) {
+  const P = rt.points, hw = rt.hw, c = [0];
+  for (let i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]));
+  const n = Math.max(2, Math.floor(c[c.length - 1]) + 1), Q = [], H = [];
+  for (let k = 0, i = 1; k < n; k++) {
+    const d = Math.min(c[c.length - 1], k * c[c.length - 1] / (n - 1));
+    while (i < c.length - 1 && c[i] < d) i++;
+    const f = (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1), a = P[i - 1], b = P[i];
+    Q.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
+    if (hw) H.push(hw[i - 1] + (hw[i] - hw[i - 1]) * f);
+  }
+  const R = Math.ceil(3 * SMOOTH_SIGMA), w = [];
+  for (let k = -R; k <= R; k++) w.push(Math.exp(-0.5 * (k / SMOOTH_SIGMA) ** 2));
+  const out = Q.map((q, i) => {
+    const r = Math.min(R, i, n - 1 - i); let sx = 0, sz = 0, sw = 0;
+    for (let k = -r; k <= r; k++) { const ww = w[k + R]; sx += Q[i + k][0] * ww; sz += Q[i + k][2] * ww; sw += ww; }
+    let dx = sx / sw - q[0], dz = sz / sw - q[2];
+    const dd = Math.hypot(dx, dz), m = hw ? Math.max(0.3, SMOOTH_FRAC * H[i]) : 1e9;
+    if (dd > m) { dx *= m / dd; dz *= m / dd; }
+    return [q[0] + dx, q[1], q[2] + dz];
+  });
+  return hw ? { ...rt, points: out, hw: H } : { ...rt, points: out };
+}
+
 export function createMotionLayer(canvas, getState, opts = {}) {
   const ctx = canvas.getContext('2d');
   const kinds = opts.kinds || null;        // e.g. ['boat'] on painted.html
@@ -93,7 +123,20 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   let enabled = true;
   const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
   const sets = {};
-  const lastPick = {};                     // QA: chosen cell per boat                         // set -> [{img, h, axisPx, mx, my}]
+  const lastPick = {};
+  // device px per sheet px for a set: median over its cells of (hull length on screen at
+  // the cell's own heading) / (hull length in the drawing). Projection is affine, so the
+  // ground->screen Jacobian is taken once at the boat.
+  function setScale(name, frame, L, p, f) {
+    const o = worldToPixel(frame, L, p), ex = worldToPixel(frame, L, [p[0] + 1, p[1], p[2]]), ez = worldToPixel(frame, L, [p[0], p[1], p[2] + 1]);
+    const a = ex[0] - o[0], b = ez[0] - o[0], c = ex[1] - o[1], d = ez[1] - o[1], det = a * d - b * c;
+    const r = sets[name].map(cell => {
+      const sx = Math.cos(cell.h * Math.PI / 180), sy = -Math.sin(cell.h * Math.PI / 180);
+      const wx = (d * sx - b * sy) / det, wz = (-c * sx + a * sy) / det;   // world dir drawn along h
+      return SETS[name].len * f / Math.hypot(wx, wz) / cell.axisPx;
+    }).sort((x, y) => x - y);
+    return r[r.length >> 1];
+  }                     // QA: chosen cell per boat                         // set -> [{img, h, axisPx, mx, my}]
   async function loadSets() {
     for (const name of Object.keys(SETS)) {
       try {
@@ -153,6 +196,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     // built in a local first: the draw loop must never see the bare canal routes
     // (no sprite yet) while the sprite sets are still loading
     let rs = r.routes.filter(rt => !kinds || kinds.includes(rt.id) || (kinds.includes('boat') && rt.surface === 'water')).map(rt => {
+      if (rt.surface === 'water' && useSprites) rt = smoothRoute(rt);
       const c = [0];
       for (let i = 1; i < rt.points.length; i++) {
         c.push(c[i - 1] + Math.hypot(rt.points[i][0] - rt.points[i - 1][0], rt.points[i][2] - rt.points[i - 1][2]));
@@ -211,8 +255,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
     };
     const p = at(d);
-    // heading over +-5 m of route: no jitter from the traced polyline
-    const pa = at(d - 5), pb = at(d + 5);
+    // heading over +-HEADING_WIN m of route: no jitter from the traced polyline
+    const pa = at(d - HEADING_WIN), pb = at(d + HEADING_WIN);
     const tan = [(pb[0] - pa[0]) * dir, (pb[2] - pa[2]) * dir];
     if (rt.lat) {   // keep right of the centreline (right of heading in x/z)
       const tl = Math.hypot(tan[0], tan[1]) || 1;
@@ -366,7 +410,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     let any = swept;            // keep redrawing while the lanes are shown
     const t0 = performance.now();
     for (const rt of routes) {
-      const { p, tan, fade } = pose(rt);
+      let { p, tan, fade } = pose(rt);
       if (fade <= 0) continue;
       const [lx, ly] = worldToPixel(frame, L, p);
       const sx = (lx / k - view.cx) * view.z + vw / 2;
@@ -385,6 +429,14 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             if (!best || Math.abs(d) < Math.abs(best.d)) best = { c, fl, d };
           }
         }
+        // hysteresis: keep the drawing in use until another one fits clearly better
+        // (neighbouring cells are different drawings: switching on every degree of
+        // heading noise makes the boat flicker)
+        if (rt.cell) {
+          const cur = { c: rt.cell.c, fl: rt.cell.fl, d: dd(a - (rt.cell.fl ? 180 - rt.cell.c.h : rt.cell.c.h)) };
+          if (Math.abs(cur.d) <= Math.abs(best.d) + SWITCH_MARGIN && Math.abs(cur.d) <= 25) best = cur;
+        }
+        rt.cell = { c: best.c, fl: best.fl };
         spr = best.c;
         lastPick[rt.id] = { a: +a.toFixed(1), h: best.c.h, flip: best.fl, d: +best.d.toFixed(1) };
         setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
@@ -394,7 +446,10 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // the boats are not drawn at all instead of being drawn oversized
         const realPx = SETS[rt.set].len * per;
         if (realPx < MIN_BOAT_CSS * dpr) continue;
-        sc = realPx / spr.axisPx;
+        // one scale for the whole sheet (the owner drew all cells at one scale; the
+        // per-cell hull length measured from each drawing varies, so a per-cell scale
+        // made the boat grow and shrink at every switch)
+        sc = setScale(rt.set, frame, L, p, view.z / k * dpr);
         const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
         w = h = side;
       } else if (spr) {
@@ -467,7 +522,10 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // Under a bridge or behind a house the anchor is covered anyway, so the
         // boat is hidden there too.
         const base = opts.baseCanvas || document.getElementById('view');
-        const rr = Math.max(3, Math.round(0.25 * spr.axisPx * sc));
+        // whole hull (radius ~0.6 of its length), so a boat half under a bridge still has
+        // open water around it; the share fades the boat out instead of a hard cut, and
+        // the per-pixel occlusion below hides the covered part gradually
+        const rr = Math.max(3, Math.round(0.6 * spr.axisPx * sc));
         const ax = Math.round(sx * dpr), ay = Math.round(sy * dpr);
         const bx0 = Math.max(0, ax - rr), by0 = Math.max(0, ay - rr);
         const bw = Math.min(base.width, ax + rr) - bx0, bh = Math.min(base.height, ay + rr) - by0;
@@ -479,7 +537,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             const o = (y * bw + x) * 4, r = bd[o], g = bd[o + 1], b = bd[o + 2];
             n++; if (isWater(r, g, b)) wn++;
           }
-          if (n && wn / n < (depthOk ? GUARD_DEPTH : GUARD_NODEPTH)) continue;
+          if (n) {
+            const thr = depthOk ? GUARD_DEPTH : GUARD_NODEPTH;
+            const g = Math.max(0, Math.min(1, (wn / n - thr) / 0.15));
+            if (g <= 0) continue;
+            fade *= g;
+          }
         }
       }
       // Per-pixel occlusion. The painted map is what the viewer sees, so a sprite
@@ -510,6 +573,19 @@ export function createMotionLayer(canvas, getState, opts = {}) {
           dil[y * w + x] = v;
         }
         if (!depthOk) for (let i = 0; i < w * h; i++) if (!dil[i]) img.data[i * 4 + 3] = 0;
+        else {
+          // The 3D depth and the painting disagree on bridges and quays (a boat showed
+          // on top of a painted bridge deck). Per column: if the hull's lowest pixel (its
+          // waterline) is not over painted water, something in front covers it (bridge
+          // deck, near quay), so in that column only pixels over painted water stay.
+          // Where the waterline is on water, the cabin may still rise over the far quay.
+          for (let x = 0; x < w; x++) {
+            let yb = -1;
+            for (let y = h - 1; y >= 0; y--) if (img.data[(y * w + x) * 4 + 3] > 40) { yb = y; break; }
+            if (yb < 0 || dil[yb * w + x]) continue;
+            for (let y = 0; y <= yb; y++) if (!dil[y * w + x]) img.data[(y * w + x) * 4 + 3] = 0;
+          }
+        }
       }
       if ((!spr || depthOk) && L >= 3 && depthMeta) {
         // Expected depth of the sprite's own surface per pixel: the ray through the
