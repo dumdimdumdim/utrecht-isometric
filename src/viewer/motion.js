@@ -67,7 +67,8 @@ const MIN_BOAT_CSS = 14;
 // rotation of a drawn cell towards the real heading; the sheets have 45..60 deg gaps
 // (barge 28..90), and a capped rotation left the barge sailing sideways
 const MAX_ROT = 35;
-const SWITCH_MARGIN = 10;  // deg: a new sprite cell must fit this much better to replace the current one   // boats shorter than this on screen are not drawn
+const MAX_TURN = 50;   // world-plane turn of a drawing (deg) before another one is taken
+const SWITCH_MARGIN = 18;  // deg: a new sprite cell must fit this much better to replace the current one   // boats shorter than this on screen are not drawn
 const GUARD_DEPTH = 0.08, GUARD_NODEPTH = 0.15;   // min painted-water share around a boat
 const SETS = { kater: { len: 6, beam: 2.2 }, cargo: { len: 7, beam: 2.6 }, tour: { len: 10, beam: 3.0 } };
 const QUAY_GAP = 0.3;   // m of water kept between a hull and the quay
@@ -106,6 +107,10 @@ const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
 // (sigma SMOOTH_SIGMA m, ends fixed) and keep each point within SMOOTH_FRAC of the local
 // half-width of the traced line, so a boat still threads a narrow arch.
 const SMOOTH_SIGMA = 9, SMOOTH_FRAC = 0.7, HEADING_WIN = 10;   // m
+const LAT_WIN = 25;
+const NEAR_HW = 14;   // m
+const DECK_HW = 1.5;   // m
+const SMOOTH_SIGMA_SINGEL = 14, SMOOTH_MIN_SINGEL = 4;   // m   // m: reach of the keep-right envelope
 const SMOOTH_MIN = 1.5;   // m: the traced half-width is tiny under bridges (the deck hides the water); a corner there may still be rounded this much
 function smoothRoute(rt) {
   const P = rt.points, hw = rt.hw, c = [0];
@@ -127,14 +132,41 @@ function smoothRoute(rt) {
       if (Math.hypot(Q[i][0] - Q[j][0], Q[i][2] - Q[j][2]) < (j - i) / 4) cut = j;
     if (cut > 0) { Q.splice(i + 1, cut - i - 1); if (hw) H.splice(i + 1, cut - i - 1); }
   }
+  // Under a wide deck the tracer cannot see the water and wanders (the Singel run under
+  // the road by the roundabout made a V): on the Singel a stretch whose traced half-width
+  // is under DECK_HW m becomes the straight line from where the water is seen again.
+  if (hw && /^singel/.test(rt.id)) {
+    for (let i = 0; i < Q.length; i++) {
+      if (H[i] >= DECK_HW) continue;
+      let j = i; while (j < Q.length && H[j] < DECK_HW) j++;
+      const a = i - 1, b = j;
+      if (a >= 0 && b < Q.length && b - a > 3 && b - a < 80) {
+        for (let k = a + 1; k < b; k++) {
+          const t = (k - a) / (b - a);
+          Q[k] = [Q[a][0] + (Q[b][0] - Q[a][0]) * t, Q[a][1] + (Q[b][1] - Q[a][1]) * t, Q[a][2] + (Q[b][2] - Q[a][2]) * t];
+          H[k] = Math.min(H[a], H[b]);
+        }
+      }
+      i = j;
+    }
+  }
   const n2 = Q.length;
-  const R = Math.ceil(3 * SMOOTH_SIGMA), w = [];
-  for (let k = -R; k <= R; k++) w.push(Math.exp(-0.5 * (k / SMOOTH_SIGMA) ** 2));
+  // On the Singel the decks are wide spans over open water: the traced half-width under a
+  // deck is tiny only because the deck hides the water, and the clamp kept the trace's
+  // corners there (the boat jerked sideways at the bridges). There the clamp uses the
+  // widest half-width within +-NEAR_HW m; Oudegracht arches keep their own.
+  const Hc = H.slice();
+  if (hw && /^singel/.test(rt.id)) for (let i = 0; i < n2; i++) { let m = 0; for (let j = Math.max(0, i - NEAR_HW); j <= Math.min(n2 - 1, i + NEAR_HW); j++) m = Math.max(m, H[j]); Hc[i] = m; }
+  // the Singel is 15+ m wide everywhere but its trace wiggles (and its half-width is
+  // under-read in many spots): smoother there, with a larger minimum allowance
+  const sing = /^singel/.test(rt.id), sig = sing ? SMOOTH_SIGMA_SINGEL : SMOOTH_SIGMA, mMin = sing ? SMOOTH_MIN_SINGEL : SMOOTH_MIN;
+  const R = Math.ceil(3 * sig), w = [];
+  for (let k = -R; k <= R; k++) w.push(Math.exp(-0.5 * (k / sig) ** 2));
   const out = Q.map((q, i) => {
     const r = Math.min(R, i, n2 - 1 - i); let sx = 0, sz = 0, sw = 0;
     for (let k = -r; k <= r; k++) { const ww = w[k + R]; sx += Q[i + k][0] * ww; sz += Q[i + k][2] * ww; sw += ww; }
     let dx = sx / sw - q[0], dz = sz / sw - q[2];
-    const dd = Math.hypot(dx, dz), m = hw ? Math.max(SMOOTH_MIN, SMOOTH_FRAC * H[i]) : 1e9;
+    const dd = Math.hypot(dx, dz), m = hw ? Math.max(mMin, SMOOTH_FRAC * Hc[i]) : 1e9;
     if (dd > m) { dx *= m / dd; dz *= m / dd; }
     // the smoothed line sits off the traced centre: less water on one side
     if (hw) H[i] = Math.max(0, H[i] - Math.min(dd, m));
@@ -154,7 +186,20 @@ function smoothRoute(rt) {
 function latProfile(rt) {
   const hw = rt.hw, n = hw.length, beam = rt.set ? SETS[rt.set].beam : 2, step = rt.len / (n - 1);
   const P = new Float32Array(n), r = LAT_SLOPE * step;
-  for (let i = 0; i < n; i++) P[i] = Math.min(rt.lat || 0, Math.max(0, hw[i] - beam / 2 - QUAY_GAP));
+  const cap = new Float32Array(n);
+  for (let i = 0; i < n; i++) cap[i] = Math.min(rt.lat || 0, Math.max(0, hw[i] - beam / 2 - QUAY_GAP));
+  // The traced half-width is noisy (and the smoothing shaved it point by point): following
+  // it made the boat sway across the canal. Lower envelope over +-W m, then a Gaussian
+  // whose reach (3 sigma) stays inside W, so the result never exceeds the local cap.
+  const W = Math.max(1, Math.round(LAT_WIN / step)), sg = W / 3, K = [];
+  for (let k = -W; k <= W; k++) K.push(Math.exp(-0.5 * (k / sg) ** 2));
+  const E = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let m = Infinity; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) m = Math.min(m, cap[j]); E[i] = m; }
+  for (let i = 0; i < n; i++) {
+    let sx = 0, sw = 0;
+    for (let k = -W; k <= W; k++) { const j = i + k; if (j < 0 || j >= n) continue; sx += E[j] * K[k + W]; sw += K[k + W]; }
+    P[i] = Math.min(cap[i], sx / sw);
+  }
   for (let i = 1; i < n; i++) P[i] = Math.min(P[i], P[i - 1] + r);
   for (let i = n - 2; i >= 0; i--) P[i] = Math.min(P[i], P[i + 1] + r);
   return P;
@@ -208,7 +253,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
   const sets = {};
   const lastPick = {}, lastOcc = {};
-  const dbg = { noDepth: false, noColumn: false, noGuard: false, noFront: false };   // QA switches
+  const dbg = { noDepth: false, noColumn: false, noGuard: false, noFront: false, axis: false };   // QA switches
   // device px per sheet px for a set: median over its cells of (hull length on screen at
   // the cell's own heading) / (hull length in the drawing). Projection is affine, so the
   // ground->screen Jacobian is taken once at the boat.
@@ -526,27 +571,36 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       let spr = rt.sprite ? sprites[rt.sprite] : null;
       let w, h, sc = 1, rot = 0, sflip = false, setPick = null;
       if (rt.set) {
-        // nearest drawn heading (or its mirror), small remainder rotated (<= 25 deg)
+        // The cells are drawings of the boat at a few headings. Each one is turned to the
+        // exact heading IN THE WATER PLANE: world rotation by theta, seen on screen as
+        // A = J R(theta) J^-1 (J = ground -> screen). A plain screen rotation of an
+        // isometric drawing does not read as a heading change: the barge looked ~20 deg
+        // off its course. Pick the drawing (or its mirror) that needs the least turn.
         const a = Math.atan2(-(qy - ly), qx - lx) * 180 / Math.PI;
-        const dd = (x) => ((x % 360) + 540) % 360 - 180;
+        const o = worldToPixel(frame, L, p), ex = worldToPixel(frame, L, [p[0] + 1, p[1], p[2]]), ez = worldToPixel(frame, L, [p[0], p[1], p[2] + 1]);
+        const J = [ex[0] - o[0], ez[0] - o[0], ex[1] - o[1], ez[1] - o[1]], det = J[0] * J[3] - J[1] * J[2];
+        const toWorld = (hd) => { const ux = Math.cos(hd * Math.PI / 180), uy = -Math.sin(hd * Math.PI / 180); return [(J[3] * ux - J[1] * uy) / det, (-J[2] * ux + J[0] * uy) / det]; };
+        const tl = Math.hypot(tan[0], tan[1]) || 1, wm = [tan[0] / tl, tan[1] / tl];
+        const theta = (c, fl) => { const wc = toWorld(fl ? 180 - c.h : c.h); return Math.atan2(wc[0] * wm[1] - wc[1] * wm[0], wc[0] * wm[0] + wc[1] * wm[1]) * 180 / Math.PI; };
         let best = null;
-        for (const c of sets[rt.set]) {
-          for (const fl of [false, true]) {
-            const hh = fl ? 180 - c.h : c.h, d = dd(a - hh);
-            if (!best || Math.abs(d) < Math.abs(best.d)) best = { c, fl, d };
-          }
+        for (const c of sets[rt.set]) for (const fl of [false, true]) {
+          const d = theta(c, fl);
+          if (!best || Math.abs(d) < Math.abs(best.d)) best = { c, fl, d };
         }
         // hysteresis: keep the drawing in use until another one fits clearly better
-        // (neighbouring cells are different drawings: switching on every degree of
-        // heading noise makes the boat flicker)
         if (rt.cell) {
-          const cur = { c: rt.cell.c, fl: rt.cell.fl, d: dd(a - (rt.cell.fl ? 180 - rt.cell.c.h : rt.cell.c.h)) };
-          if (Math.abs(cur.d) <= Math.abs(best.d) + SWITCH_MARGIN && Math.abs(cur.d) <= MAX_ROT) best = cur;
+          const cur = { c: rt.cell.c, fl: rt.cell.fl, d: theta(rt.cell.c, rt.cell.fl) };
+          if (Math.abs(cur.d) <= Math.abs(best.d) + SWITCH_MARGIN && Math.abs(cur.d) <= MAX_TURN) best = cur;
         }
         rt.cell = { c: best.c, fl: best.fl };
         spr = best.c;
         lastPick[rt.id] = { a: +a.toFixed(1), h: best.c.h, flip: best.fl, d: +best.d.toFixed(1) };
-        setPick = { flip: best.fl, rot: -Math.max(-MAX_ROT, Math.min(MAX_ROT, best.d)) * Math.PI / 180 };
+        const th = best.d * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+        // A = J R J^-1 (screen px -> screen px); R acts on world (x, z)
+        const Ji = [J[3] / det, -J[1] / det, -J[2] / det, J[0] / det];
+        const R = [cs, -sn, sn, cs];
+        const mul = (P, Q) => [P[0] * Q[0] + P[1] * Q[2], P[0] * Q[1] + P[1] * Q[3], P[2] * Q[0] + P[3] * Q[2], P[2] * Q[1] + P[3] * Q[3]];
+        setPick = { flip: best.fl, A: mul(mul(J, R), Ji) };
         // screen length of the hull along its heading (foreshortened), in device px
         const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
         // true size only: no minimum size, so when zoomed out (a boat under ~14 css px)
@@ -557,7 +611,9 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // per-cell hull length measured from each drawing varies, so a per-cell scale
         // made the boat grow and shrink at every switch)
         sc = setScale(rt.set, frame, L, p, view.z / k * dpr);
-        const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc) + 4;
+        const A = setPick.A, t2 = A[0] ** 2 + A[1] ** 2 + A[2] ** 2 + A[3] ** 2, dA = A[0] * A[3] - A[1] * A[2];
+        const stretch = Math.sqrt((t2 + Math.sqrt(Math.max(0, t2 * t2 - 4 * dA * dA))) / 2);   // largest singular value
+        const side = Math.ceil(Math.hypot(spr.img.width, spr.img.height) * sc * Math.max(1, stretch)) + 4;
         w = h = side;
       } else if (spr) {
         // true size, but never shorter than MIN_CSS css px on screen (overview zooms
@@ -599,7 +655,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // Align the hull's long axis with the canal on screen: pick the mirror whose
         // diagonal matches, then rotate the small remainder (clamped). Bow direction
         // follows the heading where the mirror allows it.
-        if (setPick) { sflip = setPick.flip; rot = setPick.rot; } else {
+        if (setPick) { sflip = setPick.flip; rot = 0; } else {
         const a = Math.atan2(qy - ly, qx - lx);
         const wrap = (v) => { while (v > Math.PI / 2) v -= Math.PI; while (v < -Math.PI / 2) v += Math.PI; return v; };
         const dA = wrap(a - spr.ang), dB = wrap(a - (Math.PI - spr.ang));
@@ -607,7 +663,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         rot = sflip ? dB : dA;   // full alignment with the canal on screen
         }
         tmpCtx.translate(w / 2, h / 2);
-        tmpCtx.rotate(rot);
+        if (setPick) { const A = setPick.A; tmpCtx.transform(A[0], A[2], A[1], A[3], 0, 0); } else tmpCtx.rotate(rot);
         if (sflip) tmpCtx.scale(-1, 1);
         tmpCtx.scale(sc * f, sc * f);
         tmpCtx.drawImage(spr.img, -spr.mx, -spr.my);
@@ -704,6 +760,13 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // and front rules ran once per water pixel without depth and never with depth)
         if (!depthOk) {
           for (let i = 0; i < w * h; i++) if (!dil[i]) { if (img.data[i * 4 + 3]) occ.nodepth++; img.data[i * 4 + 3] = 0; }
+          // no 3D depth here (most of the Singel): the dilation swallows thin railing bars,
+          // so the hull painted over a railing in front of it. Below the anchor (the side
+          // nearer the camera) the bars hide the hull as in the depth branch.
+          if (!dbg.noFront) for (let y = (h >> 1) + 1; y < h; y++) for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            if (front[i] && !wat[i]) { if (img.data[i * 4 + 3]) occ.front++; img.data[i * 4 + 3] = 0; }
+          }
         } else {
           // The 3D depth and the painting disagree on bridges and quays (a boat showed
           // on top of a painted bridge deck). Per column: if the hull's lowest pixel (its
@@ -771,7 +834,14 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         for (let i = 3; i < img.data.length; i += 4) { if (opaque[i >> 2]) { tot++; if (img.data[i] > 0) vis++; } }
         if (occ) {
           let visNon = 0; for (let i = 0; i < w * h; i++) if (opaque[i] && img.data[i * 4 + 3] > 0 && !occ.watArr[i]) visNon++;
-          const { dil: _d, watArr: _w, ...o } = occ; lastOcc[rt.id] = { tot, vis, visNon, ...o, depthOk };
+          // QA: drawn hull axis (principal axis of the opaque sprite, screen deg, y up, mod 180)
+          let ax = null;
+          if (dbg.axis) {
+            let n = 0, mx = 0, my = 0, xx = 0, yy = 0, xy = 0;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (opaque[y * w + x]) { n++; mx += x; my += y; xx += x * x; yy += y * y; xy += x * y; }
+            if (n) { mx /= n; my /= n; const cxx = xx / n - mx * mx, cyy = yy / n - my * my, cxy = xy / n - mx * my; ax = ((Math.atan2(-2 * cxy, cxx - cyy) / 2) * 180 / Math.PI + 180) % 180; }
+          }
+          const { dil: _d, watArr: _w, ...o } = occ; lastOcc[rt.id] = { tot, vis, visNon, ...o, depthOk, ax };
         }
         // fade out over 25%..5% visible instead of popping off at 20%
         if (tot) { fade *= Math.max(0, Math.min(1, (vis / tot - 0.05) / 0.2)); if (fade <= 0) continue; }
