@@ -12,6 +12,7 @@ for ty in range(24, 30):
         if not os.path.exists(p): continue
         a = np.asarray(Image.open(p).convert("RGBA")).copy()
         ox, oy = tx * T - X0, ty * T - Y0; y0, y1 = max(0, -oy), min(T, 2304 - oy)
+        if y1 <= y0: continue
         kk = k[oy + y0:oy + y1, ox:ox + T][..., None]
         if kk.max() == 0: continue
         a[y0:y1, :, :3] = (a[y0:y1, :, :3] * (1 - kk) + src[oy + y0:oy + y1, ox:ox + T] * kk).astype(np.uint8)
