@@ -13,7 +13,7 @@ for tx, ty in map(tuple, L.grid["tiles"]):
     if rgb is None: continue
     a = L.ring_rgba(tx, ty).copy(); m = (~L.inside(tx, ty)) & (ws > 0.05)
     if not m.any(): continue
-    k = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6))) / 255.
+    k = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6))) / 255.; k = k[..., None]
     a[..., :3] = (a[..., :3] * (1 - k) + rgb * k).astype(np.uint8)
     Image.fromarray(a, "RGBA").save(f"{L.RING}/5/{tx}_{ty}.webp", quality=85, method=4); changed.append((tx, ty))
 for lv in range(4, -1, -1):
