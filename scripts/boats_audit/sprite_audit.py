@@ -18,6 +18,8 @@ from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EF = 0.553
+# drawn stern-first vs the cutter's bow (checked by eye: tour wheelhouse/flag, cargo tiller)
+REVERSED = {'tour': {10, 20, 30, 40, 50, 60, 70}, 'kater': set(), 'cargo': {-40, -30, -20}}
 SHEETS = {'tour': (4, 5), 'kater': (4, 5), 'cargo': (4, 5)}   # cols, rows
 
 
@@ -56,7 +58,7 @@ def cut(kind, NC, NR):
         tip = 0.15 * L
         wb = np.ptp(s[t > t.max() - tip]) if (t > t.max() - tip).sum() > 3 else 0
         ws = np.ptp(s[t < t.min() + tip]) if (t < t.min() + tip).sum() > 3 else 0
-        out.append(dict(a=a, kept=a in kept, bw=int(x1 - x0), bh=int(y1 - y0), h=round(h, 1), h_exp=round(he, 1),
+        out.append(dict(a=a, kept=a in kept, reversed=a in REVERSED[kind], bw=int(x1 - x0), bh=int(y1 - y0), h=round(h, 1), h_exp=round(he, 1),
                         dh=round(((h - he + 540) % 360) - 180, 1), L=round(float(L), 1), W=round(float(W), 1),
                         elong=round(float(L / W), 2), scale=round(float(L / fs(h)), 1),
                         piv_along=round(float(-(t.max() + t.min()) / 2 / L * 100), 1),
@@ -121,6 +123,7 @@ for r, (kind, cells, med) in enumerate(rows):
         col = (0, 0, 0) if c['kept'] else (150, 150, 150)
         dr.text((i * S + 3, y0 - 2), f"a{c['a']} h{c['h']:.0f} dh{c['dh']:+.0f}", fill=col)
         dr.text((i * S + 3, y0 + S - 8), f"x{c['scale_rel']:.2f}" + (' T?' if c['taper'] == -1 else ''), fill=(200, 0, 0) if bad else col)
+        if c['reversed']: dr.text((i * S + S - 40, y0 + S - 8), 'REV', fill=(200, 0, 0))
 sheet.save(os.path.join(ROOT, 'docs/boats_sprite_contact.png'))
 for kind, v in report.items():
     print(kind, 'scale_rel', v['scale_rel_min'], '..', v['scale_rel_max'], 'gaps>30', v['gaps_over_30'])
