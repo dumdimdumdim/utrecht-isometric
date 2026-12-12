@@ -60,10 +60,14 @@ const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets 
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
 const MIN_BOAT_CSS = 14;
+// rotation of a drawn cell towards the real heading; the sheets have 45..60 deg gaps
+// (barge 28..90), and a capped rotation left the barge sailing sideways
+const MAX_ROT = 35;
 const SWITCH_MARGIN = 10;  // deg: a new sprite cell must fit this much better to replace the current one   // boats shorter than this on screen are not drawn
 const GUARD_DEPTH = 0.08, GUARD_NODEPTH = 0.15;   // min painted-water share around a boat
 const SETS = { kater: { len: 6, beam: 2.2 }, cargo: { len: 7, beam: 2.6 }, tour: { len: 10, beam: 3.0 } };
 const QUAY_GAP = 0.3;   // m of water kept between a hull and the quay
+const LAT_SLOPE = 0.07; // m of sideways shift per m travelled (~4 deg): keep-right eases in/out
 // Traffic: all boats of one canal run at one speed, so a boat never drives through the
 // one ahead of it; narrow canals are one-way (two hulls do not fit side by side).
 const FAMILY_SPEED = { boat: 1.6, singel: 1.6, nieuwegracht: 1.2 };
@@ -98,6 +102,7 @@ const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
 // (sigma SMOOTH_SIGMA m, ends fixed) and keep each point within SMOOTH_FRAC of the local
 // half-width of the traced line, so a boat still threads a narrow arch.
 const SMOOTH_SIGMA = 9, SMOOTH_FRAC = 0.7, HEADING_WIN = 10;   // m
+const SMOOTH_MIN = 1.5;   // m: the traced half-width is tiny under bridges (the deck hides the water); a corner there may still be rounded this much
 function smoothRoute(rt) {
   const P = rt.points, hw = rt.hw, c = [0];
   for (let i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]));
@@ -109,13 +114,23 @@ function smoothRoute(rt) {
     Q.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
     if (hw) H.push(hw[i - 1] + (hw[i] - hw[i - 1]) * f);
   }
+  // spurs: the traced Singel runs into a side arm and back (a U-turn on the spot); a
+  // point that comes back within a quarter of the path length since an earlier point
+  // closes a loop, and the loop is cut out
+  for (let i = 0; i < Q.length; i++) {
+    let cut = -1;
+    for (let j = i + 6; j < Math.min(Q.length, i + 80); j++)
+      if (Math.hypot(Q[i][0] - Q[j][0], Q[i][2] - Q[j][2]) < (j - i) / 4) cut = j;
+    if (cut > 0) { Q.splice(i + 1, cut - i - 1); if (hw) H.splice(i + 1, cut - i - 1); }
+  }
+  const n2 = Q.length;
   const R = Math.ceil(3 * SMOOTH_SIGMA), w = [];
   for (let k = -R; k <= R; k++) w.push(Math.exp(-0.5 * (k / SMOOTH_SIGMA) ** 2));
   const out = Q.map((q, i) => {
-    const r = Math.min(R, i, n - 1 - i); let sx = 0, sz = 0, sw = 0;
+    const r = Math.min(R, i, n2 - 1 - i); let sx = 0, sz = 0, sw = 0;
     for (let k = -r; k <= r; k++) { const ww = w[k + R]; sx += Q[i + k][0] * ww; sz += Q[i + k][2] * ww; sw += ww; }
     let dx = sx / sw - q[0], dz = sz / sw - q[2];
-    const dd = Math.hypot(dx, dz), m = hw ? Math.max(0.3, SMOOTH_FRAC * H[i]) : 1e9;
+    const dd = Math.hypot(dx, dz), m = hw ? Math.max(SMOOTH_MIN, SMOOTH_FRAC * H[i]) : 1e9;
     if (dd > m) { dx *= m / dd; dz *= m / dd; }
     // the smoothed line sits off the traced centre: less water on one side
     if (hw) H[i] = Math.max(0, H[i] - Math.min(dd, m));
@@ -129,12 +144,25 @@ function smoothRoute(rt) {
 // Forward boats are spread evenly; the reverse group is shifted by the offset that puts
 // every meeting spot where the canal is wide enough for both hulls side by side
 // (each keeps right: min(lat, hw - beam/2 - QUAY_GAP)), over the length of a hull.
+// Keep-right offset along the route for one boat: as far right as rt.lat but never past
+// hw - beam/2 - QUAY_GAP, and changing by at most LAT_SLOPE per metre (two passes, so the
+// boat starts drifting to the middle before a narrow arch, not jumping sideways at it).
+function latProfile(rt) {
+  const hw = rt.hw, n = hw.length, beam = rt.set ? SETS[rt.set].beam : 2, step = rt.len / (n - 1);
+  const P = new Float32Array(n), r = LAT_SLOPE * step;
+  for (let i = 0; i < n; i++) P[i] = Math.min(rt.lat || 0, Math.max(0, hw[i] - beam / 2 - QUAY_GAP));
+  for (let i = 1; i < n; i++) P[i] = Math.min(P[i], P[i - 1] + r);
+  for (let i = n - 2; i >= 0; i--) P[i] = Math.min(P[i], P[i + 1] + r);
+  return P;
+}
+
 function placeFleet(base, boats) {
   const L = base.len, fw = boats.filter(b => !b.rev), rv = boats.filter(b => b.rev);
   fw.forEach((b, k) => { b.phase = (k / fw.length + 0.03) * L; });
   if (!rv.length) return;
   const hw = base.hw, N = hw ? hw.length : 0;
   const latAt = (b, d) => {
+    if (b.latP) return b.latP[Math.max(0, Math.min(b.latP.length - 1, Math.round(d / L * (b.latP.length - 1))))];
     if (!hw) return b.lat || 0;
     const i = Math.max(0, Math.min(N - 1, Math.round(d / L * (N - 1))));
     return Math.min(b.lat || 0, Math.max(0, hw[i] - SETS[b.set].beam / 2 - QUAY_GAP));
@@ -277,6 +305,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         const boats = fleet.slice(0, n).filter(ok).map((f, i) => ({ ...base, ...f, rev: !ONE_WAY[famId] && i % 2 === 1,
           speed: FAMILY_SPEED[famId] || f.speed,
           id: base.id === 'boat' ? f.id : base.id + '_' + f.id, canal: base.id, sprite: f.set ? null : f.kind }));
+        for (const b of boats) if (b.hw && b.lat) b.latP = latProfile(b);
         placeFleet(base, boats);
         rs.push(...boats);
       }
@@ -316,7 +345,10 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       // so a narrow stretch keeps the boat off the quay
       // never so far right that the hull (half its beam) plus QUAY_GAP leaves the water
       let lat = rt.lat;
-      if (rt.hw) {
+      if (rt.latP) {   // precomputed, slope-limited (latProfile)
+        const f = d / rt.len * (rt.latP.length - 1), i = Math.max(0, Math.min(rt.latP.length - 2, Math.floor(f)));
+        lat = rt.latP[i] + (rt.latP[i + 1] - rt.latP[i]) * (f - i);
+      } else if (rt.hw) {
         const c = rt.cum; let i = 0; while (i < c.length - 1 && c[i] < d) i++;
         const beam = rt.set ? SETS[rt.set].beam : 2;
         lat = Math.min(lat, Math.max(0, rt.hw[i] - beam / 2 - QUAY_GAP));
@@ -493,12 +525,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // heading noise makes the boat flicker)
         if (rt.cell) {
           const cur = { c: rt.cell.c, fl: rt.cell.fl, d: dd(a - (rt.cell.fl ? 180 - rt.cell.c.h : rt.cell.c.h)) };
-          if (Math.abs(cur.d) <= Math.abs(best.d) + SWITCH_MARGIN && Math.abs(cur.d) <= 25) best = cur;
+          if (Math.abs(cur.d) <= Math.abs(best.d) + SWITCH_MARGIN && Math.abs(cur.d) <= MAX_ROT) best = cur;
         }
         rt.cell = { c: best.c, fl: best.fl };
         spr = best.c;
         lastPick[rt.id] = { a: +a.toFixed(1), h: best.c.h, flip: best.fl, d: +best.d.toFixed(1) };
-        setPick = { flip: best.fl, rot: -Math.max(-25, Math.min(25, best.d)) * Math.PI / 180 };
+        setPick = { flip: best.fl, rot: -Math.max(-MAX_ROT, Math.min(MAX_ROT, best.d)) * Math.PI / 180 };
         // screen length of the hull along its heading (foreshortened), in device px
         const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
         // true size only: no minimum size, so when zoomed out (a boat under ~14 css px)
@@ -621,7 +653,9 @@ export function createMotionLayer(canvas, getState, opts = {}) {
             if (isWater(r, g, b)) wat[(y + by0 - gy0) * w + (x + bx0 - gx0)] = 1;
           }
         }
-        const R = Math.round(2 * dpr), tmpM = new Uint8Array(w * h);
+        // 1 css px only: a wider dilation let the hull paint over thin railing bars
+        // (the railing has to stay a lattice in front of a boat behind it)
+        const R = Math.max(1, Math.round(0.5 * dpr)), tmpM = new Uint8Array(w * h);
         dil = new Uint8Array(w * h);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
           let v = 0; for (let d = -R; d <= R && !v; d++) { const xx = x + d; if (xx >= 0 && xx < w) v = wat[y * w + xx]; }
@@ -687,7 +721,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         // reads as a speck on the water: hide it until a fifth of it shows
         let tot = 0, vis = 0;
         for (let i = 3; i < img.data.length; i += 4) { if (opaque[i >> 2]) { tot++; if (img.data[i] > 0) vis++; } }
-        if (tot && vis < 0.2 * tot) continue;
+        // fade out over 25%..5% visible instead of popping off at 20%
+        if (tot) { fade *= Math.max(0, Math.min(1, (vis / tot - 0.05) / 0.2)); if (fade <= 0) continue; }
       }
       tmpCtx.putImageData(img, 0, 0);
       ctx.globalAlpha = fade;
