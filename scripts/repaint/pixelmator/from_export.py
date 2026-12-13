@@ -53,7 +53,15 @@ def main(path, name):
     for L in range(5):
         shutil.rmtree(os.path.join(ring, str(L)), ignore_errors=True)
         shutil.copytree(os.path.join(lev, str(L)), os.path.join(ring, str(L)))
-    subprocess.run(["git", "add", "public/tiles_painted_ring"], cwd=REPO, check=True)
+    # bump the viewer's tile cache key, otherwise the browser keeps serving the old tiles
+    pm = os.path.join(REPO, "painted.html")
+    import re
+    txt = open(pm).read()
+    m = re.search(r"window\.TILE_VERSION = '\?v=ring-out(\d+)'", txt)
+    if m:
+        txt = txt.replace(m.group(0), m.group(0).replace(f"ring-out{m.group(1)}", f"ring-out{int(m.group(1)) + 1}"))
+        open(pm, "w").write(txt)
+    subprocess.run(["git", "add", "public/tiles_painted_ring", "painted.html"], cwd=REPO, check=True)
     msg = f"Painted ring: {name} written back from Pixelmator export ({n} tiles, origin {x0},{y0} size {size})\n\nBackup of old tiles (not in git): {bdir}"
     subprocess.run(["git", "commit", "-q", "-m", msg], cwd=REPO, check=True)
     print(name, "committed; backup", bdir)
