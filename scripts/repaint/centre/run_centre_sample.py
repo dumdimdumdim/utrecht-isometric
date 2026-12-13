@@ -26,7 +26,7 @@ GARDEN = ("\n\nAdd one small green garden in the courtyard in the upper-middle p
           "one fifth from the top): a grass lawn with a zigzag paved path and a few small square paved spots, with a few trees. "
           "Do not add anything else there.")
 # Photo buildings from the owner's photos. Window and position from rd_to_l5.py (c00 exact; c23/c27 on the edge of both;
-# the glass bridge is approximate, its plus code gives about +-100 m).
+# the glass bridge: exact point from the full plus code, in c33, which the owner hand-edited).
 PHOTO = {
  "potter": ("\n\nIn the {pos} part of image 1 is a narrow tower building: a tan-brick facade with two tall vertical glass strips "
             "and a glass lantern tower on top. Paint it that way; keep its position, footprint and height."),
@@ -39,7 +39,7 @@ EXTRA = {
  "c00": PHOTO["potter"].format(pos="lower-right"),
  "c23": PHOTO["louis"].format(pos="bottom-left, along the bottom edge"),
  "c27": PHOTO["louis"].format(pos="top-left, along the top edge"),
- "c35": PHOTO["bridge"].format(pos="upper-left"),
+ "c33": PHOTO["bridge"].format(pos="upper-middle"),  # exact: plus code 9F4734R7+F7 = 52.0911875, 5.1131875; c33 is owner hand-edited: decide before the full run
 }
 KEPT = ["jacobikerk"]  # sample: only landmarks that fall in these windows; the rest of the kept list needs ids first
 S = 2048; FEATHER = 4
