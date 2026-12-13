@@ -1,0 +1,5 @@
+Image 1 is a square cut-out of a large isometric illustrated map of Utrecht city centre. Image 2 is the style reference.
+
+Repaint ALL of image 1 completely in the style of image 2: brick or plaster facades with window grids, textured tile or slate roofs, paved streets, green grass, watercolour water. Parts of image 1 that are already painted are only a rough colour guide: repaint them too, in the same style. Keep every building exactly where it is, with the same footprint, height and roof shape as in image 1. Keep streets, squares, water and trees exactly where they are. Do not add, remove, move or merge buildings. Do not add people, boats or vehicles. Add nothing where image 1 shows nothing. Where image 1 is plain paper colour, keep plain paper colour: do not draw anything there. No flat grey untextured surfaces may remain.
+
+Output the same square image, same framing and same isometric view, with no text, labels or borders.
