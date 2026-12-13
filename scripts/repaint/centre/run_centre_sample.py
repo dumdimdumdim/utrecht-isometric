@@ -22,6 +22,9 @@ DEFAULT_PROMPT = os.path.join(ROOT, "scripts", "repaint", "centre", "PROMPT_cent
 OUTSKIRTS_PROMPT = os.path.join(ROOT, "_work", "nb", "west-outline", "outside", "PROMPT_outside.txt")
 WIN = {x["name"]: x for x in json.load(open(os.path.join(ROOT, "repaint", "sources", "windows.json")))["windows"]}
 MASKS = json.load(open(os.path.join(ROOT, "_work", "nb", "landmarks", "masks.json")))  # L5 px polygons
+GARDEN = ("\n\nAdd one small green garden in the courtyard in the upper-middle part of image 1 (about one third from the left, "
+          "one fifth from the top): a grass lawn with a zigzag paved path and a few small square paved spots, with a few trees. "
+          "Do not add anything else there.")
 KEPT = ["jacobikerk"]  # sample: only landmarks that fall in these windows; the rest of the kept list needs ids first
 S = 2048; FEATHER = 4
 
@@ -124,7 +127,8 @@ def main():
         inp_p = os.path.join(OUT, f"{n}{tag}_input.png"); inp.save(inp_p)
         if dry:
             print(n, "dry run: would call NB3 and save", os.path.join(OUT, f"{n}{tag}_nb3.png")); continue
-        raw = nb3(n, inp_p, prompt)  # input may be larger than S (margin): output is scaled back to the input size
+        extra = GARDEN if n == "c24" else ""  # the small garden in the courtyard between Vrouwjuttenhof 18 and Lange Nieuwstraat 159
+        raw = nb3(n, inp_p, prompt + extra)  # input may be larger than S (margin): output is scaled back to the input size
         if raw is None: print(n, "no image returned"); continue
         open(os.path.join(OUT, f"{n}{tag}_nb3.png"), "wb").write(raw)
         full = Image.open(os.path.join(OUT, f"{n}{tag}_nb3.png")).convert("RGB").resize(inp.size, Image.LANCZOS)
