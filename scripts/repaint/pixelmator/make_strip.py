@@ -28,12 +28,16 @@ def main(name, x0, y0, w, h):
     if os.path.isdir(md):
         layers.insert(0, ("model", crop_rect(md, x0, y0, w, h), True))
     blocks = json.load(open(os.path.join(REPO, "repaint", "pixelmator", "blocks", "blocks.json")))
+    sp = os.path.join(REPO, "repaint", "pixelmator", "blocks", "strips.json")
+    if os.path.exists(sp):
+        for k, v in json.load(open(sp)).items():
+            blocks[k] = {"x0": v["x0"], "y0": v["y0"], "size": None, "w": v["w"], "h": v["h"]}
     canvas = np.zeros((h, w, 4), np.uint8); used = []
     for bn, v in blocks.items():
         png = os.path.join(REPO, "_work", "blocks_export", f"{bn}_owner.png")
         if not os.path.exists(png): continue
-        bx0, by0 = v["x0"], v["y0"]; bs = v["size"]
-        sx0 = max(x0, bx0); sx1 = min(x0 + w, bx0 + bs); sy0 = max(y0, by0); sy1 = min(y0 + h, by0 + bs)
+        bx0, by0 = v["x0"], v["y0"]; bw = v.get("w") or v["size"]; bh = v.get("h") or v["size"]
+        sx0 = max(x0, bx0); sx1 = min(x0 + w, bx0 + bw); sy0 = max(y0, by0); sy1 = min(y0 + h, by0 + bh)
         if sx1 <= sx0 or sy1 <= sy0: continue
         P = np.asarray(Image.open(png).convert("RGBA"))
         canvas[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = P[sy0 - by0:sy1 - by0, sx0 - bx0:sx1 - bx0]
