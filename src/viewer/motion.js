@@ -66,7 +66,7 @@ const isReflection = (r, g, b) => g >= r + 4 && g - b < 52 && g - r < 38;
 const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
-const MIN_BOAT_CSS = 14;
+const MIN_BOAT_CSS = 14;   // css px of hull length (at the mean ground scale) below which boats are not drawn
 // rotation of a drawn cell towards the real heading; the sheets have 45..60 deg gaps
 // (barge 28..90), and a capped rotation left the barge sailing sideways
 const MAX_ROT = 35;
@@ -104,6 +104,11 @@ const SINGEL_FLEET = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({
   phase: i / 10 + 0.03, speed: [2.0, 1.3, 1.3, 1.1, 1.8][i % 5], lat: 1.5, rev: i % 2 === 1,
 }));
 const CANAL_FLEETS = { nieuwegracht: CANAL_FLEET, singel: SINGEL_FLEET };
+// owner, 2026-12-13: four times as many boats. Each fleet list is repeated FLEET_MULT times
+// (copies get an _b/_c/_d id); the originals come first, so a piece that takes the first n
+// boats still has the same mix of kinds, and the old ids stay for the QA scripts.
+const FLEET_MULT = 4;
+const multiply = (fl) => { const out = []; for (let j = 0; j < FLEET_MULT; j++) for (const f of fl) out.push(j ? { ...f, id: f.id + '_' + 'abcdefgh'[j] } : f); return out; };
 
 // Water routes are traced from the painted canal and zigzag a little (a heading swing of
 // 30..70 deg within 20 m turns the boat). Resample at 1 m, gaussian-smooth the centreline
@@ -256,6 +261,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
   const sprites = {};                      // kind -> {img, ang} (ang = long-axis angle, rad, image coords)
   const sets = {};
   const lastPick = {}, lastOcc = {};
+  const drawn = [], small = [];   // QA: ids drawn / skipped as too small in the last frame
   const dbg = { noDepth: false, noColumn: false, noGuard: false, noFront: false, axis: false };   // QA switches
   // device px per sheet px for a set: median over its cells of (hull length on screen at
   // the cell's own heading) / (hull length in the drawing). Projection is affine, so the
@@ -356,7 +362,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       // a canal may come in pieces (<id>_p2, _p3: cut where it runs under buildings or
       // through a lock); each piece gets its share of the canal's fleet
       const fam = id => id.replace(/_p\d+$/, '');
-      const fleetOf = id => fam(id) === 'boat' ? FLEET : CANAL_FLEETS[fam(id)];
+      const fleetOf = id => { const fl = fam(id) === 'boat' ? FLEET : CANAL_FLEETS[fam(id)]; return fl && multiply(fl); };
       const canals = rs.filter(rt => fleetOf(rt.id));
       rs = rs.filter(rt => !canals.includes(rt));
       canalBases = canals;
@@ -562,6 +568,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     const m = view.z * frame.s0 * dpr;          // device px per metre
     let any = swept;            // keep redrawing while the lanes are shown
     const t0 = performance.now();
+    drawn.length = 0; small.length = 0;
     // far boats first: sort by the anchor's level-pixel y (screen y grows towards the camera)
     const order = routes.map(rt => { const ps = pose(rt); return { rt, ps, y: worldToPixel(frame, L, ps.p)[1] }; }).sort((a, b) => a.y - b.y);
     for (const { rt, ps } of order) {
@@ -608,8 +615,15 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         const per = Math.hypot(qx - lx, qy - ly) / (Math.hypot(tan[0], tan[1]) || 1) * (view.z / k) * dpr;
         // true size only: no minimum size, so when zoomed out (a boat under ~14 css px)
         // the boats are not drawn at all instead of being drawn oversized
-        const realPx = SETS[rt.set].len * per;
-        if (realPx < MIN_BOAT_CSS * dpr) continue;
+        // Zoomed-out cut-off on a size that does not depend on the heading: the hull
+        // length along the course is foreshortened differently on every bend, so a barge
+        // near the threshold vanished and came back several times along one stretch.
+        // One size per zoom (sqrt of the ground->screen area scale), with a short fade.
+        const e0 = worldToPixel(frame, L, p), e1 = worldToPixel(frame, L, [p[0] + 1, p[1], p[2]]), e2 = worldToPixel(frame, L, [p[0], p[1], p[2] + 1]);
+        const pxm = Math.sqrt(Math.abs((e1[0] - e0[0]) * (e2[1] - e0[1]) - (e2[0] - e0[0]) * (e1[1] - e0[1]))) * (view.z / k) * dpr;
+        const realPx = SETS[rt.set].len * pxm, minPx = MIN_BOAT_CSS * dpr;
+        if (realPx < minPx) { small.push(rt.id); continue; }
+        fade *= Math.min(1, (realPx - minPx) / (0.25 * minPx));
         // one scale for the whole sheet (the owner drew all cells at one scale; the
         // per-cell hull length measured from each drawing varies, so a per-cell scale
         // made the boat grow and shrink at every switch)
@@ -852,6 +866,7 @@ export function createMotionLayer(canvas, getState, opts = {}) {
       tmpCtx.putImageData(img, 0, 0);
       ctx.globalAlpha = fade;
       ctx.drawImage(tmp, 0, 0, w, h, gx0, gy0, W, H);
+      drawn.push(rt.id);
       ctx.globalAlpha = 1;
       draws++;
     }
@@ -904,6 +919,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
         return { L, sd, expected, P0 };
       },
       picks: () => ({ ...lastPick }),
+      drawnIds: () => drawn.slice(),
+      smallIds: () => small.slice(),
       occ: () => JSON.parse(JSON.stringify(lastOcc)),
       debug: (o) => { Object.assign(dbg, o); drawFrame(); return { ...dbg }; },
       // world positions of all boats now (QA: spacing / meeting checks)
