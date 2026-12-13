@@ -27,17 +27,41 @@ S = 2048; FEATHER = 4
 
 NOWIN_DIR = os.path.join(OUT, "tiles_nowin")  # L5 colour tiles exported with ?nowin=1 (facade windows off)
 
-def nowin_window(n):
-    """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type."""
+IDS_DIR = os.path.join(OUT, "ids_nowin")                     # building-ID tiles (export_ring_ids.mjs)
+DEPTH_DIR = os.path.join(ROOT, "repaint", "sources", "tiles")  # L5 depth tiles of the current centre
+LINE = (58, 48, 42); LINE_ALPHA = 0.85; DEPTH_T = 6           # outline colour, opacity, depth step (0-255) that counts as an edge
+
+def mosaic(n, folder, pattern, fill):
     x0, y0 = WIN[n]["x0"], WIN[n]["y0"]; tx0, ty0 = x0 // 512, y0 // 512
-    mos = Image.new("RGB", (6 * 512, 6 * 512), (240, 236, 226))
+    mos = Image.new("RGB", (6 * 512, 6 * 512), fill)
     for j in range(6):
         for i in range(6):
-            p = os.path.join(NOWIN_DIR, f"L5_{tx0 + i}_{ty0 + j}_color.webp")
-            if not os.path.exists(p): p = p[:-5] + ".png"
+            p = os.path.join(folder, pattern.format(x=tx0 + i, y=ty0 + j))
             if os.path.exists(p): mos.paste(Image.open(p).convert("RGB"), (i * 512, j * 512))
     ox, oy = x0 - tx0 * 512, y0 - ty0 * 512
     return mos.crop((ox, oy, ox + S, oy + S))
+
+def outline(img, n):
+    """Dark lines where the building id changes and where the depth steps (wall/roof edges and between houses)."""
+    ids = np.asarray(mosaic(n, IDS_DIR, "L5_{x}_{y}_id.png", (0, 0, 0))).astype(np.int64)
+    idv = ids[..., 0] + 256 * ids[..., 1] + 65536 * ids[..., 2]
+    dep = np.asarray(mosaic(n, DEPTH_DIR, "L5_{x}_{y}_depth.png", (0, 0, 0)))[..., 0].astype(np.int64)
+    e = np.zeros(idv.shape, bool)
+    for dy, dx in ((0, 1), (1, 0)):
+        a = idv[:S - dy, :S - dx]; b = idv[dy:, dx:]
+        e[:S - dy, :S - dx] |= a != b
+        da = dep[:S - dy, :S - dx]; db = dep[dy:, dx:]
+        e[:S - dy, :S - dx] |= np.abs(da - db) > DEPTH_T
+    e = np.asarray(Image.fromarray((e * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+    a = np.asarray(img).astype(np.float32)
+    a[e] = a[e] * (1 - LINE_ALPHA) + np.array(LINE, np.float32) * LINE_ALPHA
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+def nowin_window(n):
+    """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type, plus building outlines."""
+    img = mosaic(n, NOWIN_DIR, "L5_{x}_{y}_color.webp", (240, 236, 226))
+    if not os.path.isdir(IDS_DIR): sys.exit("no ID tiles: run export_ring_ids.mjs first")
+    return outline(img, n)
 
 def input_path(n, kind):
     """painted = current painting (old black window blobs get copied); clean = flat model render with windows;
