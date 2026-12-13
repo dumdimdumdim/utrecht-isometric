@@ -31,19 +31,23 @@ IDS_DIR = os.path.join(OUT, "ids_nowin")                     # building-ID tiles
 DEPTH_DIR = os.path.join(ROOT, "repaint", "sources", "tiles")  # L5 depth tiles of the current centre
 
 def mosaic(n, folder, pattern, fill):
-    x0, y0 = WIN[n]["x0"], WIN[n]["y0"]; tx0, ty0 = x0 // 512, y0 // 512
-    mos = Image.new("RGB", (6 * 512, 6 * 512), fill)
-    for j in range(6):
-        for i in range(6):
+    """7x7 tiles starting one tile before the window: a context margin of up to 512 px on every side."""
+    x0, y0 = WIN[n]["x0"], WIN[n]["y0"]; tx0, ty0 = x0 // 512 - 1, y0 // 512 - 1
+    mos = Image.new("RGB", (7 * 512, 7 * 512), fill)
+    for j in range(7):
+        for i in range(7):
             p = os.path.join(folder, pattern.format(x=tx0 + i, y=ty0 + j))
             if os.path.exists(p): mos.paste(Image.open(p).convert("RGB"), (i * 512, j * 512))
     ox, oy = x0 - tx0 * 512, y0 - ty0 * 512
-    return mos.crop((ox, oy, ox + S, oy + S))
+    return mos, ox, oy
 
-def tint_buildings(img, n):
+def window_crop(mos, ox, oy, m):
+    return mos.crop((ox - m, oy - m, ox + S + m, oy + S + m))
+
+def tint_buildings(img, n, m=0):
     """Each building gets a slightly different shade (+-5 % brightness, from its id), so neighbouring houses read as separate.
     No lines: the outlines made triangle artefacts. Ground and water (id 0) stay as they are."""
-    ids = np.asarray(mosaic(n, IDS_DIR, "L5_{x}_{y}_id.png", (0, 0, 0))).astype(np.int64)
+    ids = np.asarray(window_crop(*mosaic(n, IDS_DIR, "L5_{x}_{y}_id.png", (0, 0, 0)), m)).astype(np.int64)
     idv = ids[..., 0] + 256 * ids[..., 1] + 65536 * ids[..., 2]
     uniq = np.unique(idv); lut = {}
     rng = np.random.default_rng(12345)
@@ -56,18 +60,18 @@ def tint_buildings(img, n):
     a = np.asarray(img).astype(np.float32) * fac
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
-def nowin_window(n):
+def nowin_window(n, m=0):
     """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type, each building tinted."""
-    img = mosaic(n, NOWIN_DIR, "L5_{x}_{y}_color.webp", (240, 236, 226))
+    img = window_crop(*mosaic(n, NOWIN_DIR, "L5_{x}_{y}_color.webp", (240, 236, 226)), m)
     if not os.path.isdir(IDS_DIR): sys.exit("no ID tiles: run export_ring_ids.mjs first")
-    return tint_buildings(img, n)
+    return tint_buildings(img, n, m)
 
-def input_path(n, kind):
+def input_path(n, kind, m=0):
     """painted = current painting (old black window blobs get copied); clean = flat model render with windows;
     nowin = model colour tiles with the facade windows turned off (what the outskirts used)."""
     if kind == "nowin":
         p = os.path.join(OUT, f"{n}_nowin_window.png"); os.makedirs(OUT, exist_ok=True)
-        nowin_window(n).save(p); return p
+        nowin_window(n, m).save(p); return p
     if kind == "clean":
         p = os.path.join(ROOT, "repaint", "sources", "clean", f"{n}_render.png")
         if not os.path.exists(p): sys.exit(f"no clean render for {n}")
@@ -109,20 +113,22 @@ def main():
     dry = "--dry-run" in sys.argv
     kind = "nowin" if "--nowin" in sys.argv else "clean" if "--clean" in sys.argv else "painted"
     prompt = open(OUTSKIRTS_PROMPT if "--outskirts-prompt" in sys.argv else DEFAULT_PROMPT, encoding="utf-8").read()
-    tag = "" if kind == "painted" else "_" + kind
+    m = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--margin=")), 0))
+    tag = ("" if kind == "painted" else "_" + kind) + (f"_m{m}" if m else "")
     names = args or ["c08", "c14", "c31"]
     os.makedirs(OUT, exist_ok=True)
     for n in names:
         old = Image.open(window_path(n)).convert("RGB").resize((S, S), Image.LANCZOS)
         old_p = os.path.join(OUT, f"{n}_old.png"); old.save(old_p)
-        inp = Image.open(input_path(n, kind)).convert("RGB").resize((S, S), Image.LANCZOS)
+        inp = Image.open(input_path(n, kind, m)).convert("RGB")
         inp_p = os.path.join(OUT, f"{n}{tag}_input.png"); inp.save(inp_p)
         if dry:
             print(n, "dry run: would call NB3 and save", os.path.join(OUT, f"{n}{tag}_nb3.png")); continue
-        raw = nb3(n, inp_p, prompt)
+        raw = nb3(n, inp_p, prompt)  # input may be larger than S (margin): output is scaled back to the input size
         if raw is None: print(n, "no image returned"); continue
         open(os.path.join(OUT, f"{n}{tag}_nb3.png"), "wb").write(raw)
-        new = Image.open(os.path.join(OUT, f"{n}{tag}_nb3.png")).convert("RGB").resize((S, S), Image.LANCZOS)
+        full = Image.open(os.path.join(OUT, f"{n}{tag}_nb3.png")).convert("RGB").resize(inp.size, Image.LANCZOS)
+        new = full.crop((m, m, m + S, m + S)) if m else full
         m, hit = kept_mask(n, S)
         kept = Image.composite(old, new, m) if hit else new
         kept.save(os.path.join(OUT, f"{n}{tag}_kept.png"))
