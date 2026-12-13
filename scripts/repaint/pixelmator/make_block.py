@@ -15,7 +15,7 @@ def main(name):
     md = os.path.join(REPO, "public", "tiles", "5")
     if os.path.isdir(md):
         layers.insert(0, ("model", M.tiles_crop(md, x0, y0, size), True))
-    ICL = os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDocs/work/Tending")
+    ICL = os.path.expanduser("~/projects/utrecht isometric map/blocks")
     # top layer 'prev edit': the overlap strip from the previous block as the owner saved it (its export), in place
     keys = list(plan.keys())
     if name in keys and keys.index(name) > 0:
