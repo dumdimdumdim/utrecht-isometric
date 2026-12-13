@@ -29,7 +29,6 @@ NOWIN_DIR = os.path.join(OUT, "tiles_nowin")  # L5 colour tiles exported with ?n
 
 IDS_DIR = os.path.join(OUT, "ids_nowin")                     # building-ID tiles (export_ring_ids.mjs)
 DEPTH_DIR = os.path.join(ROOT, "repaint", "sources", "tiles")  # L5 depth tiles of the current centre
-LINE = (58, 48, 42); LINE_ALPHA = 0.85; DEPTH_T = 6           # outline colour, opacity, depth step (0-255) that counts as an edge
 
 def mosaic(n, folder, pattern, fill):
     x0, y0 = WIN[n]["x0"], WIN[n]["y0"]; tx0, ty0 = x0 // 512, y0 // 512
@@ -41,27 +40,27 @@ def mosaic(n, folder, pattern, fill):
     ox, oy = x0 - tx0 * 512, y0 - ty0 * 512
     return mos.crop((ox, oy, ox + S, oy + S))
 
-def outline(img, n):
-    """Dark lines where the building id changes and where the depth steps (wall/roof edges and between houses)."""
+def tint_buildings(img, n):
+    """Each building gets a slightly different shade (+-5 % brightness, from its id), so neighbouring houses read as separate.
+    No lines: the outlines made triangle artefacts. Ground and water (id 0) stay as they are."""
     ids = np.asarray(mosaic(n, IDS_DIR, "L5_{x}_{y}_id.png", (0, 0, 0))).astype(np.int64)
     idv = ids[..., 0] + 256 * ids[..., 1] + 65536 * ids[..., 2]
-    dep = np.asarray(mosaic(n, DEPTH_DIR, "L5_{x}_{y}_depth.png", (0, 0, 0)))[..., 0].astype(np.int64)
-    e = np.zeros(idv.shape, bool)
-    for dy, dx in ((0, 1), (1, 0)):
-        a = idv[:S - dy, :S - dx]; b = idv[dy:, dx:]
-        e[:S - dy, :S - dx] |= a != b
-        da = dep[:S - dy, :S - dx]; db = dep[dy:, dx:]
-        e[:S - dy, :S - dx] |= np.abs(da - db) > DEPTH_T
-    e = np.asarray(Image.fromarray((e * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
-    a = np.asarray(img).astype(np.float32)
-    a[e] = a[e] * (1 - LINE_ALPHA) + np.array(LINE, np.float32) * LINE_ALPHA
+    uniq = np.unique(idv); lut = {}
+    rng = np.random.default_rng(12345)
+    for u in uniq:
+        lut[int(u)] = rng.uniform(0.95, 1.05) if u > 0 else 1.0  # one brightness factor per building: keeps the hue
+    fac = np.ones(idv.shape, np.float32)
+    for u, f in lut.items():
+        if u > 0: fac[idv == u] = f
+    fac = fac[..., None]
+    a = np.asarray(img).astype(np.float32) * fac
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 def nowin_window(n):
-    """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type, plus building outlines."""
+    """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type, each building tinted."""
     img = mosaic(n, NOWIN_DIR, "L5_{x}_{y}_color.webp", (240, 236, 226))
     if not os.path.isdir(IDS_DIR): sys.exit("no ID tiles: run export_ring_ids.mjs first")
-    return outline(img, n)
+    return tint_buildings(img, n)
 
 def input_path(n, kind):
     """painted = current painting (old black window blobs get copied); clean = flat model render with windows;
