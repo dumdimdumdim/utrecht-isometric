@@ -125,7 +125,7 @@ def main():
         global NOWIN_DIR
         NOWIN_DIR = PALE_DIR
     m = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--margin=")), 0))
-    tag = ("" if kind == "painted" else "_" + kind) + ("_pale" if "--pale" in sys.argv else "") + (f"_m{m}" if m else "")
+    tag = ("" if kind == "painted" else "_" + kind) + ("_pale" if "--pale" in sys.argv else "") + ("_wl" if "--windowline" in sys.argv else "") + (f"_m{m}" if m else "")
     names = args or ["c08", "c14", "c31"]
     os.makedirs(OUT, exist_ok=True)
     for n in names:
