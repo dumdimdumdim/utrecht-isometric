@@ -50,7 +50,8 @@ def window_crop(mos, ox, oy, m):
 def tint_buildings(img, n, m=0):
     """Each building gets a slightly different shade (+-5 % brightness, from its id), so neighbouring houses read as separate.
     No lines: the outlines made triangle artefacts. Ground and water (id 0) stay as they are."""
-    ids = np.asarray(window_crop(*mosaic(n, IDS_DIR, "L5_{x}_{y}_id.png", (0, 0, 0)), m)).astype(np.int64)
+    mos, ox, oy = mosaic(n, IDS_DIR, "L5_{x}_{y}_id.png", (0, 0, 0))
+    ids = np.asarray(window_crop(mos, ox, oy, m)).astype(np.int64)
     idv = ids[..., 0] + 256 * ids[..., 1] + 65536 * ids[..., 2]
     uniq = np.unique(idv); lut = {}
     rng = np.random.default_rng(12345)
@@ -65,7 +66,8 @@ def tint_buildings(img, n, m=0):
 
 def nowin_window(n, m=0):
     """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type, each building tinted."""
-    img = window_crop(*mosaic(n, NOWIN_DIR, "L5_{x}_{y}_color.webp", (240, 236, 226)), m)
+    mos, ox, oy = mosaic(n, NOWIN_DIR, "L5_{x}_{y}_color.webp", (240, 236, 226))
+    img = window_crop(mos, ox, oy, m)
     if not os.path.isdir(IDS_DIR): sys.exit("no ID tiles: run export_ring_ids.mjs first")
     return tint_buildings(img, n, m)
 
