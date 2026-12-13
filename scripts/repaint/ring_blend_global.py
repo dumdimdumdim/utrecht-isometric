@@ -64,7 +64,9 @@ for f in names:
     area = ramp * pre_a
     if ids is not None:
         use_new = np.isin(ids, np.fromiter(new_b, dtype=np.int64)) if new_b else np.zeros(ids.shape, bool)
-        alpha = np.where(ids == 0, area, np.where(use_new, 1.0, 0.0)).astype(np.float32)
+        # new centre only inside the old painted centre region (pre_a >= 0.5); outside it the backup stays
+        inside_old = (pre_a >= 0.5)
+        alpha = np.where(ids == 0, area, np.where(use_new & inside_old, 1.0, 0.0)).astype(np.float32)
     else:
         alpha = area; stats["no_ids"] += 1
     stats["tiles"] += 1
