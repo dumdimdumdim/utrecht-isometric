@@ -25,6 +25,22 @@ MASKS = json.load(open(os.path.join(ROOT, "_work", "nb", "landmarks", "masks.jso
 GARDEN = ("\n\nAdd one small green garden in the courtyard in the upper-middle part of image 1 (about one third from the left, "
           "one fifth from the top): a grass lawn with a zigzag paved path and a few small square paved spots, with a few trees. "
           "Do not add anything else there.")
+# Photo buildings from the owner's photos. Window and position from rd_to_l5.py (c00 exact; c23/c27 on the edge of both;
+# the glass bridge is approximate, its plus code gives about +-100 m).
+PHOTO = {
+ "potter": ("\n\nIn the {pos} part of image 1 is a narrow tower building: a tan-brick facade with two tall vertical glass strips "
+            "and a glass lantern tower on top. Paint it that way; keep its position, footprint and height."),
+ "louis": ("\n\nIn the {pos} part of image 1, on the canal bank, is the Louis Hartlooper Complex: dark red brick, a tower, "
+           "a crenellated parapet along the roof, green awnings at street level. Paint it that way; keep its footprint and height."),
+ "bridge": ("\n\nIn the {pos} part of image 1 is a bridge over the water into the shopping mall: it must be glass "
+            "(a modern glass-walled bridge), not classical stone. Keep its position and footprint."),
+}
+EXTRA = {
+ "c00": PHOTO["potter"].format(pos="lower-right"),
+ "c23": PHOTO["louis"].format(pos="bottom-left, along the bottom edge"),
+ "c27": PHOTO["louis"].format(pos="top-left, along the top edge"),
+ "c35": PHOTO["bridge"].format(pos="upper-left"),
+}
 KEPT = ["jacobikerk"]  # sample: only landmarks that fall in these windows; the rest of the kept list needs ids first
 S = 2048; FEATHER = 4
 
@@ -135,7 +151,7 @@ def main():
         inp_p = os.path.join(OUT, f"{n}{tag}_input.png"); inp.save(inp_p)
         if dry:
             print(n, "dry run: would call NB3 and save", os.path.join(OUT, f"{n}{tag}_nb3.png")); continue
-        extra = GARDEN if n == "c24" else ""  # the small garden in the courtyard between Vrouwjuttenhof 18 and Lange Nieuwstraat 159
+        extra = (GARDEN if n == "c24" else "") + EXTRA.get(n, "")  # garden in the courtyard (c24); photo buildings per window
         raw = nb3(n, inp_p, prompt + extra + (WINDOW_LINE if "--windowline" in sys.argv else ""))  # input may be larger than S (margin): output is scaled back to the input size
         if raw is None: print(n, "no image returned"); continue
         open(os.path.join(OUT, f"{n}{tag}_nb3.png"), "wb").write(raw)
