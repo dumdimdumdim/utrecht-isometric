@@ -16,23 +16,27 @@ def main(name):
     if os.path.isdir(md):
         layers.insert(0, ("model", M.tiles_crop(md, x0, y0, size), True))
     ICL = os.path.expanduser("~/projects/utrecht isometric map/blocks")
-    # top layer 'prev edit': the overlap strip from the previous block as the owner saved it (its export), in place
-    keys = list(plan.keys())
-    if name in keys and keys.index(name) > 0:
-        pn = keys[keys.index(name) - 1]
+    # top layer 'prev edit': the overlap strips from ALL earlier blocks that touch this one, each from the owner's saved
+    # export (_work/blocks_export/<bNN>_owner.png), placed exactly; later blocks paint over earlier ones
+    import numpy as np
+    from PIL import Image
+    canvas = np.zeros((size, size, 4), np.uint8)
+    used = []
+    for pn in list(plan.keys()):
+        if pn == name: break
         pv = plan[pn]
         prev_png = os.path.join(REPO, "_work", "blocks_export", f"{pn}_owner.png")
-        if os.path.exists(prev_png):
-            from PIL import Image
-            import numpy as np
-            P = np.asarray(Image.open(prev_png).convert("RGBA"))
-            sx0 = max(x0, pv["x0"]); sx1 = min(x0 + size, pv["x0"] + pv["size"])
-            sy0 = max(y0, pv["y0"]); sy1 = min(y0 + size, pv["y0"] + pv["size"])
-            canvas = np.zeros((size, size, 4), np.uint8)
-            if sx1 > sx0 and sy1 > sy0:
-                canvas[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = P[sy0 - pv["y0"]:sy1 - pv["y0"], sx0 - pv["x0"]:sx1 - pv["x0"]]
-            layers.append(("prev edit", canvas, False))
-            print("prev edit strip from", pn, "x", sx0, sx1, "y", sy0, sy1)
+        if not os.path.exists(prev_png): continue
+        sx0 = max(x0, pv["x0"]); sx1 = min(x0 + size, pv["x0"] + pv["size"])
+        sy0 = max(y0, pv["y0"]); sy1 = min(y0 + size, pv["y0"] + pv["size"])
+        if sx1 <= sx0 or sy1 <= sy0: continue
+        P = np.asarray(Image.open(prev_png).convert("RGBA"))
+        part = P[sy0 - pv["y0"]:sy1 - pv["y0"], sx0 - pv["x0"]:sx1 - pv["x0"]]
+        canvas[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = part
+        used.append(pn)
+    if used:
+        layers.append(("prev edit", canvas, False))
+        print("prev edit from", used)
     M.write_psd(os.path.join(ICL, f"{name}.psd"), layers, new)   # the one and only copy: owner's iCloud folder
     print("wrote", os.path.join(ICL, f"{name}.psd"), x0, y0, size)
 if __name__ == "__main__":
