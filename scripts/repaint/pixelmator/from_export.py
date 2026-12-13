@@ -1,30 +1,41 @@
 #!/usr/bin/env python3
-"""Way back from Pixelmator Pro. Take the flattened export of ONE grid file (pNN, 2048 px, same crop as the PSD) and write
-it into public/tiles_painted_ring/5, only inside that file's own cell (cells do not overlap, so no other file is touched).
-Then rebuild L0-L4 from L5 and commit (no push). Old tiles are kept in _work/ring_backup/from_export_<time>/.
-Usage: python3 scripts/repaint/pixelmator/from_export.py <exported.png> <pNN>"""
+"""Way back from Pixelmator Pro. Writes an exported PNG into public/tiles_painted_ring/5 and touches nothing else:
+- spot name (repaint/pixelmator/spots/spots.json, e.g. s01): writes exactly that rectangle (size x size, origin on a
+  512 multiple, so it is whole tiles);
+- grid name pNN (repaint/pixelmator/grid_index.json / _work/pixelmator_archive/grid_index_all.json): its own 2048 cell.
+Old tiles are copied to _work/ring_backup/from_export_<time>/ first, lower levels are rebuilt from L5, local commit only.
+Usage: python3 scripts/repaint/pixelmator/from_export.py <exported.png> <spot or pNN>"""
 import datetime, json, os, shutil, subprocess, sys
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-T, S = 512, 2048
+T = 512
+
+def rect_for(name):
+    spots = os.path.join(REPO, "repaint", "pixelmator", "spots", "spots.json")
+    if name in (json.load(open(spots)) if os.path.exists(spots) else {}):
+        s = json.load(open(spots))[name]
+        return s["x0"], s["y0"], s["size"]
+    grid = json.load(open(os.path.join(REPO, "_work", "pixelmator_archive", "grid_index_all.json")))
+    if name in grid:
+        return grid[name]["x0"], grid[name]["y0"], 2048
+    sys.exit(f"{name} is neither a spot (spots.json) nor a grid cell")
 
 def main(path, name):
-    grid = json.load(open(os.path.join(REPO, "_work", "pixelmator_archive", "grid_index_all.json")))
-    if name not in grid:
-        sys.exit(f"{name} is not a grid file (pNN from grid_index.json)")
-    x0, y0 = grid[name]["x0"], grid[name]["y0"]
+    x0, y0, size = rect_for(name)
+    if x0 % T or y0 % T:
+        sys.exit("origin is not on a 512 multiple")
     im = Image.open(path).convert("RGBA")
-    if im.size != (S, S):
-        sys.exit(f"export must be {S}x{S}, got {im.size}; re-export the same crop size")
+    if im.size != (size, size):
+        sys.exit(f"export must be {size}x{size}, got {im.size}; export the same crop")
     im = np.asarray(im)
     ring = os.path.join(REPO, "public", "tiles_painted_ring")
     bdir = os.path.join(REPO, "_work", "ring_backup", "from_export_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
     os.makedirs(bdir, exist_ok=True)
     n = 0
-    for ty in range(y0 // T, (y0 + S) // T):
-        for tx in range(x0 // T, (x0 + S) // T):
+    for ty in range(y0 // T, (y0 + size) // T):
+        for tx in range(x0 // T, (x0 + size) // T):
             t = im[ty * T - y0: ty * T - y0 + T, tx * T - x0: tx * T - x0 + T]
             p = os.path.join(ring, "5", f"{tx}_{ty}.webp")
             if os.path.exists(p): shutil.copy2(p, bdir)
@@ -38,7 +49,7 @@ def main(path, name):
         shutil.rmtree(os.path.join(ring, str(L)), ignore_errors=True)
         shutil.copytree(os.path.join(lev, str(L)), os.path.join(ring, str(L)))
     subprocess.run(["git", "add", "public/tiles_painted_ring"], cwd=REPO, check=True)
-    msg = f"Painted ring: cell {name} replaced from Pixelmator export ({n} tiles)\n\nBackup of old tiles (not in git): {bdir}"
+    msg = f"Painted ring: {name} written back from Pixelmator export ({n} tiles, origin {x0},{y0} size {size})\n\nBackup of old tiles (not in git): {bdir}"
     subprocess.run(["git", "commit", "-q", "-m", msg], cwd=REPO, check=True)
     print(name, "committed; backup", bdir)
 
