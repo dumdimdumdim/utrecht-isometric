@@ -218,6 +218,13 @@ async function boot() {
   maxLevel = manifest.maxLevel;
   exists = manifest.levels.map(lv => lv.full ? null : new Set((lv.tiles || []).map(([x, y]) => x + '_' + y)));
   fit();
+  // optional start view (painted.html: medium zoom on the Domtoren): world point [x, y, z]
+  // in scene metres and a zoom relative to the fit-to-screen zoom
+  if (window.START_VIEW) {
+    const sv = window.START_VIEW, [px, py] = worldToPixel(frame, 0, sv.at);
+    view.cx = px; view.cy = py; view.z = fitZ * sv.zoom;
+    clampView(); requestDraw();
+  }
   // startup: levels 0..1 in full; deeper levels only when visible
   const pre = [];
   for (const L of [0, 1]) {
@@ -249,7 +256,8 @@ async function boot() {
   motion.resize(vw, vh, dpr);
   await motion.loadRoutes();
   const boatsBtn = $('boatsBtn');
-  if (boatsBtn) {
+  if (!boatsBtn) motion.setEnabled(true);   // no switch on the page (painted.html): boats always on
+  else {
     const on = localStorage.getItem('boats') !== 'off';
     motion.setEnabled(on); boatsBtn.classList.toggle('off', !on);
     boatsBtn.addEventListener('click', () => {

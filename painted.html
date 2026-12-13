@@ -66,7 +66,6 @@
 <div id="controls">
   <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
   <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
-  <button id="boatsBtn" aria-label="Boats on/off" title="Boats on/off">⛵</button>
   <button id="sweptBtn" aria-label="Boat lanes in red" title="Где ходят лодки (красным)">🟥</button>
   <button id="commentBtn" aria-label="Comment mode" title="Режим комментариев: клик по карте">💬</button>
 </div>
@@ -75,7 +74,7 @@
   <div class="logo">Utrecht <span>isometrisch</span></div>
   <div id="loadlabel">Loading map…</div>
 </div>
-<script>window.TILE_SET = 'tiles_painted_ring'; window.TILE_VERSION = '?v=ring-out25'; window.MOTION = { kinds: ['boat'], boatSprites: true, swept: /[?&]swept=1/.test(location.search) };</script>
+<script>window.TILE_SET = 'tiles_painted_ring'; window.TILE_VERSION = '?v=ring-out25'; window.START_VIEW = { at: [97.5, 40, -175.0], zoom: 6 }; window.MOTION = { kinds: ['boat'], boatSprites: true, swept: /[?&]swept=1/.test(location.search) };</script>
 <script type="module" src="./src/viewer/viewer.js?v=boats28"></script>
 </body>
 </html>
