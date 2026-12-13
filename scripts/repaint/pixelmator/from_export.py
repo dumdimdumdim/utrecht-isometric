@@ -2,6 +2,7 @@
 """Way back from Pixelmator Pro. Writes an exported PNG into public/tiles_painted_ring/5 and touches nothing else:
 - spot name (repaint/pixelmator/spots/spots.json, e.g. s01): writes exactly that rectangle (size x size, origin on a
   512 multiple, so it is whole tiles);
+- block name bNN (repaint/pixelmator/blocks/blocks.json): its 6144 px square;
 - grid name pNN (repaint/pixelmator/grid_index.json / _work/pixelmator_archive/grid_index_all.json): its own 2048 cell.
 Old tiles are copied to _work/ring_backup/from_export_<time>/ first, lower levels are rebuilt from L5, local commit only.
 Usage: python3 scripts/repaint/pixelmator/from_export.py <exported.png> <spot or pNN>"""
@@ -17,6 +18,10 @@ def rect_for(name):
     if name in (json.load(open(spots)) if os.path.exists(spots) else {}):
         s = json.load(open(spots))[name]
         return s["x0"], s["y0"], s["size"]
+    blocks = os.path.join(REPO, "repaint", "pixelmator", "blocks", "blocks.json")
+    if os.path.exists(blocks) and name in json.load(open(blocks)):
+        v = json.load(open(blocks))[name]
+        return v["x0"], v["y0"], v["size"]
     grid = json.load(open(os.path.join(REPO, "_work", "pixelmator_archive", "grid_index_all.json")))
     if name in grid:
         return grid[name]["x0"], grid[name]["y0"], 2048
