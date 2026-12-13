@@ -144,25 +144,31 @@ def main():
     tag = ("" if kind == "painted" else "_" + kind) + ("_pale" if "--pale" in sys.argv else "") + ("_wl" if "--windowline" in sys.argv else "") + (f"_m{m}" if m else "")
     names = args or ["c08", "c14", "c31"]
     os.makedirs(OUT, exist_ok=True)
+    D = os.path.join(OUT, "dry") if dry else OUT   # dry run writes here only; a real run never touches the dry folder
+    os.makedirs(D, exist_ok=True)
+    force = "--force" in sys.argv
     for n in names:
+        if not dry and not force and os.path.exists(os.path.join(OUT, f"{n}{tag}_kept.png")):
+            print(n, "already done, skipped (use --force to redo)", flush=True); continue
         old = Image.open(window_path(n)).convert("RGB").resize((S, S), Image.LANCZOS)
-        old_p = os.path.join(OUT, f"{n}_old.png"); old.save(old_p)
+        old_p = os.path.join(D, f"{n}_old.png"); old.save(old_p)
         inp = Image.open(input_path(n, kind, m)).convert("RGB")
-        inp_p = os.path.join(OUT, f"{n}{tag}_input.png"); inp.save(inp_p)
-        if dry:
-            print(n, "dry run: would call NB3 and save", os.path.join(OUT, f"{n}{tag}_nb3.png")); continue
+        inp_p = os.path.join(D, f"{n}{tag}_input.png"); inp.save(inp_p)
         extra = (GARDEN if n == "c24" else "") + EXTRA.get(n, "")  # garden in the courtyard (c24); photo buildings per window
-        raw = nb3(n, inp_p, prompt + extra + (WINDOW_LINE if "--windowline" in sys.argv else ""))  # input may be larger than S (margin): output is scaled back to the input size
+        if dry:
+            raw = open(inp_p, "rb").read()   # stand-in for NB3: the same code path runs (resize, crop, kept mask, before/after)
+        else:
+            raw = nb3(n, inp_p, prompt + extra + (WINDOW_LINE if "--windowline" in sys.argv else ""))  # input may be larger than S (margin): output is scaled back
         if raw is None: print(n, "no image returned"); continue
-        open(os.path.join(OUT, f"{n}{tag}_nb3.png"), "wb").write(raw)
-        full = Image.open(os.path.join(OUT, f"{n}{tag}_nb3.png")).convert("RGB").resize(inp.size, Image.LANCZOS)
+        open(os.path.join(D, f"{n}{tag}_nb3.png"), "wb").write(raw)
+        full = Image.open(os.path.join(D, f"{n}{tag}_nb3.png")).convert("RGB").resize(inp.size, Image.LANCZOS)
         new = full.crop((m, m, m + S, m + S)) if m else full
-        m, hit = kept_mask(n, S)
-        kept = Image.composite(old, new, m) if hit else new
-        kept.save(os.path.join(OUT, f"{n}{tag}_kept.png"))
+        km, hit = kept_mask(n, S)
+        kept = Image.composite(old, new, km) if hit else new
+        kept.save(os.path.join(D, f"{n}{tag}_kept.png"))
         pair = Image.new("RGB", (2 * S + 20, S), (255, 255, 255)); pair.paste(old, (0, 0)); pair.paste(kept, (S + 20, 0))
-        pair.resize((pair.width // 2, pair.height // 2), Image.LANCZOS).save(os.path.join(OUT, f"{n}{tag}_before_after.jpg"), quality=90)
-        print(n, "saved; kept landmarks:", hit, flush=True)
+        pair.resize((pair.width // 2, pair.height // 2), Image.LANCZOS).save(os.path.join(D, f"{n}{tag}_before_after.jpg"), quality=90)
+        print(n, "dry" if dry else "saved", "; kept landmarks:", hit, flush=True)
 
 if __name__ == "__main__":
     main()
