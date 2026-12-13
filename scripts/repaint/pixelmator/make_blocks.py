@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 B = os.path.join(REPO, "repaint", "pixelmator", "blocks")
-T, SZ, STRIDE = 512, 6144, 4096
+T, SZ, STRIDE = 512, 8192, 6144   # 4x4 cells (8192 px), stride 3 cells (one cell overlap)
+DONE = {"b01": (9728, 1536, 6144)}   # written back already (3x3 block), kept in the plan as done
 R5 = os.path.join(REPO, "public", "tiles_painted_ring", "5")
 tiles = {}
 for p in glob.glob(R5 + "/*.webp"):
@@ -24,12 +25,14 @@ def has_paint(x, y):
             if p and np.asarray(__import__("PIL.Image", fromlist=["x"]).open(p).convert("RGBA"))[..., 3].max() > 0:
                 return True
     return False
-plan = {}; n = 0
+plan = {k: {"x0": v[0], "y0": v[1], "size": v[2]} for k, v in DONE.items()}; n = 0
 for j, y in enumerate(range(Y0, ty1 * T + T, STRIDE)):
     for i, x in enumerate(range(X0, tx1 * T + T, STRIDE)):
         if not has_paint(x, y): continue
+        if any(x >= dx and y >= dy and x + SZ <= dx + ds and y + SZ <= dy + ds for dx, dy, ds in DONE.values()):
+            continue
         n += 1
-        plan[f"b{n:02d}"] = {"x0": x, "y0": y, "size": SZ, "row": j, "col": i}
+        plan[f"b{n+1:02d}"] = {"x0": x, "y0": y, "size": SZ, "row": j, "col": i}
 json.dump(plan, open(os.path.join(B, "blocks.json"), "w"), indent=1)
 S = 32
 W = (tx1 + 1 - tx0) * T // S; H = (ty1 + 1 - ty0) * T // S
@@ -44,4 +47,4 @@ for name, v in plan.items():
     d.rectangle([x, y, x + SZ / S, y + SZ / S], outline=(200, 0, 0), width=2)
     d.text((x + 6, y + 6), name, fill=(200, 0, 0), font=font)
 img.save(os.path.join(B, "plan.png"))
-print("blocks", n, "order", list(plan.keys())[:8], "...")
+print("new blocks", n, "order", list(plan.keys())[:8], "...")
