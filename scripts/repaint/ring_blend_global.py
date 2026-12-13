@@ -67,6 +67,11 @@ for f in names:
         # new centre only inside the old painted centre region (pre_a >= 0.5); outside it the backup stays
         inside_old = (pre_a >= 0.5)
         alpha = np.where(ids == 0, area, np.where(use_new & inside_old, 1.0, 0.0)).astype(np.float32)
+        # blank cream ground from the new render (no texture) is not a painting: keep the old ground there
+        nw = np.asarray(Image.open(os.path.join(newp, f)).convert("RGB")).astype(np.int32)
+        sat_n = nw.max(2) - nw.min(2)
+        blank = (nw.min(2) >= 200) & (sat_n >= 6) & (sat_n <= 60) & (ids == 0)
+        alpha[blank] = 0.0
     else:
         alpha = area; stats["no_ids"] += 1
     stats["tiles"] += 1
