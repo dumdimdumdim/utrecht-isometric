@@ -59,7 +59,10 @@ const isWater = (r, g, b) => (g > r + 12 && b > r + 5 && b > g - 45) || (r > 190
 // a tree's mirror image in the water: grey-green, far less saturated than a painted
 // canopy or grass (g - b >= 40 there). The 3D depth has the real tree canopy over the
 // water at that spot, so without this the boat hid 'under the reflection'.
-const isReflection = (r, g, b) => g >= r + 4 && g - b < 40 && g - r < 30;
+// (re-painted centre, 2026-12-13: greener reflections up to g - b ~ 50, g - r ~ 36; a lit lawn is
+// g - b >= 52, a canopy 60+. scripts/boats_audit/watcol.mjs samples the route centres
+// of a new paint run to re-check this split.)
+const isReflection = (r, g, b) => g >= r + 4 && g - b < 52 && g - r < 38;
 const BOAT_KINDS = {};   // single sprites retired: only the owner's three sets are used
 // Owner-drawn multi-angle sets (scripts/cut_boat_sheet.py): one sprite per measured
 // screen heading h (deg, 0 = bow right, 90 = bow up the screen); mirrored for 180-h.
