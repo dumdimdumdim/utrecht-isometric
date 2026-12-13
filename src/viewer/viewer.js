@@ -189,7 +189,7 @@ const endPointer = (e) => {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
   // tap (no drag, single finger) = building click -> card
-  if (p && pointers.size === 0 && cards &&
+  if (p && pointers.size === 0 && cards && !window.NO_CARDS &&   // painted.html: no building cards
       Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 5 && performance.now() - p.t0 < 500) {
     cards.openAt(e.clientX, e.clientY);
   }
