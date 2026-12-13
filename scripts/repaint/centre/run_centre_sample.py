@@ -30,8 +30,8 @@ S = 2048; FEATHER = 4
 
 NOWIN_DIR = os.path.join(OUT, "tiles_nowin")  # L5 colour tiles exported with ?nowin=1 (facade windows off)
 PALE_DIR = os.path.join(OUT, "tiles_pale")    # L5 colour tiles exported with ?nowin=pale (pale window hints)
-PALE_LINE = ("\n\nEvery wall gets rows of Dutch windows (tall, with frames, white or cream glass): "
-             "no blank facades. The pale rectangles in image 1 mark where windows are; paint them as windows.")
+WINDOW_LINE = ("\n\nEvery wall gets rows of tall Dutch windows with frames: no blank facades, "
+               "every wall of every building is covered with windows.")  # --windowline: prompt test on the plain input
 
 IDS_DIR = os.path.join(OUT, "ids_nowin")                     # building-ID tiles (export_ring_ids.mjs)
 DEPTH_DIR = os.path.join(ROOT, "repaint", "sources", "tiles")  # L5 depth tiles of the current centre
@@ -136,7 +136,7 @@ def main():
         if dry:
             print(n, "dry run: would call NB3 and save", os.path.join(OUT, f"{n}{tag}_nb3.png")); continue
         extra = GARDEN if n == "c24" else ""  # the small garden in the courtyard between Vrouwjuttenhof 18 and Lange Nieuwstraat 159
-        raw = nb3(n, inp_p, prompt + extra + (PALE_LINE if "--pale" in sys.argv else ""))  # input may be larger than S (margin): output is scaled back to the input size
+        raw = nb3(n, inp_p, prompt + extra + (WINDOW_LINE if "--windowline" in sys.argv else ""))  # input may be larger than S (margin): output is scaled back to the input size
         if raw is None: print(n, "no image returned"); continue
         open(os.path.join(OUT, f"{n}{tag}_nb3.png"), "wb").write(raw)
         full = Image.open(os.path.join(OUT, f"{n}{tag}_nb3.png")).convert("RGB").resize(inp.size, Image.LANCZOS)
