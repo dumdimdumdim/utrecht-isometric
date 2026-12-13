@@ -7,6 +7,7 @@ Saves every version to _work/centre_sample/ (not committed):
 Usage (repo root; GEMINI_API_KEY in env, never printed):
   python3 scripts/repaint/centre/run_centre_sample.py [c08 c14 c31]
   python3 scripts/repaint/centre/run_centre_sample.py --dry-run     (no API calls, saves the inputs only)
+  add --nowin to use the model colour tiles with the facade windows off (outskirts type), --clean for the render with windows,
   add --clean to use the flat model render as input (outskirts type), --outskirts-prompt for the outskirts prompt
 Costs about $0.05 per window (estimate of the outskirts script; check the billing page)."""
 import base64, json, os, sys, urllib.request
@@ -24,8 +25,26 @@ MASKS = json.load(open(os.path.join(ROOT, "_work", "nb", "landmarks", "masks.jso
 KEPT = ["jacobikerk"]  # sample: only landmarks that fall in these windows; the rest of the kept list needs ids first
 S = 2048; FEATHER = 4
 
+NOWIN_DIR = os.path.join(OUT, "tiles_nowin")  # L5 colour tiles exported with ?nowin=1 (facade windows off)
+
+def nowin_window(n):
+    """Window built from the no-window L5 tiles: plain facades, exactly the outskirts input type."""
+    x0, y0 = WIN[n]["x0"], WIN[n]["y0"]; tx0, ty0 = x0 // 512, y0 // 512
+    mos = Image.new("RGB", (6 * 512, 6 * 512), (240, 236, 226))
+    for j in range(6):
+        for i in range(6):
+            p = os.path.join(NOWIN_DIR, f"L5_{tx0 + i}_{ty0 + j}_color.webp")
+            if not os.path.exists(p): p = p[:-5] + ".png"
+            if os.path.exists(p): mos.paste(Image.open(p).convert("RGB"), (i * 512, j * 512))
+    ox, oy = x0 - tx0 * 512, y0 - ty0 * 512
+    return mos.crop((ox, oy, ox + S, oy + S))
+
 def input_path(n, kind):
-    """painted = current painting (old black window blobs get copied); clean = flat model render (what the outskirts used)."""
+    """painted = current painting (old black window blobs get copied); clean = flat model render with windows;
+    nowin = model colour tiles with the facade windows turned off (what the outskirts used)."""
+    if kind == "nowin":
+        p = os.path.join(OUT, f"{n}_nowin_window.png"); os.makedirs(OUT, exist_ok=True)
+        nowin_window(n).save(p); return p
     if kind == "clean":
         p = os.path.join(ROOT, "repaint", "sources", "clean", f"{n}_render.png")
         if not os.path.exists(p): sys.exit(f"no clean render for {n}")
@@ -65,7 +84,7 @@ def nb3(n, old_path, prompt):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv
-    kind = "clean" if "--clean" in sys.argv else "painted"
+    kind = "nowin" if "--nowin" in sys.argv else "clean" if "--clean" in sys.argv else "painted"
     prompt = open(OUTSKIRTS_PROMPT if "--outskirts-prompt" in sys.argv else DEFAULT_PROMPT, encoding="utf-8").read()
     tag = "" if kind == "painted" else "_" + kind
     names = args or ["c08", "c14", "c31"]

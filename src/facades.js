@@ -13,7 +13,9 @@
 import { wallFaceNormals } from './geo.js';
 
 const GROUND_H = 3.5, FLOOR_H = 3.0;
-const WIN_W = 1.0, WIN_H = 1.4, SILL = 0.95;   // sill raised from 0.6 m: ground-floor windows no longer sit at street level
+const WIN_W = 1.0, WIN_H = 1.4, SILL = 0.95;
+// ?nowin in the URL drops the window units (plain facades): used only by the repaint tile export (export.html?nowin=1).
+const NO_WINDOWS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nowin');   // sill raised from 0.6 m: ground-floor windows no longer sit at street level
 const STEP = 1.75, EDGE = 0.6, MIN_LEN = 2.0;
 const DOOR_W = 1.1, DOOR_H = 2.2, MIN_DOOR_LEN = 3.0;
 const CORNICE_GAP = 0.5, PROUD = 0.06;
@@ -251,7 +253,7 @@ export function facadeUnitsFootprint(pos, nor, idx, owner, buildings) {
         for (const s of positions) {
           if (f === 0 && doorS !== null && face === door.face && Math.abs(s - doorS) < DOOR_W / 2 + WIN_W / 2 + 0.2) continue;
           if (!supportedOpening(face, s - WIN_W / 2, s + WIN_W / 2, yc - WIN_H / 2, yc + WIN_H / 2, loose || isFillFace(face, buildings[bi]))) continue;
-          emit(out, face, s, yc, WIN_W, WIN_H, 'window');
+          if (!NO_WINDOWS) emit(out, face, s, yc, WIN_W, WIN_H, 'window');
         }
       }
     }
