@@ -26,7 +26,13 @@ def tile_arrays(f):
         ry = np.clip((np.minimum(Y - y0, y0 + 2047 - Y) + 0.5) / F, 0, 1)
         ramp = np.maximum(ramp, rx * ry)
     pp = os.path.join(pre, f)
-    pre_a = (np.asarray(Image.open(pp).convert("RGBA")).astype(np.float32)[..., 3] / 255.0) if os.path.exists(pp) else np.zeros((T, T), np.float32)
+    if os.path.exists(pp):
+        pr = np.asarray(Image.open(pp).convert("RGBA")).astype(np.float32)
+        sat = pr[..., :3].max(2) - pr[..., :3].min(2)
+        # the old painted base holds grey 3D-model colour (not paint) at some tile edges: that is not "old centre paint"
+        pre_a = (pr[..., 3] / 255.0) * (sat >= 18)
+    else:
+        pre_a = np.zeros((T, T), np.float32)
     ip = os.path.join(idsd, f"L5_{tx}_{ty}_id.png")
     ids = None
     if os.path.exists(ip):
