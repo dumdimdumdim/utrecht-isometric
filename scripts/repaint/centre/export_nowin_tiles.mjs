@@ -5,7 +5,8 @@ import { chromium } from '/Users/Kos/projects/utrecht isometric map/utrecht-isom
 import fs from 'fs';
 const [baseUrl, listFile, outDir] = process.argv.slice(2);
 const tiles = JSON.parse(fs.readFileSync(listFile, 'utf8'));
-const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'nowin=1';
+const mode = process.env.NOWIN_MODE || '1';  // '1' = windows and doors off, 'pale' = pale hints
+const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'nowin=' + mode;
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 try {

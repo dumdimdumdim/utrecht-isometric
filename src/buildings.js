@@ -16,6 +16,9 @@ const winMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
 //   district(210 < vh <= 600): every cell shows a DECIMATED set (>= 1 window per facade);
 //   overview(vh > 600): massing + roofs only, no windows.
 // All tiers share ONE InstancedMesh -> +0 draw calls. Idle renders stay 0 (on-demand).
+// ?nowin=pale (repaint export only): windows and doors are pale cream hints instead of dark glass.
+const PALE_HINTS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nowin') === 'pale';
+const PALE_COL = [0.93, 0.91, 0.86];
 const WIN_CAP = 240000;     // r14: footprint facades give ~25 openings per building; the old 110k cap cut the city
 const MAX_PER_CELL = 8000;    // cached full-detail facade units per cell
 const DECIM_SPACING = 4;      // decimated tier: ~1 window per 4 m of facade (was 8) (>= 1 per facade)
@@ -620,7 +623,7 @@ export class BuildingLayer {
       this._s.set(u.w, u.h, 1);
       this._m.compose(this._p, this._q, this._s);
       this.windows.setMatrixAt(n, this._m);
-      const col = u.kind === 'door' ? door : u.kind === 'shop' ? shop : u.kind === 'church' ? win : (hash01(u.seed) < 0.14 ? lit : win);
+      const col = PALE_HINTS ? PALE_COL : u.kind === 'door' ? door : u.kind === 'shop' ? shop : u.kind === 'church' ? win : (hash01(u.seed) < 0.14 ? lit : win);
       this._c.setRGB(col[0], col[1], col[2]);
       this.windows.setColorAt(n, this._c);
       n++;

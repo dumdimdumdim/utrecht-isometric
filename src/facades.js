@@ -15,7 +15,9 @@ import { wallFaceNormals } from './geo.js';
 const GROUND_H = 3.5, FLOOR_H = 3.0;
 const WIN_W = 1.0, WIN_H = 1.4, SILL = 0.95;
 // ?nowin in the URL drops the window and door units (plain facades): used only by the repaint tile export (export.html?nowin=1).
-const NO_WINDOWS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nowin');   // sill raised from 0.6 m: ground-floor windows no longer sit at street level
+const NOWIN_MODE = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('nowin') : null;
+// ?nowin=pale keeps the windows and doors as pale hints (drawn in buildings.js); any other ?nowin drops them.
+const NO_WINDOWS = NOWIN_MODE !== null && NOWIN_MODE !== 'pale';   // sill raised from 0.6 m: ground-floor windows no longer sit at street level
 const STEP = 1.75, EDGE = 0.6, MIN_LEN = 2.0;
 const DOOR_W = 1.1, DOOR_H = 2.2, MIN_DOOR_LEN = 3.0;
 const CORNICE_GAP = 0.5, PROUD = 0.06;
