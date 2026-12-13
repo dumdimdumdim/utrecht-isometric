@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "repaint", "pixelmator")
 G = json.load(open(os.path.join(OUT, "grid_index.json")))
+WIN = json.load(open(os.path.join(REPO, "repaint", "sources", "windows.json")))["windows"]
 D = os.path.join(REPO, "public", "tiles_painted_ring", "4")
 ts = [tuple(map(int, f[:-5].split("_"))) for f in os.listdir(D) if f.endswith(".webp")]
 x0 = min(t[0] for t in ts) * 1024; y0 = min(t[1] for t in ts) * 1024
@@ -21,6 +22,10 @@ try:
     font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 18)
 except Exception:
     font = ImageFont.load_default()
+for w in WIN:
+    px, py = (w["x0"] - x0) / S, (w["y0"] - y0) / S
+    d.rectangle([px, py, px + 2048 / S, py + 2048 / S], outline=(255, 0, 0, 255), width=2)
+    d.text((px + 4, py + 4), w["name"], fill=(255, 0, 0, 255), font=font)
 for name, v in G.items():
     px, py = (v["x0"] - x0) / S, (v["y0"] - y0) / S
     d.rectangle([px, py, px + 2048 / S, py + 2048 / S], outline=(0, 130, 0, 255), width=3)

@@ -11,7 +11,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 T, S = 512, 2048
 
 def main(path, name):
-    grid = json.load(open(os.path.join(HERE_OUT(), "grid_index.json")))
+    grid = json.load(open(os.path.join(REPO, "_work", "pixelmator_archive", "grid_index_all.json")))
     if name not in grid:
         sys.exit(f"{name} is not a grid file (pNN from grid_index.json)")
     x0, y0 = grid[name]["x0"], grid[name]["y0"]
@@ -41,9 +41,6 @@ def main(path, name):
     msg = f"Painted ring: cell {name} replaced from Pixelmator export ({n} tiles)\n\nBackup of old tiles (not in git): {bdir}"
     subprocess.run(["git", "commit", "-q", "-m", msg], cwd=REPO, check=True)
     print(name, "committed; backup", bdir)
-
-def HERE_OUT():
-    return os.path.join(REPO, "repaint", "pixelmator")
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
