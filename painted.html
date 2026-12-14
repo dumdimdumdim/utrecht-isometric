@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Utrecht · painted map</title>
+<script>if(/[?&](swept|review)=1/.test(location.search)) document.documentElement.classList.add('qa');</script>
 <style>
   :root { --ink:#2a332e; --paper:#f6f3ea; --accent:#2f5d4a; }
   * { box-sizing:border-box; }
@@ -33,6 +34,9 @@
   #controls button { width:40px; height:40px; border-radius:12px; border:1px solid rgba(90,70,40,.18);
     background:rgba(250,247,238,.92); color:var(--ink); font-size:20px; line-height:1; cursor:pointer;
     box-shadow:0 2px 8px rgba(60,50,30,.12); padding:0; }
+  /* technical toggles stay hidden for visitors, also while the page is still loading; ?swept=1 / ?review=1 shows them */
+  #sweptBtn, #commentBtn { display:none; }
+  html.qa #sweptBtn, html.qa #commentBtn { display:block; }
   #pins { position:fixed; left:0; top:0; z-index:9; pointer-events:none; }
   #pins .pin { position:absolute; left:-11px; top:-11px; width:22px; height:22px; border-radius:50%; background:#1d6fe0; color:#fff;
     font:600 12px/22px system-ui; text-align:center; pointer-events:auto; cursor:default; box-shadow:0 1px 4px rgba(0,0,0,.4); }
