@@ -1,5 +1,0 @@
-Image 1 is a part of a hand-painted isometric watercolor map of Utrecht. Image 2 is a black-and-white mask of the same size: the white band marks where to draw. Image 3 is the style reference.
-
-Along the white band, replace what is there (road, path, grass strip) with a railway line: two parallel tracks of thin steel rails on wooden sleepers on grey-brown gravel ballast, drawn in exactly the same watercolor ink style, line weight and isometric angle as the rest of the map. The tracks follow the band exactly, coming from the railway museum yard at the upper right of the image and running down to the lower left. At the lower-left end the tracks stop in a dead end with a small red-and-white buffer stop. Where the band crosses the canal, draw a small railway bridge. Where it crosses a street, draw a level crossing.
-
-Outside the white band change nothing: keep every building, tree, street, water and colour exactly as in image 1, same framing, same size. Do not add trains.
