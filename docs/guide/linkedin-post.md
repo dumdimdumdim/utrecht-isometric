@@ -6,7 +6,7 @@ Attach: `img/03-dom-render-vs-painted.jpg` (or `img/01-painted-overview.jpg`).
 
 Hi! I recently made a 3D isometric map of Utrecht, and a few people asked me how to build one. So here is a short guide.
 
-One note up front: several new models have come out, such as Astra 6.3 and Nano Banana 3, and they make this work much easier. I've taken them into account in the guide. Sadly, I had to do mine without them.
+One note up front: several new models have come out, such as Astra 6.3 and Nano Banana 3, and they make this work much easier. I've taken them into account in the guide. Sadly, I did most of mine without them: they only came out at the very end of the project, and once I could use them, things sped up dramatically.
 
 If you want to make one like mine for your city, here is how.
 
