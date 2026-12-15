@@ -46,7 +46,7 @@ def main():
     if a.log:
         os.makedirs(os.path.dirname(a.log), exist_ok=True)
         with open(a.log, "w", encoding="utf-8") as f:
-            f.write("# Лог добавления деревьев (патч trees_add_comments.py)\n\n" + "\n".join(log) + "\n")
+            f.write("# Log of tree additions (patch trees_add_comments.py)\n\n" + "\n".join(log) + "\n")
     print(f"src {len(trees)} | added {len(added)} | out {len(res)} -> {out}")
 
 if __name__ == "__main__":

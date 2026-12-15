@@ -1,6 +1,6 @@
 """Patch: align the Domtoren to its real 3DBAG footprint orientation (coordinator decision, 2026-12-08 20:59 UTC).
 
-Owner: "башню дом ровняй". The stylized tower (src/pilot.js, createDomtoren) takes its axis from
+Owner: "align the tower". The stylized tower (src/pilot.js, createDomtoren) takes its axis from
 pilot.json domtoren.axis. Until now the axis was snapped to the Maartensbrug deck (9.35 deg RD), 8.95 deg
 away from the real 3DBAG footprint (18.3 deg RD, pand NL.IMBAG.Pand.0344100000039864).
 
@@ -55,12 +55,12 @@ def main():
     ref["axis_rd_deg_previous"] = 9.35
     json.dump(P, open(os.path.join(out, "pilot.json"), "w", encoding="utf-8"), ensure_ascii=False)
     tan = float(ref["tangent_rd_deg"])
-    lines = ["# Лог: выравнивание Domtoren по футпринту 3DBAG (патч domtoren_align.py)", "",
-             f"- axis: {before} → {dom['axis']} (RD {theta}°, было 9.35°)",
-             f"- pos не меняется: {dom['pos']} (центроид реального Domtoren)",
-             f"- угол между осью и касательной канала: {abs(theta - tan):.2f}°, отклонение от перпендикуляра {abs(abs(theta - tan) - 90):.2f}° (было 0.00°)",
-             "- мост: ось прохода больше не параллельна настилу Maartensbrug (8.95°)",
-             "- тест tests/test_pilot.mjs обновлён на новый эталон (PILOT_JSON env для проверки копии)"]
+    lines = ["# Log: alignment of Domtoren to the 3DBAG footprint (patch domtoren_align.py)", "",
+             f"- axis: {before} → {dom['axis']} (RD {theta}°, was 9.35°)",
+             f"- pos unchanged: {dom['pos']} (centroid of the real Domtoren)",
+             f"- angle between axis and canal tangent: {abs(theta - tan):.2f}°, deviation from perpendicular {abs(abs(theta - tan) - 90):.2f}° (was 0.00°)",
+             "- bridge: passage axis no longer parallel to the Maartensbrug deck (8.95°)",
+             "- test tests/test_pilot.mjs updated to the new reference (PILOT_JSON env for checking the copy)"]
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(lines) + "\n")

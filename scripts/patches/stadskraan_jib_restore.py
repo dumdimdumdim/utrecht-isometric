@@ -1,4 +1,4 @@
-"""Patch: put the Stadskraan crane jib back (owner, 2026-12-08 20:56 UTC: "стрелу на кран добавляй, вот фото").
+"""Patch: put the Stadskraan crane jib back (owner, 2026-12-08 20:56 UTC: "add the jib to the crane, here is a photo").
 
 Owner photo: grey timber octagonal housing with a dark cone cap, a dark curved boom coming out from under
 the cap over the water, a cable down to a hook with a net. Old rule "no jib" is cancelled.
@@ -82,9 +82,9 @@ def main():
     A = np.fromfile(os.path.join(src, fname), dtype=np.float32).reshape(-1, 27)
     T = A.reshape(-1, 3, 9)
     has = np.all(np.abs(T[:, :, 6:9] - JIB) < 1e-3, axis=(1, 2))
-    log = ["# Лог: стрела крана Stadskraan (патч stadskraan_jib_restore.py)", ""]
+    log = ["# Log: Stadskraan crane jib (patch stadskraan_jib_restore.py)", ""]
     if has.any():
-        log.append(f"- уже есть {int(has.sum())} JIB-треугольников в {fname}: ничего не добавлено (идемпотентность)")
+        log.append(f"- already has {int(has.sum())} JIB triangles in {fname}: nothing added (idempotent)")
         A.tofile(os.path.join(out, fname))
     else:
         w = -water_dir()                       # open canal side, as pin_landmarks.py
@@ -112,8 +112,8 @@ def main():
         N = np.array(new, np.float32).reshape(-1, 27)
         B = np.vstack([A, N])
         B.tofile(os.path.join(out, fname))
-        log.append(f"- {fname}: добавлено {len(N)} треугольников стрелы (отрезков {n}, трос, крюк), цвет JIB, "
-                   f"направление стрелы w = ({w[0]:.3f}, {w[1]:.3f}), длина {BOOM_LEN} м, верх дома {TOP} м")
+        log.append(f"- {fname}: added {len(N)} jib triangles (segments {n}, cable, hook), colour JIB, "
+                   f"jib direction w = ({w[0]:.3f}, {w[1]:.3f}), length {BOOM_LEN} m, house top {TOP} m")
     # manifest copy with the new vertex counts, same rule as pin_landmarks.py
     man = json.load(open(os.path.join(src, "manifest.json"), encoding="utf-8"))
     for s_ in ("w", "r"):

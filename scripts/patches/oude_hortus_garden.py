@@ -109,11 +109,11 @@ def main():
     buf, _ = IL.encode(T2)
     open(os.path.join(out, "terrain.bin"), "wb").write(buf)
 
-    log = ["# Ботанический сад Oude Hortus: дорожки крестом, клумбы, газон (владелец одобрил 2026-12-09)", ""]
-    log.append(f"- куртьярд: центр ({cx:.2f}, {cz:.2f}), ось креста {ang:.1f}°, площадь {erf.area:.0f} м²")
-    log.append(f"- дорожки: {paths.area:.0f} м² ({len(polys_to_rows(paths, PATH))} треугольников), ширина {PATH_W} м")
-    log.append(f"- клумбы: {bed_geom.area:.0f} м² в четырёх квадрантах ({len(polys_to_rows(bed_geom, BED))} треугольников)")
-    log.append(f"- terrain: добавлено {len(add)} треугольников на y = {Y}; газон не меняется; IDX1 {len(buf) / 1e6:.1f} МБ")
+    log = ["# Botanical garden of Oude Hortus: cross paths, flower beds, lawn (owner approved 2026-12-09)", ""]
+    log.append(f"- courtyard: centre ({cx:.2f}, {cz:.2f}), cross axis {ang:.1f}°, area {erf.area:.0f} m²")
+    log.append(f"- paths: {paths.area:.0f} m² ({len(polys_to_rows(paths, PATH))} triangles), width {PATH_W} m")
+    log.append(f"- flower beds: {bed_geom.area:.0f} m² in four quadrants ({len(polys_to_rows(bed_geom, BED))} triangles)")
+    log.append(f"- terrain: added {len(add)} triangles at y = {Y}; lawn unchanged; IDX1 {len(buf) / 1e6:.1f} MB")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

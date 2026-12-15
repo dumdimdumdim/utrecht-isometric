@@ -1,4 +1,4 @@
-"""Patch: Oude Hortus courtyard (comment #19, "тут вообще ботанический сад", "деревья внутри двора").
+"""Patch: Oude Hortus courtyard (comment #19, "there is a botanical garden here at all", "trees inside the courtyard").
 
 Owner comments #19 (tree and garden) ; identified in review/buildings_identified.md (commit 43751f8):
 the courtyard is BGT onbegroeidterreindeel G0344.7efe1508fee74282bb0dde669ce2e190 (erf), stored in
@@ -50,7 +50,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     erf = shape(json.load(open(os.path.join(HERE, "oude_hortus_erf.geojson"), encoding="utf-8"))["geometry"])
     shapely.prepare(erf)
-    log = ["# Лог: двор Oude Hortus (комментарий #19), патч oude_hortus_erf.py", ""]
+    log = ["# Log: Oude Hortus courtyard (comment #19), patch oude_hortus_erf.py", ""]
 
     T = np.fromfile(os.path.join(src, "terrain.bin"), dtype=np.float32).reshape(-1, 3, 9).copy()
     c = T[:, :, [0, 2]].mean(1)
@@ -60,7 +60,7 @@ def main():
     if n:
         T[paving, :, 6:9] = GRASS
     T.tofile(os.path.join(out, "terrain.bin"))
-    log.append(f"- terrain: в erf {int(inside.sum())} треугольников, брусчатка → газон: {n} (XY не меняется)")
+    log.append(f"- terrain: in erf {int(inside.sum())} triangles, paving → lawn: {n} (XY unchanged)")
 
     # Base list: the out-dir copy if an earlier run wrote one, else the source. A grid spot that already
     # holds a tree (< 0.5 m) is skipped, so a re-run adds nothing (idempotent).
@@ -80,14 +80,14 @@ def main():
                 planned.append((gx, gz))
     for gx, gz in planned:
         if len(existing) and np.hypot(existing[:, 0] - gx, existing[:, 1] - gz).min() < 0.5:
-            log.append(f"- skip ({gx:.1f}, {gz:.1f}): дерево уже есть")
+            log.append(f"- skip ({gx:.1f}, {gz:.1f}): tree already present")
             continue
         x, z = round(float(gx), 2), round(float(gz), 2)
         added.append({"x": x, "z": z, "sp": TREE["sp"], "nl": TREE["nl"], "pj": TREE["pj"], "s": TREE["s"],
                       "h": TREE["h"], "r": TREE["r"], "form": TREE["form"], "seed": seed_for(x, z), "y": TREE["y"]})
     res = trees + added
     json.dump(res, open(os.path.join(out, "trees.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    log.append(f"- trees: добавлено {len(added)} Tilia в erf (сетка {SPACING} м, отступ {INSET} м): "
+    log.append(f"- trees: {len(added)} Tilia added to erf (grid {SPACING} m, setback {INSET} m): "
                + ", ".join(f"({t['x']}, {t['z']})" for t in added))
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)

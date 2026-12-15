@@ -49,8 +49,8 @@ def main():
     if os.path.exists(os.path.join(src, STAMP)):
         raise SystemExit("source is already a shifted output; run this on the frozen base")
     os.makedirs(out, exist_ok=True)
-    lines = ["# Лог: сдвиг низких полос вниз на Δ (патч height_bands_shift.py)", "",
-             f"Δ = {DELTA} м; полоса [{LOW_MIN}, {LOW_MAX}] м сдвигается вниз; стены и улица (≥ 2.9) не трогаются; XY не меняется.", ""]
+    lines = ["# Log: shift of low bands down by Δ (patch height_bands_shift.py)", "",
+             f"Δ = {DELTA} m; band [{LOW_MIN}, {LOW_MAX}] m is shifted down; walls and street (≥ 2.9) are untouched; XY unchanged.", ""]
     for name in FILES:
         V = np.fromfile(os.path.join(src, name), dtype=np.float32).reshape(-1, 3, 9).copy()
         y = V[:, :, 1]
@@ -59,9 +59,9 @@ def main():
         if n:
             lo, hi = float(y[sel].min()), float(y[sel].max())
             y[sel] = y[sel] - DELTA
-            lines.append(f"- {name}: {n} вершин, y {lo:.2f}..{hi:.2f} → −{DELTA}")
+            lines.append(f"- {name}: {n} vertices, y {lo:.2f}..{hi:.2f} → −{DELTA}")
         else:
-            lines.append(f"- {name}: нет вершин в полосе")
+            lines.append(f"- {name}: no vertices in band")
         V.tofile(os.path.join(out, name))
     open(os.path.join(out, STAMP), "w").write("shifted from base, DELTA=%s\n" % DELTA)
     if a.log:

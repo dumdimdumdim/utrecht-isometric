@@ -54,9 +54,9 @@ def main():
     corridor = shape([f for f in gj["features"] if f["properties"]["role"] == "corridor"][0]["geometry"])
     bridges_poly = [shape(f["geometry"]) for f in gj["features"] if f["properties"]["role"] == "bridge"]
     shapely.prepare(corridor)
-    lines = ["# Лог: глубокие верфи вдоль Oudegracht (профиль #40–42)", "",
-             "Коридор: BGT waterdeel узких каналов у оси Oudegracht и у #40–42, буфер 12 м (scripts/patches/oudegracht_corridor.geojson).",
-             f"Вода и верфь → {Y_TARGET} м NAP, XY не меняется. Полный контур Oudegracht в данных не найден (BGT без имён), см. отчёт.", ""]
+    lines = ["# Log: deep werven along the Oudegracht (profile #40–42)", "",
+             "Corridor: BGT waterdeel of narrow canals near the Oudegracht axis and at #40–42, buffer 12 m (scripts/patches/oudegracht_corridor.geojson).",
+             f"Water and werf → {Y_TARGET} m NAP, XY unchanged. Full outline of the Oudegracht not found in the data (BGT has no names), see report.", ""]
     water_level_before = None
     for name in FILES:
         T = load(os.path.join(src, name))
@@ -66,23 +66,23 @@ def main():
         y = V[:, :, 1]
         if name == "terrain.bin":
             sel = inside & (y > Y_TARGET) & (y <= Y_MAX)
-            what = "верфь/берег (terrain)"
+            what = "werf/bank (terrain)"
         elif name == "water.bin":
             # whole triangles, not vertices: a water triangle that touches the corridor is lowered as a
             # unit, so the surface stays flat across the corridor edge (no slope to the old level)
             tri_in = inside.any(1, keepdims=True) & np.ones_like(inside)
             sel = tri_in & (y > Y_TARGET) & (y <= Y_MAX)
-            what = "вода канала (water, по треугольникам)"
+            what = "canal water (water, by triangles)"
         else:  # bridges: log only
             sel = np.zeros(V.shape[:2], bool)
-            what = "мосты (только замер)"
+            what = "bridges (measurement only)"
         if name == "water.bin":
             water_level_before = (float(y[inside].min()) if inside.any() else None,
                                   float(y[inside].max()) if inside.any() else None)
         if name == "bridges.bin":
             yi = y[inside]
-            lines.append(f"- мосты в коридоре: {len(bridges_poly)} (BGT overbruggingsdeel); файл не меняется, "
-                         "опускание воды только увеличивает просвет (см. bridge_clearance_log.md)")
+            lines.append(f"- bridges in corridor: {len(bridges_poly)} (BGT overbruggingsdeel); file unchanged, "
+                         "lowering the water only increases clearance (see bridge_clearance_log.md)")
             # mirror unchanged copy so the output folder is complete
             V.tofile(os.path.join(out, name))
             continue
@@ -90,13 +90,13 @@ def main():
         if n:
             before = y[sel]
             V[:, :, 1][sel] = Y_TARGET
-            lines.append(f"- {what}: опущено {n} вершин, y {before.min():.2f}..{before.max():.2f} → {Y_TARGET}")
+            lines.append(f"- {what}: lowered {n} vertices, y {before.min():.2f}..{before.max():.2f} → {Y_TARGET}")
         else:
-            lines.append(f"- {what}: нечего опускать (уже применено или нет вершин в коридоре)")
+            lines.append(f"- {what}: nothing to lower (already applied or no vertices in corridor)")
         V.tofile(os.path.join(out, name))
     if water_level_before and water_level_before[0] is not None:
-        lines.append(f"- вода в коридоре до патча: y {water_level_before[0]:.2f}..{water_level_before[1]:.2f} м "
-                     f"(ровный уровень 0.0 м после патча)")
+        lines.append(f"- water in corridor before patch: y {water_level_before[0]:.2f}..{water_level_before[1]:.2f} m "
+                     f"(flat level 0.0 m after patch)")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         with open(a.log, "w", encoding="utf-8") as f:

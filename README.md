@@ -15,7 +15,10 @@ A painted isometric map of Utrecht's historic centre, built by one person from o
 | **AI cost of the final painting** | about $2–3 |
 | **Hosting** | GitHub Pages, fully static, no API keys at view time |
 
-**Contents:** [1. Why](#1-why-i-did-this) · [2. Preparing the map](#2-preparing-the-map) · [3. Rendering](#3-rendering-and-painting) · [4. Fixing errors](#4-fixing-errors) · [5. Publishing and updates](#5-publishing-and-updates) · [6. Mistakes I made](#6-mistakes-i-made) · [7. Life hacks](#7-life-hacks-scripts-and-skills) · [8. Bonus: hand finishing](#8-bonus-hand-finishing) · [9. What's next](#9-whats-next)
+**Contents:** [1. Why](#1-why-i-did-this) · [2. Preparing the map](#2-preparing-the-map) · [3. Rendering](#3-rendering-and-painting) · [4. Fixing errors](#4-fixing-errors) · [5. Publishing and updates](#5-publishing-and-updates) · [6. Mistakes I made](#6-mistakes-i-made) · [7. Life hacks](#7-life-hacks-scripts-and-skills) · [8. Bonus: hand finishing](#8-bonus-hand-finishing) · [9. What's next](#9-whats-next) · [10. Ideal workflow](#10-if-i-started-today-the-ideal-workflow)
+
+> [!TIP]
+> Short on time? Jump straight to [the ideal workflow](#10-if-i-started-today-the-ideal-workflow): seven steps, distilled from everything below.
 
 ---
 
@@ -183,6 +186,23 @@ Other manual work:
 - **The shopping-centre district:** many new buildings still need to be drawn by hand; it is the least accurate area today.
 
 ---
+
+## 10. If I started today: the ideal workflow
+
+Looking back, this is the order I would follow now. It avoids almost every mistake from section 6.
+
+| Step | What to do | Why it matters |
+|---|---|---|
+| **1. Fix the format first** | One isometric camera, tiles of 2048 × 2048 px with ~256 px overlap, one coordinate system for every layer. | Changing the camera or tile grid later means re-rendering and repainting everything. Skip full 3D and parallel prototypes in several models. |
+| **2. Data through one script** | `fetch → boundary → process`, never hand-edit the output. Every manual fix is a patch script listed in a manifest and run by the build. | Fixes made by hand get lost on the next rebuild. Scripts make every fix repeatable. |
+| **3. Finish the grey model before painting** | Quays, bridges, sunk and floating buildings are fixed by rules on the plain 3D model and checked with screenshots. | A geometry error found after painting costs many times more: you fix the model *and* repaint the tiles. |
+| **4. Paint a sample, then everything** | Paint one or two tiles, look, approve, then run the whole map. Landmarks get their own pass. Export the depth map and masks together with the render. | One bad prompt over the whole map is how I lost $12.7. A sample costs cents. |
+| **5. One loop for hand finishing** | Whole map in Pixelmator → cut a 2048 px piece → fix it in Nano Banana with reference photos → paste back → a skill slices only the changed tiles and publishes after your OK. | Build this skill on day one; it turns every edit into a two-minute routine. |
+| **6. Publish from main, safely** | `main` is the live site, work happens in branches, every release gets a tag, and a check before each push confirms earlier fixes are still there. | You can always roll back, and a publish never silently undoes old work. |
+| **7. Work with AI like a team** | One conversation per task, a cheap model for routine work, a strong model for review and hard fixes, scripts instead of reading big files. Keep working notes outside the repo. | Short focused threads stay accurate, cost less, and the repo stays clean for readers. |
+
+> [!TIP]
+> The two rules that would have saved me the most time: **finish the geometry before painting**, and **keep every fix in a script from day one**.
 
 ### Try it yourself
 

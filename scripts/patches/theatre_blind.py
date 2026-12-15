@@ -1,4 +1,4 @@
-"""Patch: blind (глухая) left half of the Stadsschouwburg front (0344100000053440), owner choice 2026-12-09.
+"""Patch: blind (solid, windowless) left half of the Stadsschouwburg front (0344100000053440), owner choice 2026-12-09.
 
 Writes a copy of buildings_meta.json with a `blind` list for this building only. The renderer
 (src/facades.js) drops procedural openings that sit within BLIND_GAP of a blind segment whose normal
@@ -38,9 +38,9 @@ def main():
     if len(idx) != 1:
         raise SystemExit(f"{TAIL}: {len(idx)} matches")
     b = meta[idx[0]]
-    log = [f"# Глухая левая половина Stadsschouwburg ({TAIL}), theatre_blind.py", ""]
+    log = [f"# Blind left half of Stadsschouwburg ({TAIL}), theatre_blind.py", ""]
     if b.get("blind") and os.environ.get("THEATRE_BLIND_REDO") is None:
-        log.append("- уже есть blind, ничего не меняю")
+        log.append("- already blind, nothing changed")
         print("\n".join(log))
         return
 
@@ -78,8 +78,8 @@ def main():
     b["blind"] = blind
     json.dump(meta, open(dst, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     log.append(f"- front normal (x, z) = ({n[0]:.2f}, {n[1]:.2f}), offset d = {d:.2f}")
-    log.append(f"- blind segment (x, z): ({p1[0]:.2f}, {p1[1]:.2f}) → ({p2[0]:.2f}, {p2[1]:.2f}), от левого края до центра здания")
-    log.append("- записано в buildings_meta.json (копия в _sample/river-fix/data_bld), public/data не тронут")
+    log.append(f"- blind segment (x, z): ({p1[0]:.2f}, {p1[1]:.2f}) → ({p2[0]:.2f}, {p2[1]:.2f}), from the left edge to the centre of the building")
+    log.append("- written to buildings_meta.json (copy in _sample/river-fix/data_bld), public/data untouched")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

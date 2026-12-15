@@ -1,5 +1,5 @@
-"""Patch: greenery for the courtyards the owner marked on the preview ("больше зелени и деревьев",
-"деревья внутри двора", 2026-12-08).
+"""Patch: greenery for the courtyards the owner marked on the preview ("more greenery and trees",
+"trees inside the courtyard", 2026-12-08).
 
 For each selected comment:
   * finds the BGT onbegroeidterreindeel polygon (bare paved courtyard) that holds the comment point;
@@ -92,7 +92,7 @@ def main():
 
     onb = load_bgt_to_scene("onbegroeidterreindeel")
     tree_idx = STRtree(onb)
-    log = [f"# Озеленение дворов, патч courtyard_green.py (комментарии {sorted(ids)})", ""]
+    log = [f"# Courtyard greening, patch courtyard_green.py (comments {sorted(ids)})", ""]
     if missing:
         log.append(f"- no tree point in trees_add_comments.json for: {sorted(missing)}")
 

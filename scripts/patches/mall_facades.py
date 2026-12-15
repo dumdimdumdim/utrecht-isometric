@@ -65,12 +65,12 @@ def main():
         mani["cells"][key]["w"] = BE.write_cell(data, key, "w", W2)
         cells_touched.add(key)
         b["nofacade"] = True
-        log.append(f"- {tail} ({key}): витрины {len(shop)} тр., крупные окна {len(large)} тр.; "
-                   f"стены {b['wn']} тр. без обычной сетки окон")
+        log.append(f"- {tail} ({key}): shop windows {len(shop)} tris, large windows {len(large)} tris; "
+                   f"walls {b['wn']} tris without the regular window grid")
 
     json.dump(meta, open(meta_p, "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(mani, open(mani_p, "w", encoding="utf-8"), ensure_ascii=False, separators=(", ", ": "))
-    log.append(f"- изменённые ячейки: {', '.join(sorted(cells_touched))}; public/data, XY не менялся")
+    log.append(f"- changed cells: {', '.join(sorted(cells_touched))}; public/data, XY unchanged")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

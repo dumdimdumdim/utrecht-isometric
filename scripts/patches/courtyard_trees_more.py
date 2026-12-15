@@ -1,4 +1,4 @@
-"""Patch: more trees on the courtyard lawns of courtyard_green.py (owner: "больше зелени и деревьев").
+"""Patch: more trees on the courtyard lawns of courtyard_green.py (owner: "more greenery and trees").
 
 For each comment point of trees_add_comments.json in --comments: the same BGT onbegroeidterreindeel polygon
 as courtyard_green.py, shrunk by 3 m (clear of walls), gets trees on a staggered 10 m grid, at most 10 per

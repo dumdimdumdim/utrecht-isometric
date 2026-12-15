@@ -63,7 +63,7 @@ def main():
     meta = json.load(open(meta_p, encoding="utf-8"))
     b = find(meta, TAIL)
     if MARK in b:
-        print(f"уже применён ({MARK} in meta), ничего не меняю")
+        print(f"already applied ({MARK} in meta), nothing changed")
         return
 
     w_p = os.path.join(DATA, f"cell_{CELL}_w.bin")

@@ -41,17 +41,17 @@ LANTERN = np.array([0.66, 0.80, 0.88], np.float32)      # library lantern
 BRICK = np.array([0.55, 0.36, 0.30], np.float32)        # chimney
 
 STEPS = {
-    1: {"name": "витрины Hoog Catharijne и Vredenburgpassage",
+    1: {"name": "shop windows Hoog Catharijne and Vredenburgpassage",
         "ops": [("0344100000139916", "shop"), ("0344100000142375", "shop"), ("0344100000011708", "shop")]},
-    2: {"name": "окна на глухой стене (Tivoli)",
+    2: {"name": "windows on blind wall (Tivoli)",
         # Agnietenstraat (0344100000154560) removed: its procedural facade already carries windows (src/facades.js),
         # so the extra layer only doubled them and was not visible in the frame.
         "ops": [("0344100000047923", "windows")]},
-    4: {"name": "оранжерея 0344100000115439 (три стеклянные крыши, труба)",
+    4: {"name": "orangery 0344100000115439 (three glass roofs, chimney)",
         "ops": [("0344100000115439", "orangery")]},
-    3: {"name": "Stadsschouwburg 0344100000053440 (по фото из комментария #13)",
+    3: {"name": "Stadsschouwburg 0344100000053440 (from the photo in comment #13)",
         "ops": [("0344100000053440", "theatre")]},
-    5: {"name": "фонарь библиотеки 0344100000040699",
+    5: {"name": "library lantern 0344100000040699",
         "ops": [("0344100000040699", "lantern")]},
 }
 
@@ -343,9 +343,9 @@ def main():
     applied_path = os.path.join(out, "applied.json")
     applied = json.load(open(applied_path)) if os.path.exists(applied_path) else {}
     step = STEPS[a.step]
-    log = [f"# Шаг {a.step}: {step['name']}", ""]
+    log = [f"# Step {a.step}: {step['name']}", ""]
     if str(a.step) in applied:
-        log.append("- уже применён (applied.json), ничего не меняю")
+        log.append("- already applied (applied.json), nothing changed")
         print("\n".join(log))
         return
 
@@ -362,15 +362,15 @@ def main():
             tris = W[b["w0"]: b["w0"] + b["wn"]]
             if kind == "shop":
                 add = wall_windows(tris, b["base"], b["base"] + 4.0, 2.6, 3.2, 3.0, None, SHOP)
-                what = "витрина (первый этаж)"
+                what = "shopfront (ground floor)"
             else:
                 add = wall_windows(tris, b["base"] + 0.8, b["top"] - 0.8, 1.6, 2.0, 3.2, 3.4, GLASS)
-                what = "окна на стенах"
+                what = "windows on walls"
             W = np.concatenate([W, add]) if len(add) else W
             manifest["cells"][key]["w"] = write_cell(out, key, "w", W)
             touched.add(key)
-            log.append(f"- {b['id'][-10:]} ({key}): {what}: {len(add)} треугольников добавлено "
-                       f"(стены {b['wn']} треугольников, bbox x {b['minx']}..{b['maxx']} z {b['minz']}..{b['maxz']})")
+            log.append(f"- {b['id'][-10:]} ({key}): {what}: {len(add)} triangles added "
+                       f"(walls {b['wn']} triangles, bbox x {b['minx']}..{b['maxx']} z {b['minz']}..{b['maxz']})")
         elif kind == "theatre":
             # Photo (stsonstage / alamy, comment #13): long front with tall vertical windows on the right half,
             # blank wall on the left; the short end has a low entrance and sparse windows above.
@@ -409,9 +409,9 @@ def main():
             W = np.concatenate([W, add]) if len(add) else W
             manifest["cells"][key]["w"] = write_cell(out, key, "w", W)
             touched.add(key)
-            log.append(f"- {b['id'][-10:]} ({key}): длинный фасад (нормаль {tuple(np.round(front_n, 2))}), окна справа: "
-                       f"{len(add_tall)} тр.; торец, вход внизу: {len(add_door)} тр.; торец, редкие окна вверху: "
-                       f"{len(add_end)} тр.; левая половина глухая")
+            log.append(f"- {b['id'][-10:]} ({key}): long facade (normal {tuple(np.round(front_n, 2))}), windows on the right: "
+                       f"{len(add_tall)} tris; end, entrance at the bottom: {len(add_door)} tris; end, sparse windows at the top: "
+                       f"{len(add_end)} tris; left half blind")
         elif kind == "orangery":
             # v3 (owner, 2026-12-09): the roof is aligned with the building footprint, and the chimney stands
             # at the centre of the roof in both directions. The footprint is the convex hull of the wall
@@ -420,7 +420,7 @@ def main():
             # Existing triangles are not touched.
             R = read_cell(src, out, key, "r")
             if np.any(np.all(np.isclose(R[:, 0, 6:9], GLASS_ROOF, atol=1e-4), axis=1)):
-                log.append("- оранжерея: стеклянные крыши уже есть в ячейке, пропуск")
+                log.append("- orangery: glass roofs already in the cell, skipping")
                 continue
             W = read_cell(src, out, key, "w")
             wt = W[b["w0"]: b["w0"] + b["wn"]]
@@ -440,10 +440,10 @@ def main():
             R = np.concatenate([R, add])
             manifest["cells"][key]["r"] = write_cell(out, key, "r", R)
             touched.add(key)
-            log.append(f"- {b['id'][-10:]} ({key}): {n_r} стеклянные двускатные крыши по контуру здания "
-                       f"(контур {L1:.1f} x {L2:.1f} м, поворот {np.degrees(phi):.1f}°, центр {cen[0]:.2f}, {cen[1]:.2f}), "
-                       f"ширина гребня {w:.2f} м, конёк +2.8 м от карниза {ye}; труба 1.2 м в центре крыши "
-                       f"до {ye + 5.0:.1f}: {len(add)} треугольников")
+            log.append(f"- {b['id'][-10:]} ({key}): {n_r} glass double-pitch roofs along the building outline "
+                       f"(outline {L1:.1f} x {L2:.1f} m, rotation {np.degrees(phi):.1f}°, centre {cen[0]:.2f}, {cen[1]:.2f}), "
+                       f"ridge width {w:.2f} m, ridge +2.8 m from the eaves {ye}; chimney 1.2 m in the roof centre "
+                       f"up to {ye + 5.0:.1f}: {len(add)} triangles")
         elif kind == "lantern":
             R = read_cell(src, out, key, "r")
             cx, cz = b["cx"], b["cz"]
@@ -452,15 +452,15 @@ def main():
             R = np.concatenate([R, add])
             manifest["cells"][key]["r"] = write_cell(out, key, "r", R)
             touched.add(key)
-            log.append(f"- {b['id'][-10:]} ({key}): фонарь 10×10 м в центре ({cx}, {cz}), стекло до {b['top'] + 4.0:.1f}, "
-                       f"крыша-пирамида до {b['top'] + 7.0:.1f}: {len(add)} треугольников")
+            log.append(f"- {b['id'][-10:]} ({key}): lantern 10×10 m in the centre ({cx}, {cz}), glass up to {b['top'] + 4.0:.1f}, "
+                       f"pyramid roof up to {b['top'] + 7.0:.1f}: {len(add)} triangles")
         else:
             raise SystemExit(f"unknown op {kind}")
 
     json.dump(manifest, open(man_path, "w", encoding="utf-8"), ensure_ascii=False)
     applied[str(a.step)] = sorted(touched)
     json.dump(applied, open(applied_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    log.append(f"- изменённые ячейки: {', '.join(sorted(touched))}; XY существующей геометрии не меняется")
+    log.append(f"- changed cells: {', '.join(sorted(touched))}; XY of existing geometry unchanged")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

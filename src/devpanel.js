@@ -1,15 +1,15 @@
 // r14 colour panel for the LOCAL map only. Shown on localhost / 127.0.0.1 or with ?dev.
 // Changes recolour the vertices already loaded (streets, bridges, roof cells) live.
-// "Сохранить" prints the chosen values as JSON; paste them into PALETTE in src/config.js.
+// "Save" prints the chosen values as JSON; paste them into PALETTE in src/config.js.
 import * as THREE from 'three';
 import { PALETTE } from './config.js';
 
 const ROWS = [
-  { key: 'street',        label: 'Тротуары и пешеходные дорожки' },
-  { key: 'street2',       label: 'Парковые дорожки и тропинки' },
-  { key: 'brick',         label: 'Велополосы' },
-  { key: 'asphalt',       label: 'Проезжая часть (тёмная)' },
-  { key: 'landmarkBrick', label: 'Кирпич: Sonnenborgh, Lauwerhof, Stadskraan' },
+  { key: 'street',        label: 'Pavements and pedestrian paths' },
+  { key: 'street2',       label: 'Park paths and trails' },
+  { key: 'brick',         label: 'Bike lanes' },
+  { key: 'asphalt',       label: 'Carriageway (dark)' },
+  { key: 'landmarkBrick', label: 'Brick: Sonnenborgh, Lauwerhof, Stadskraan' },
 ];
 
 export function isDevView() {
@@ -48,9 +48,9 @@ export function initDevPanel(scene) {
   document.head.appendChild(css);
   const box = document.createElement('div');
   box.id = 'devpanel';
-  box.innerHTML = '<h4>Цвета дорог и кирпича (локально)</h4>' +
+  box.innerHTML = '<h4>Road and brick colours (local)</h4>' +
     ROWS.map(r => `<label>${r.label}<input type="color" data-k="${r.key}" value="${toHex(PALETTE[r.key])}"></label>`).join('') +
-    '<button id="dp-save">Сохранить значения</button><textarea id="dp-out" readonly></textarea>';
+    '<button id="dp-save">Save values</button><textarea id="dp-out" readonly></textarea>';
   document.body.appendChild(box);
 
   const apply = (key, hex) => {

@@ -362,7 +362,7 @@ for g, p in _br_alive:
     has_sup = _sup_union is not None and _sup_union.distance(g) < 3.0
     real_wet = (gc.intersection(WATER_UNION).area / gc.area) if WATER_UNION is not None else 0.0
     # pin fixes (bridges): decks fully over water without BGT supports are real bridges
-    # (pins 'где мост', long covered stretch); only drop them when longer than 90 m
+    # (pins 'where is the bridge', long covered stretch); only drop them when longer than 90 m
     if L > 90 and not p.get('brug_naam') and not has_sup and real_wet > 0.98:
         dropped.append((lid, sc, 'floating deck fully over water, no supports')); continue
     candidates.append((gc, p, a, b, L, short, has_sup))

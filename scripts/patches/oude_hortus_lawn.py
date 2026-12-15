@@ -52,15 +52,15 @@ def main():
     street = np.all(np.isclose(T[:, :, 1], STREET_Y, atol=1e-3), axis=1)
     paving = inside & street & np.all(np.isclose(T[:, 0, 6:9], PAVING, atol=0.006), axis=1)
     n = int(paving.sum())
-    log = ["# Газон во дворе Oude Hortus (комментарий #19), патч oude_hortus_lawn.py", ""]
+    log = ["# Lawn in the Oude Hortus courtyard (comment #19), patch oude_hortus_lawn.py", ""]
     if n:
         T[paving, :, 6:9] = GRASS
         buf, _ = IL.encode(T)
         open(os.path.join(out, "terrain.bin"), "wb").write(buf)
     else:
         log.append("- nothing to recolour (already lawn or no paving found); terrain.bin not written")
-    log.append(f"- terrain: треугольников в erf {int(inside.sum())}, на уровне улицы y = {STREET_Y} брусчатка → газон: {n}")
-    log.append("- дорожки и клумбы (y = 3.02) не меняются; деревья и green.bin не трогаем")
+    log.append(f"- terrain: triangles in erf {int(inside.sum())}, at street level y = {STREET_Y} paving → lawn: {n}")
+    log.append("- paths and flower beds (y = 3.02) unchanged; trees and green.bin not touched")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

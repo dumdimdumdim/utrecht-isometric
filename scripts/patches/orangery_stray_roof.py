@@ -1,5 +1,5 @@
 """Patch: remove two stray glass-roof triangles at the south end of the Oude Hortus orangery (owner 2026-12-09:
-"у теплицы полигон торчит"). They are outside every meta range in cell 1_1, colour (0.55, 0.70, 0.80),
+"the polygon sticks out at the greenhouse"). They are outside every meta range in cell 1_1, colour (0.55, 0.70, 0.80),
 centre inside x 405-470, z 410-470 (an older glass-roof attempt). Collapsed to zero area. Idempotent.
 Usage (repo root): python3 scripts/patches/orangery_stray_roof.py
 """

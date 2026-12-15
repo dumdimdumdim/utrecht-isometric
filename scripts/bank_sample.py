@@ -1,6 +1,6 @@
 """Singel banks: grass slope from the water up to the old ground, tiled along the Singel ring.
 
-Owner rules for the Singel (approved 2026-12-03, "делай остальное"):
+Owner rules for the Singel (approved 2026-12-03, "do the rest"):
   - lip 0.30 m above the rendered water (NAP 0.8),
   - the ground rises from the lip to the old ground over BANK_W = 12 m (smoothstep: flat at both ends),
   - roads and paths stay flat at their level. The slope starts 1 m from the road edge (or building bbox)

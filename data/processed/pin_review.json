@@ -11,7 +11,7 @@
   {
    "id": "fd3d0605",
    "group": "other",
-   "text": "тут почему то поменялся тип дорожки на сколько я помню тут везде графиная",
+   "text": "here the path type has somehow changed; as far as I remember, everything here was gravel",
    "created": "2026-12-01 18:59:17",
    "scene": [
     85.1,
@@ -43,7 +43,7 @@
   {
    "id": "05c0beca",
    "group": "other",
-   "text": "чтто с дорожкой",
+   "text": "what is wrong with the path",
    "created": "2026-12-01 18:59:32",
    "scene": [
     24.7,
@@ -75,7 +75,7 @@
   {
    "id": "d7560321",
    "group": "other",
-   "text": "с покрытием беда",
+   "text": "the surface is a disaster",
    "created": "2026-12-01 18:59:42",
    "scene": [
     112.1,
@@ -107,7 +107,7 @@
   {
    "id": "7d79eb54",
    "group": "quays",
-   "text": "эта часть на уровне воды поти",
+   "text": "this part is almost at water level",
    "created": "2026-12-01 18:59:57",
    "scene": [
     215.5,
@@ -139,7 +139,7 @@
   {
    "id": "a3a03d1a",
    "group": "quays",
-   "text": "эта часть на уровне воды",
+   "text": "this part is at water level",
    "created": "2026-12-01 19:00:22",
    "scene": [
     220.2,
@@ -171,7 +171,7 @@
   {
    "id": "950093c9",
    "group": "quays",
-   "text": "эта дорога выше врефи",
+   "text": "this road is higher than the werf",
    "created": "2026-12-01 19:00:35",
    "scene": [
     202.5,
@@ -203,7 +203,7 @@
   {
    "id": "a2cbc8a9",
    "group": "other",
-   "text": "с покрыитем кавардак",
+   "text": "the surface is a mess",
    "created": "2026-12-01 19:00:51",
    "scene": [
     370.3,
@@ -235,7 +235,7 @@
   {
    "id": "2800edaa",
    "group": "other",
-   "text": "чтот с траворй",
+   "text": "something wrong with the grass",
    "created": "2026-12-01 19:01:10",
    "scene": [
     526.4,
@@ -267,7 +267,7 @@
   {
    "id": "bd7c965a",
    "group": "houses",
-   "text": "эта вся часть на сильном возвышении и тут весь арк поднимается. это вообще старый форт так что тут еще и стены должны быть, и в этом форте музей асраномии и 3 башни с телескопами и значит куполообразными крышами",
+   "text": "this whole part is on a strong rise and the whole arch rises here. This is actually an old fort, so there should be walls here too, and this fort holds an astronomy museum and 3 towers with telescopes, so with dome-shaped roofs",
    "created": "2026-12-01 19:02:17",
    "scene": [
     640.9,
@@ -299,7 +299,7 @@
   {
    "id": "1c427e10",
    "group": "houses",
-   "text": "это современный дом с панорманми окнами",
+   "text": "this is a modern house with panoramic windows",
    "created": "2026-12-01 19:02:33",
    "scene": [
     552.6,
@@ -331,7 +331,7 @@
   {
    "id": "e5ccd924",
    "group": "quays",
-   "text": "эта вся часть ниже у воды",
+   "text": "this whole part is lower, at the water",
    "created": "2026-12-01 19:02:48",
    "scene": [
     487.4,
@@ -363,7 +363,7 @@
   {
    "id": "c81a39b2",
    "group": "quays",
-   "text": "это выше сильгно",
+   "text": "this is much higher",
    "created": "2026-12-01 19:02:55",
    "scene": [
     483.3,
@@ -395,7 +395,7 @@
   {
    "id": "392afe60",
    "group": "quays",
-   "text": "это выше",
+   "text": "this is higher",
    "created": "2026-12-01 19:02:58",
    "scene": [
     497.8,
@@ -427,7 +427,7 @@
   {
    "id": "5228ed61",
    "group": "quays",
-   "text": "тут верьфь начинается значит тут ниже",
+   "text": "the werf starts here, so it is lower here",
    "created": "2026-12-01 19:03:12",
    "scene": [
     472.4,
@@ -459,7 +459,7 @@
   {
    "id": "56f2567a",
    "group": "bridges",
-   "text": "мост расклобасило",
+   "text": "the bridge is messed up",
    "created": "2026-12-01 19:03:18",
    "scene": [
     444.2,
@@ -491,7 +491,7 @@
   {
    "id": "206188fe",
    "group": "bridges",
-   "text": " мост до боковин не дотягивается и вдны щели",
+   "text": " the bridge does not reach the sides and there are gaps",
    "created": "2026-12-01 19:03:41",
    "scene": [
     404.4,
@@ -523,7 +523,7 @@
   {
    "id": "d7ceae9b",
    "group": "other",
-   "text": "вся дорока абы какая",
+   "text": "the whole road is slapdash",
    "created": "2026-12-01 19:03:47",
    "scene": [
     413.9,
@@ -555,7 +555,7 @@
   {
    "id": "6058d544",
    "group": "quays",
-   "text": "тут верфь значит ниже ",
+   "text": "the werf is lower here ",
    "created": "2026-12-01 19:03:57",
    "scene": [
     400.9,
@@ -587,7 +587,7 @@
   {
    "id": "3013e97f",
    "group": "quays",
-   "text": "тут ниже",
+   "text": "lower here",
    "created": "2026-12-01 19:04:01",
    "scene": [
     380.5,
@@ -619,7 +619,7 @@
   {
    "id": "ea01e745",
    "group": "bridges",
-   "text": "нет моста",
+   "text": "no bridge",
    "created": "2026-12-01 19:04:12",
    "scene": [
     302.0,
@@ -651,7 +651,7 @@
   {
    "id": "7db1c525",
    "group": "bridges",
-   "text": "задница с мостом",
+   "text": "the bridge is a disaster",
    "created": "2026-12-01 19:04:21",
    "scene": [
     277.0,
@@ -683,7 +683,7 @@
   {
    "id": "846d671a",
    "group": "bridges",
-   "text": "все мосты косячные",
+   "text": "all the bridges are botched",
    "created": "2026-12-01 19:04:34",
    "scene": [
     349.7,
@@ -715,7 +715,7 @@
   {
    "id": "b43d7f15",
    "group": "bridges",
-   "text": "косячный мост",
+   "text": "botched bridge",
    "created": "2026-12-01 19:04:42",
    "scene": [
     417.1,
@@ -747,7 +747,7 @@
   {
    "id": "ce63ff8d",
    "group": "houses",
-   "text": "здесь какое то здание или забор — но не проем",
+   "text": "here there is some building or a fence, but not an opening",
    "created": "2026-12-01 19:04:53",
    "scene": [
     323.4,
@@ -779,7 +779,7 @@
   {
    "id": "6f98ddf3",
    "group": "quays",
-   "text": "тут и дальше к центру верфь ниже улицы",
+   "text": "here and further toward the centre the werf is lower than the street",
    "created": "2026-12-01 19:05:32",
    "scene": [
     220.6,
@@ -811,7 +811,7 @@
   {
    "id": "328f46d6",
    "group": "quays",
-   "text": "тут дома двухэтажные  со стороны верфи а со стороны улици один этаж получается",
+   "text": "the houses are two-storey on the werf side, but on the street side only one storey shows",
    "created": "2026-12-01 19:06:01",
    "scene": [
     201.7,
@@ -843,7 +843,7 @@
   {
    "id": "c8d0f8bd",
    "group": "quays",
-   "text": "тут и ближе у центру верьфь",
+   "text": "here and closer to the centre, the werf",
    "created": "2026-12-01 19:06:24",
    "scene": [
     199.6,
@@ -875,7 +875,7 @@
   {
    "id": "7e7392a8",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:06",
    "scene": [
     204.9,
@@ -907,7 +907,7 @@
   {
    "id": "8dfb7b10",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:17",
    "scene": [
     180.7,
@@ -939,7 +939,7 @@
   {
    "id": "5e456fbc",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:19",
    "scene": [
     189.6,
@@ -971,7 +971,7 @@
   {
    "id": "7d17c920",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:21",
    "scene": [
     169.4,
@@ -1003,7 +1003,7 @@
   {
    "id": "a02e432b",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:29",
    "scene": [
     159.1,
@@ -1035,7 +1035,7 @@
   {
    "id": "0fa248dd",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:31",
    "scene": [
     138.5,
@@ -1067,7 +1067,7 @@
   {
    "id": "71e25777",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:35",
    "scene": [
     138.0,
@@ -1099,7 +1099,7 @@
   {
    "id": "4596fa9f",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:38",
    "scene": [
     118.0,
@@ -1131,7 +1131,7 @@
   {
    "id": "84795a9e",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:44",
    "scene": [
     102.3,
@@ -1163,7 +1163,7 @@
   {
    "id": "0241e374",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:46",
    "scene": [
     86.0,
@@ -1195,7 +1195,7 @@
   {
    "id": "5320c99d",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:07:53",
    "scene": [
     80.3,
@@ -1227,7 +1227,7 @@
   {
    "id": "e73d64d0",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:09:16",
    "scene": [
     44.9,
@@ -1259,7 +1259,7 @@
   {
    "id": "7a9737a5",
    "group": "quays",
-   "text": "тут чтото сранное происходит надо взять с опен стрит мап контуры. дорогка идет выше верфь ниже, дорога к верфи примыкает",
+   "text": "something strange is going on here; take the outlines from OpenStreetMap. The path is higher, the werf is lower, and the road joins the werf",
    "created": "2026-12-01 19:09:19",
    "scene": [
     33.9,
@@ -1291,7 +1291,7 @@
   {
    "id": "703b004d",
    "group": "houses",
-   "text": "это просто кафешгка какая то а не прям дом",
+   "text": "this is some kind of café, not really a house",
    "created": "2026-12-01 19:11:34",
    "scene": [
     17.4,
@@ -1323,7 +1323,7 @@
   {
    "id": "6dd7b141",
    "group": "quays",
-   "text": "тут тоненькая набережная в виде даже пирса на уровне воды ",
+   "text": "here there is a thin quay, even like a pier, at water level ",
    "created": "2026-12-01 19:11:55",
    "scene": [
     35.8,
@@ -1355,7 +1355,7 @@
   {
    "id": "08fe4e4d",
    "group": "quays",
-   "text": "это на уровне дороги все",
+   "text": "all of this is at road level",
    "created": "2026-12-01 19:12:05",
    "scene": [
     19.0,
@@ -1387,7 +1387,7 @@
   {
    "id": "fbe51cd7",
    "group": "other",
-   "text": "тут нету дырки",
+   "text": "there is no hole here",
    "created": "2026-12-01 19:12:10",
    "scene": [
     14.1,
@@ -1419,7 +1419,7 @@
   {
    "id": "031ed229",
    "group": "bridges",
-   "text": "тут река упауована под мост довольно длинный",
+   "text": "here the river is channelled under a fairly long bridge",
    "created": "2026-12-01 19:12:47",
    "scene": [
     -19.9,
@@ -1451,7 +1451,7 @@
   {
    "id": "b600b4a9",
    "group": "quays",
-   "text": "тут просто сплошной косяк, возьми с опен стрит мап ",
+   "text": "here it is just a total mess, take it from OpenStreetMap ",
    "created": "2026-12-01 19:13:26",
    "scene": [
     -122.6,
@@ -1483,7 +1483,7 @@
   {
    "id": "04fbd667",
    "group": "quays",
-   "text": "это ниже уровень",
+   "text": "this level is lower",
    "created": "2026-12-01 19:13:45",
    "scene": [
     -69.0,
@@ -1515,7 +1515,7 @@
   {
    "id": "c915fecc",
    "group": "quays",
-   "text": "это выше — уровень дорони",
+   "text": "this is higher: the level of the road",
    "created": "2026-12-01 19:13:53",
    "scene": [
     -77.2,
@@ -1547,7 +1547,7 @@
   {
    "id": "faf39a1e",
    "group": "quays",
-   "text": "тут сположной косяк бери инфцу  с опен стрит мап",
+   "text": "here it is a complete mess, take the info from OpenStreetMap",
    "created": "2026-12-01 19:15:16",
    "scene": [
     -58.7,
@@ -1579,7 +1579,7 @@
   {
    "id": "2cfca16b",
    "group": "quays",
-   "text": "тут так же два уровна — верфб на уровне реки поячити и сразусвкерху дорога на общем уровне",
+   "text": "here there are also two levels: the werf roughly at river level, and right above it the road at the common level",
    "created": "2026-12-01 19:15:51",
    "scene": [
     -67.8,
@@ -1611,7 +1611,7 @@
   {
    "id": "3657afef",
    "group": "quays",
-   "text": "кривой контур но в целом более мене правильно — верф на уровне реки почти и выше уровень города",
+   "text": "crooked outline, but overall more or less right: the werf is almost at river level, and the city level is higher",
    "created": "2026-12-01 19:16:31",
    "scene": [
     -213.1,
@@ -1643,7 +1643,7 @@
   {
    "id": "10481589",
    "group": "quays",
-   "text": "косяк",
+   "text": "mess",
    "created": "2026-12-01 19:16:36",
    "scene": [
     -214.1,
@@ -1675,7 +1675,7 @@
   {
    "id": "bface44e",
    "group": "quays",
-   "text": "косяк",
+   "text": "mess",
    "created": "2026-12-01 19:16:42",
    "scene": [
     -216.5,
@@ -1707,7 +1707,7 @@
   {
    "id": "eb129dd2",
    "group": "houses",
-   "text": "здесь очень красивые современные магазины",
+   "text": "very nice modern shops here",
    "created": "2026-12-01 19:16:56",
    "scene": [
     -168.4,
@@ -1739,7 +1739,7 @@
   {
    "id": "75907e49",
    "group": "houses",
-   "text": "это очнеь кртая библиотека и здание особенное",
+   "text": "this is a very nice library and a special building",
    "created": "2026-12-01 19:17:19",
    "scene": [
     -126.0,
@@ -1771,7 +1771,7 @@
   {
    "id": "37c91d60",
    "group": "houses",
-   "text": "беда прям с окнами, но тут зданеи кажется модернисктое с башенкой самобытной стеклянной",
+   "text": "the windows are a real disaster, but here the building seems to be modernist, with a distinctive glass tower",
    "created": "2026-12-01 19:17:51",
    "scene": [
     -299.5,
@@ -1803,7 +1803,7 @@
   {
    "id": "ea2fc748",
    "group": "other",
-   "text": "с доргами прям везде беда",
+   "text": "the roads are a disaster everywhere",
    "created": "2026-12-01 19:18:14",
    "scene": [
     -361.6,
@@ -1835,7 +1835,7 @@
   {
    "id": "70cc2354",
    "group": "bridges",
-   "text": "мост расклобасло",
+   "text": "the bridge is messed up",
    "created": "2026-12-01 19:18:26",
    "scene": [
     -220.6,
@@ -1867,7 +1867,7 @@
   {
    "id": "78e0e5fe",
    "group": "quays",
-   "text": "набережные расколбасило",
+   "text": "the quays are messed up",
    "created": "2026-12-01 19:18:34",
    "scene": [
     -231.2,
@@ -1899,7 +1899,7 @@
   {
    "id": "38f5cfd5",
    "group": "quays",
-   "text": "пропала верфь",
+   "text": "the werf is gone",
    "created": "2026-12-01 19:18:44",
    "scene": [
     -238.7,
@@ -1931,7 +1931,7 @@
   {
    "id": "00a4eba7",
    "group": "bridges",
-   "text": "мост косячный",
+   "text": "botched bridge",
    "created": "2026-12-01 19:18:52",
    "scene": [
     -253.6,
@@ -1963,7 +1963,7 @@
   {
    "id": "182c0bbc",
    "group": "quays",
-   "text": "тут шлюзы известные",
+   "text": "the locks here are famous",
    "created": "2026-12-01 19:19:03",
    "scene": [
     -337.5,
@@ -1995,7 +1995,7 @@
   {
    "id": "5e4204e8",
    "group": "bridges",
-   "text": "мост расклобас",
+   "text": "the bridge is messed up",
    "created": "2026-12-01 19:19:10",
    "scene": [
     -438.5,
@@ -2027,7 +2027,7 @@
   {
    "id": "9b07553d",
    "group": "other",
-   "text": "тут очень известный старый кран",
+   "text": "here is a very famous old crane",
    "created": "2026-12-01 19:19:18",
    "scene": [
     -421.7,
@@ -2059,7 +2059,7 @@
   {
    "id": "d7f3432a",
    "group": "bridges",
-   "text": "тут мост не такрой воды не видно",
+   "text": "the bridge is not like that, no water is visible here",
    "created": "2026-12-01 19:19:42",
    "scene": [
     -577.1,
@@ -2091,7 +2091,7 @@
   {
    "id": "82884735",
    "group": "other",
-   "text": "тут видно воду тут все правльно",
+   "text": "the water is visible here, everything is right here",
    "created": "2026-12-01 19:19:49",
    "scene": [
     -555.6,
@@ -2123,7 +2123,7 @@
   {
    "id": "b2a608b9",
    "group": "houses",
-   "text": "современные здания какие то",
+   "text": "some modern buildings",
    "created": "2026-12-01 19:20:00",
    "scene": [
     -444.8,
@@ -2155,7 +2155,7 @@
   {
    "id": "fd41ab36",
    "group": "other",
-   "text": "тут очень известный архитектурный навес с крулышми штуками",
+   "text": "here is a very famous architectural canopy with round features",
    "created": "2026-12-01 19:20:25",
    "scene": [
     -621.9,
@@ -2187,7 +2187,7 @@
   {
    "id": "96f2649b",
    "group": "houses",
-   "text": "это здание серывм",
+   "text": "this is a service building",
    "created": "2026-12-01 19:20:32",
    "scene": [
     -531.5,
@@ -2219,7 +2219,7 @@
   {
    "id": "b7972f73",
    "group": "houses",
-   "text": "это давай цветным – это известное зданеи жлезнодороржной кампании из кирпича и у них оетающая тарелка на крыше",
+   "text": "let's make this one coloured: it is the famous railway company building, made of brick, and it has a flying saucer on the roof",
    "created": "2026-12-01 19:21:02",
    "scene": [
     -323.9,
@@ -2251,7 +2251,7 @@
   {
    "id": "4f722738",
    "group": "quays",
-   "text": "тут везде склон потому что канал ниже уровня города",
+   "text": "there is a slope everywhere here because the canal is below city level",
    "created": "2026-12-01 19:21:55",
    "scene": [
     -164.8,
@@ -2283,7 +2283,7 @@
   {
    "id": "425edbc0",
    "group": "bridges",
-   "text": "мост раклобашеный",
+   "text": "the bridge is messed up",
    "created": "2026-12-01 19:22:05",
    "scene": [
     -68.4,
@@ -2315,7 +2315,7 @@
   {
    "id": "f5c2f263",
    "group": "bridges",
-   "text": "мост из кучи лигшних кусков",
+   "text": "bridge made of a pile of extra pieces",
    "created": "2026-12-01 19:22:22",
    "scene": [
     188.0,
@@ -2347,7 +2347,7 @@
   {
    "id": "43cc484e",
    "group": "houses",
-   "text": "тут нет дырки — или сена забора или зданичя",
+   "text": "there is no hole here, only a fence wall or a building",
    "created": "2026-12-01 19:23:01",
    "scene": [
     342.9,
@@ -2379,7 +2379,7 @@
   {
    "id": "ec3b0e70",
    "group": "houses",
-   "text": "сломалась башня у церкви видимо",
+   "text": "the church tower seems to be broken",
    "created": "2026-12-01 19:23:18",
    "scene": [
     342.6,
@@ -2411,7 +2411,7 @@
   {
    "id": "fe18f7c0",
    "group": "houses",
-   "text": "тут чето расклобасило крышу",
+   "text": "something has messed up the roof here",
    "created": "2026-12-01 19:23:31",
    "scene": [
     409.6,
@@ -2443,7 +2443,7 @@
   {
    "id": "fd4bb512",
    "group": "other",
-   "text": "тут кстати детская площадка",
+   "text": "by the way, there is a playground here",
    "created": "2026-12-01 19:23:50",
    "scene": [
     247.2,
@@ -2475,7 +2475,7 @@
   {
    "id": "08672fbd",
    "group": "houses",
-   "text": "тут башеннки были чтот не виду",
+   "text": "there used to be little towers here, something not visible",
    "created": "2026-12-01 19:24:38",
    "scene": [
     123.8,
@@ -2507,7 +2507,7 @@
   {
    "id": "0683c5fc",
    "group": "other",
-   "text": "садик окружен стеной",
+   "text": "the little garden is surrounded by a wall",
    "created": "2026-12-01 19:24:52",
    "scene": [
     183.4,
@@ -2539,7 +2539,7 @@
   {
    "id": "869ae9ac",
    "group": "other",
-   "text": "тут нет пробелов или доам или стена",
+   "text": "there are no gaps here, no houses, or a wall",
    "created": "2026-12-01 19:25:14",
    "scene": [
     391.9,
@@ -2571,7 +2571,7 @@
   {
    "id": "957df59b",
    "group": "other",
-   "text": "эта штука стенами окружена",
+   "text": "this thing is surrounded by walls",
    "created": "2026-12-01 19:26:37",
    "scene": [
     413.0,
@@ -2609,7 +2609,7 @@
   {
    "id": "0c4e5154",
    "group": "bridges",
-   "text": "мост рсклобасило",
+   "text": "the bridge is messed up",
    "created": "2026-12-01 19:26:48",
    "scene": [
     270.0,
@@ -2641,7 +2641,7 @@
   {
    "id": "b0908eac",
    "group": "bridges",
-   "text": "мосты расколбасило",
+   "text": "the bridges are messed up",
    "created": "2026-12-01 19:26:59",
    "scene": [
     250.1,
@@ -2673,7 +2673,7 @@
   {
    "id": "489e3c24",
    "group": "bridges",
-   "text": "мосты расколбасило",
+   "text": "the bridges are messed up",
    "created": "2026-12-01 19:27:04",
    "scene": [
     241.7,
@@ -2705,7 +2705,7 @@
   {
    "id": "b1ae1496",
    "group": "bridges",
-   "text": "мосты расколбасило",
+   "text": "the bridges are messed up",
    "created": "2026-12-01 19:27:07",
    "scene": [
     228.6,
@@ -2737,7 +2737,7 @@
   {
    "id": "677daea1",
    "group": "bridges",
-   "text": "мосты расколбасило",
+   "text": "the bridges are messed up",
    "created": "2026-12-01 19:27:09",
    "scene": [
     224.4,
@@ -2769,7 +2769,7 @@
   {
    "id": "ed1330c7",
    "group": "bridges",
-   "text": "мосты расколбасило",
+   "text": "the bridges are messed up",
    "created": "2026-12-01 19:27:11",
    "scene": [
     223.9,
@@ -2801,7 +2801,7 @@
   {
    "id": "3a0f9b20",
    "group": "quays",
-   "text": "чтото с набережной",
+   "text": "something wrong with the quay",
    "created": "2026-12-01 19:27:34",
    "scene": [
     293.7,
@@ -2833,7 +2833,7 @@
   {
    "id": "7c044bf9",
    "group": "houses",
-   "text": "здесь жесть какаято дома в воздухе висят",
+   "text": "awful here: some houses hang in the air",
    "created": "2026-12-01 19:27:57",
    "scene": [
     -165.0,
@@ -2865,7 +2865,7 @@
   {
    "id": "e66e9939",
    "group": "other",
-   "text": "детская площадка",
+   "text": "playground",
    "created": "2026-12-01 19:28:32",
    "scene": [
     394.3,
@@ -2897,7 +2897,7 @@
   {
    "id": "80ad4ec8",
    "group": "other",
-   "text": "лестница которая от музея к воде идет",
+   "text": "the stairs from the museum down to the water",
    "created": "2026-12-01 19:28:44",
    "scene": [
     431.6,
@@ -2929,7 +2929,7 @@
   {
    "id": "1d4cb474",
    "group": "bridges",
-   "text": "мост с дыркой",
+   "text": "bridge with a hole",
    "created": "2026-12-01 19:28:54",
    "scene": [
     264.4,
@@ -2961,7 +2961,7 @@
   {
    "id": "d7c52b30",
    "group": "other",
-   "text": "жесть с дорогой разные покрытия пятна и вот это все",
+   "text": "awful road: different surfaces, patches and all that",
    "created": "2026-12-01 19:29:12",
    "scene": [
     295.6,
@@ -2993,7 +2993,7 @@
   {
    "id": "ddec163e",
    "group": "bridges",
-   "text": "тут очень характерный мост надо бы найти фото или модель и восстанвоить",
+   "text": "here the bridge is very distinctive; we should find a photo or model and rebuild it",
    "created": "2026-12-01 19:29:37",
    "scene": [
     48.3,
@@ -3025,7 +3025,7 @@
   {
    "id": "7afdf2fe",
    "group": "quays",
-   "text": "тут по моему нет такотго скоса на набережной",
+   "text": "I do not think there is such a slope on the quay here",
    "created": "2026-12-01 19:29:53",
    "scene": [
     -170.6,
@@ -3057,7 +3057,7 @@
   {
    "id": "c774b924",
    "group": "houses",
-   "text": "думаю начиная от этого здания и к вокзалу (и дальше) все делаем призрачное",
+   "text": "I think, starting from this building toward the station (and beyond), we make everything ghostly",
    "created": "2026-12-01 19:30:36",
    "scene": [
     -465.4,
@@ -3089,7 +3089,7 @@
   {
    "id": "347b4118",
    "group": "quays",
-   "text": "нет тут канала давно",
+   "text": "there has been no canal here for a long time",
    "created": "2026-12-01 19:30:52",
    "scene": [
     -761.8,
@@ -3115,7 +3115,7 @@
   {
    "id": "eab0472d",
    "group": "bridges",
-   "text": "где мост",
+   "text": "where is the bridge",
    "created": "2026-12-01 19:31:08",
    "scene": [
     523.3,
@@ -3147,7 +3147,7 @@
   {
    "id": "f91a719d",
    "group": "houses",
-   "text": "это водонапморная башня у нее очень характерный силует надо восстановть",
+   "text": "this is the water tower; it has a very distinctive silhouette and needs to be restored",
    "created": "2026-12-01 19:31:43",
    "scene": [
     -79.3,
@@ -3179,7 +3179,7 @@
   {
    "id": "77605e71",
    "group": "houses",
-   "text": "этот собор наверное тоже лучше найти модель и норм сделать",
+   "text": "this cathedral too: it is probably better to find a model and make it properly",
    "created": "2026-12-01 19:32:38",
    "scene": [
     177.9,
@@ -3211,7 +3211,7 @@
   {
    "id": "4dbfeb41",
    "group": "houses",
-   "text": "это самы известный собор вроде в утрехте",
+   "text": "this is the most famous cathedral in Utrecht, I think",
    "created": "2026-12-01 19:32:50",
    "scene": [
     188.8,
@@ -3243,7 +3243,7 @@
   {
    "id": "873a476a",
    "group": "houses",
-   "text": "это старое здание типо церкви которую переделали под квартиры вроде",
+   "text": "this is an old, church-like building that was converted into flats, I think",
    "created": "2026-12-01 19:33:27",
    "scene": [
     141.6,
@@ -3275,7 +3275,7 @@
   {
    "id": "babd2eba",
    "group": "houses",
-   "text": "это здание униерситета с большими окнами",
+   "text": "this is a university building with large windows",
    "created": "2026-12-01 19:33:40",
    "scene": [
     209.8,
@@ -3307,7 +3307,7 @@
   {
    "id": "9375e844",
    "group": "other",
-   "text": "тут с дорожкасм кавардак",
+   "text": "here the paths are a mess",
    "created": "2026-12-01 19:34:03",
    "scene": [
     553.5,

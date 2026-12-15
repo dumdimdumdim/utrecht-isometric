@@ -5,7 +5,7 @@ import { VIEWS } from './config.js';
 export const FRUSTUM = 1000; // base ortho half-height; camera.zoom = FRUSTUM / desiredHalfHeight
 
 // Projected extent of the whole city (boundary bbox) for the overview direction,
-// so "Общий вид" fits width AND height on any aspect (desktop + phone), with panel margins.
+// so "Overview" fits width AND height on any aspect (desktop + phone), with panel margins.
 const CITY_BOX = { x: [-830, 830], y: [0, 120], z: [-990, 770] };
 export function setCityBox(bbox, origin) {
   // bbox = [minx, miny, maxx, maxy] in RD; origin = [ox, oy]; scene z = -(rd_y - oy)

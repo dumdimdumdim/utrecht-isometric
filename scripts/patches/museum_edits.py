@@ -234,7 +234,7 @@ def main():
     key = "1_2"
     R = np.fromfile(os.path.join(src, f"cell_{key}_r.bin"), "<f4").reshape(-1, 3, 9).copy()
     W = np.fromfile(os.path.join(src, f"cell_{key}_w.bin"), "<f4").reshape(-1, 3, 9).copy()
-    log = ["# Музейный блок: кирпич, сланцевые крыши, окна, башня, стеклянный куб", ""]
+    log = ["# Museum block: brick, slate roofs, windows, tower, glass cube", ""]
     new_roofs = []
     tower = None
     for tail, role in ROLES:
@@ -299,17 +299,17 @@ def main():
         else:
             add = np.zeros((0, 3, 9), np.float32)
         new_roofs.append((b, newR))
-        log.append(f"- {b['id'][-10:]} ({role}): стены {'стекло' if role == 'cube' else 'кирпич'}, "
-                   f"старая крыша {b['rn']} тр. схлопнута, новая {len(newR)} тр., окна +{len(add)} тр.")
+        log.append(f"- {b['id'][-10:]} ({role}): walls {'glass' if role == 'cube' else 'brick'}, "
+                   f"old roof {b['rn']} tris collapsed, new {len(newR)} tris, windows +{len(add)} tris")
     # append the new roofs and point the meta ranges at them
     for b, newR in new_roofs:
         start = len(R)
         R = np.concatenate([R, newR]) if len(newR) else R
         b["r0"], b["rn"] = start, len(newR)
     if tower:
-        log.append(f"- башня: круг центр ({tower[0]:.1f}, {tower[1]:.1f}), радиус {tower[2]:.2f} м, отклонение {tower[3]:.2f} м, конус")
+        log.append(f"- tower: circle centre ({tower[0]:.1f}, {tower[1]:.1f}), radius {tower[2]:.2f} m, deviation {tower[3]:.2f} m, cone")
     else:
-        log.append("- башня: круг не найден, конуса нет")
+        log.append("- tower: circle not found, no cone")
     manifest["cells"][key]["r"] = write_cell(out, key, "r", R)
     manifest["cells"][key]["w"] = write_cell(out, key, "w", W)
     write_cell_w = None

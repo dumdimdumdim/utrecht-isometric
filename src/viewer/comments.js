@@ -22,8 +22,8 @@ export function createComments(qa) {
     list.forEach((c, i) => {
       const el = document.createElement('div'); el.className = 'pin'; el.textContent = i + 1; el.title = c.text;
       const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = c.text;
-      const del = document.createElement('button'); del.textContent = '×'; del.title = 'Удалить';
-      del.onclick = (e) => { e.stopPropagation(); if (confirm('Удалить комментарий ' + (i + 1) + '?')) { list.splice(i, 1); save(); render(); } };
+      const del = document.createElement('button'); del.textContent = '×'; del.title = 'Delete';
+      del.onclick = (e) => { e.stopPropagation(); if (confirm('Delete comment ' + (i + 1) + '?')) { list.splice(i, 1); save(); render(); } };
       tip.appendChild(del); el.appendChild(tip); el._c = c; layer.appendChild(el);
     });
     place();
@@ -43,7 +43,7 @@ export function createComments(qa) {
     if (!on || e.target.closest('#controls, #pins, #card, #attr')) return;
     if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;   // a drag, not a click
     e.stopImmediatePropagation(); e.preventDefault();
-    const text = prompt('Комментарий к этому месту:');
+    const text = prompt('Comment on this spot:');
     if (!text) return;
     const p = qa.screenToWorld(e.clientX, e.clientY);
     list.push({ p: p.map(v => +v.toFixed(2)), text, at: new Date().toISOString(), page: location.search });

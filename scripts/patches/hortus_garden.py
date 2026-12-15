@@ -1,4 +1,4 @@
-"""Patch: botanical garden in the Oude Hortus courtyard (owner comment #19, "тут вообще ботанический сад").
+"""Patch: botanical garden in the Oude Hortus courtyard (owner comment #19, "there is a botanical garden here at all").
 
 The courtyard is the BGT erf in scripts/patches/oude_hortus_erf.geojson (already lawn in terrain.bin).
 The glass house (3DBAG pand 0344100000115439) is kept clear: its outline is oude_hortus_orangery_fp.json.
@@ -141,12 +141,12 @@ def main():
     np.vstack([base_green, new_rows]).astype(np.float32).tofile(os.path.join(a.out, "green.bin"))
     json.dump(base_trees + added, open(os.path.join(a.out, "trees.json"), "w"), ensure_ascii=False)
 
-    log = ["# Лог: ботанический сад во дворе Oude Hortus (патч hortus_garden.py)", ""]
-    log.append(f"- дорожки: {paths.area:.0f} м2 (два пересекающихся, ширина {PATH_W} м)")
-    log.append(f"- клумбы: {len(beds)} шт., по {BED_W:.0f}x{BED_H:.0f} м, цвета цветов: розовый, жёлтый, фиолетовый")
-    log.append(f"- кустарники: {len(added)} шт., Buxus и Lavandula поровну (сетка {SHRUB_STEP:.0f} м, вне клумб, дорожек, теплицы)")
-    log.append(f"- новых треугольников в green.bin: {len(rows)}; XY существующих объектов не меняется")
-    log.append("- теплица (pand 0344100000115439) не трогается, её контур берётся из 3DBAG")
+    log = ["# Log: botanical garden in the Oude Hortus courtyard (patch hortus_garden.py)", ""]
+    log.append(f"- paths: {paths.area:.0f} m2 (two crossing, width {PATH_W} m)")
+    log.append(f"- flower beds: {len(beds)} pcs., {BED_W:.0f}x{BED_H:.0f} m each, flower colours: pink, yellow, purple")
+    log.append(f"- shrubs: {len(added)} pcs., Buxus and Lavandula in equal numbers (grid {SHRUB_STEP:.0f} m, outside beds, paths and greenhouse)")
+    log.append(f"- new triangles in green.bin: {len(rows)}; XY of existing objects unchanged")
+    log.append("- greenhouse (pand 0344100000115439) not touched, its outline is taken from 3DBAG")
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

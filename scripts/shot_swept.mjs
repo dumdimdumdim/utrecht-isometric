@@ -5,7 +5,7 @@ const [base, out] = process.argv.slice(2);
 const b = await chromium.launch();
 const page = await (await b.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 })).newPage();
 page.on('pageerror', e => console.log('pageerror', e.message));
-page.on('dialog', d => d.accept('тест комментария'));
+page.on('dialog', d => d.accept('test comment'));
 await page.goto(base + '/painted.html?swept=1');
 await page.waitForFunction(() => window.__READY === true && window.__VIEWER.stats().motion, null, { timeout: 60000 });
 const idle = async () => { await page.waitForTimeout(400); await page.waitForFunction(() => window.__VIEWER.stats().pending === 0, null, { timeout: 30000 }); await page.waitForTimeout(400); };

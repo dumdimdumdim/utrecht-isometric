@@ -99,10 +99,10 @@ def main():
                   "seed": seed_for(round(x, 1), round(z, 1)), "y": GROUND_Z} for x, z in placed]
     json.dump(trees + new_trees, open(os.path.join(out, "trees.json"), "w"), ensure_ascii=False)
 
-    log = ["# Двор музейного блока: газон и деревья", "",
-           f"- BGT onbegroeidterreindeel: {len(hits)} копий, объединены; площадь двора {court.area:.0f} м2",
-           f"- минус здания (3 м отступ): газон {lawn.area:.0f} м2, {len(tris)} треугольников, {len(rows)} строк в green.bin",
-           f"- деревья (Tilia, как в courtyard_green): {len(new_trees)} шт. " + ", ".join(f"({x:.1f}, {z:.1f})" for x, z in placed)]
+    log = ["# Courtyard of the museum block: lawn and trees", "",
+           f"- BGT onbegroeidterreindeel: {len(hits)} copies, merged; courtyard area {court.area:.0f} m2",
+           f"- minus buildings (3 m setback): lawn {lawn.area:.0f} m2, {len(tris)} triangles, {len(rows)} rows in green.bin",
+           f"- trees (Tilia, as in courtyard_green): {len(new_trees)} pcs. " + ", ".join(f"({x:.1f}, {z:.1f})" for x, z in placed)]
     if a.log:
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
         open(a.log, "w", encoding="utf-8").write("\n".join(log) + "\n")

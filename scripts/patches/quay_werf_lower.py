@@ -1,6 +1,6 @@
-"""Patch: lower the wharf (верфь) at the water edge near comments #40-42 to 0.0 m NAP.
+"""Patch: lower the werf (wharf) at the water edge near comments #40-42 to 0.0 m NAP.
 
-Owner choice (card 2026-12-08 20:22 UTC): "Опустить воду/верфь", werf down to 0.0 m NAP,
+Owner choice (card 2026-12-08 20:22 UTC): "Lower water/werf", werf down to 0.0 m NAP,
 about 3 m drop to the quay (3.0 m stays). XY is not changed; only the y of vertices.
 
 Rule: terrain.bin vertices within RADIUS of a point with y <= 0.9 m get y = 0.0.
@@ -48,7 +48,7 @@ def main():
     if a.log:
         os.makedirs(os.path.dirname(a.log), exist_ok=True)
         with open(a.log, "w", encoding="utf-8") as f:
-            f.write("# Лог: верфь у #40–42 опущена до 0.0 м NAP\n\n" + "\n".join(lines) + "\n")
+            f.write("# Log: werf at #40–42 lowered to 0.0 m NAP\n\n" + "\n".join(lines) + "\n")
     print(lines[0], "->", out)
 
 if __name__ == "__main__":
