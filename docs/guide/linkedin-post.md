@@ -4,7 +4,9 @@ Attach: `img/03-dom-render-vs-painted.jpg` (or `img/01-painted-overview.jpg`).
 
 ---
 
-I made a hand-painted-looking isometric map of Utrecht's historic centre. With the new models this path got many times easier: the open data is there, the smart models are there, the visualization tools are there.
+Hi! I recently made a 3D isometric map of Utrecht, and a few people asked me how to build one. So here is a short guide.
+
+One note up front: several new models have come out, such as Astra 6.3 and Nano Banana 3, and they make this work much easier. I've taken them into account in the guide. Sadly, I had to do mine without them.
 
 If you want to make one like mine for your city, here is how.
 
