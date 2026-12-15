@@ -4,39 +4,31 @@ Attach: `img/03-dom-render-vs-painted.jpg` (or `img/01-painted-overview.jpg`).
 
 ---
 
-Hi! I recently made a 3D isometric map of Utrecht, and a few people asked me how to build one. So here is a short guide.
+Hi! I recently made a 3D isometric map of Utrecht, and a few people asked me how to build one. So here's a short guide.
 
-One note up front: several new models have come out, such as Astra 6.3 and Nano Banana 3, and they make this work much easier. I've taken them into account in the guide. Sadly, I did most of mine without them: they only came out at the very end of the project, and once I could use them, things sped up dramatically.
+Quick note up front: a few new models came out, like Astra 6.3 and Nano Banana 3, and they make this whole thing so much easier. I've taken them into account here. Sadly, I did most of my map without them: they only showed up at the very end, and the moment I could use them, the project suddenly flew.
 
-If you want to make one like mine for your city, here is how.
+So, if you want to make one like mine, here's what to do.
 
-1. Take your smartest model and ask it to study my project: https://github.com/dumdimdumdim/utrecht-isometric
-Then make it the coordinator: ask it to draw up a work plan and assign subagents. From there it will walk you through the steps.
+First, take your smartest model and ask it to study my project: https://github.com/dumdimdumdim/utrecht-isometric
+Then make it your coordinator. Ask it to put together a work plan and assign subagents. From there it'll walk you through it step by step.
 
-2. Get the data. If your map is in the Netherlands, the repo already links everything you need:
-• 3DBAG: every building in 3D, with roof shapes
-• PDOK BGT (Kadaster): water, streets, bridges, greenery
-• AHN: ground and object heights
-• Municipal tree registers (Utrecht's Bomenkaart)
-• OpenStreetMap for names and details
+If you're doing a map of the Netherlands, everything is already in there: links to 3DBAG (all the buildings in 3D, roofs included), PDOK BGT from the Kadaster (water, streets, bridges, greenery), AHN heights, the city's tree register and OpenStreetMap.
 
-Anywhere else, ask the coordinator to send an agent to find data sources. OpenStreetMap alone is a start, but it usually has no building or tree heights. Places to look:
-• Overture Maps and Microsoft's global building footprints (heights in many regions)
-• Open LoD2 building models from German states, swissBUILDINGS3D in Switzerland
-• National LiDAR: USGS 3DEP in the US, the Environment Agency survey in England
-• Copernicus DEM for terrain almost anywhere
+If you're somewhere else, ask it to send an agent to find data sources. You could just go with OpenStreetMap, of course, but it usually has no heights for buildings, trees or terrain. A few places worth checking: Overture Maps and Microsoft's building footprints (with heights in many regions), open LoD2 building models from the German states, swissBUILDINGS3D, national LiDAR like USGS 3DEP in the US or the Environment Agency's in England, and Copernicus DEM for terrain pretty much anywhere.
 
-3. Build a 3D base map. Nano Banana will anchor its painting to it, so the geometry stays true and the tiles line up. Pick a drawing style to transfer.
-My advice: make the first attempt flat, ignore the height differences. Adding the two-level canal quays cost me almost three weeks of cleaning up the model and catching bugs. The upside: I now have a multi-level Utrecht where I can place boats, pedestrians, horses and cafes on the lower terrace or the upper one.
+Next, you need a 3D map. That's what Nano Banana will hook its painting onto. And pick the drawing style you want to transfer.
 
-4. Paint. Choose your camera angle, and the model prepares the tiles (2048×2048 px with ~256 px overlap) and sends them to Nano Banana 3 through the API. You get painted tiles back.
+My advice: on your first try, make the map flat. Don't bother with height differences. In my case, adding them cost me almost 3 weeks of whipping the model into shape and hunting down bugs. The upside? Now I have a multi-level Utrecht, and I can put boats, pedestrians, horses and cafes on the lower terrace or the upper one, wherever I like.
 
-5. Polish by hand. Put the tiles together into one image in a graphics editor (for a big city, split it into a few files so they still open) and fix the doubtful spots. For references use photos, panoramas, satellite images. The 3D view in Google Maps helped me a lot. Sometimes you just go out and take a photo.
+Base map's ready. Pick your angle, and the model will cut it into tiles (2048×2048 px, overlapping by ~256 px), send them to Nano Banana 3 through the API and get painted tiles back.
 
-6. Publish. Name the finished image properly and hand it back to the model: it slices it into tiles, ties them to the map and publishes.
+I'd recommend putting them together into one picture in a graphics editor. If it's a big city, you'll have to split it into a few pieces so the file actually opens. Then fix the questionable spots one by one. For references, use photos, panoramas, satellite images. The 3D view in Google Maps helped me a ton. And sometimes you just have to go out and take the photo yourself.
 
-And you're brilliant.
+Once the picture is done, give it a proper name and hand it back to the model. It cuts it into pieces, ties them to the map and publishes.
 
-Live map: https://dumdimdumdim.github.io/utrecht-isometric/painted.html
+And you're awesome.
+
+Here's my map: https://dumdimdumdim.github.io/utrecht-isometric/painted.html
 
 #Utrecht #OpenData #GenerativeAI #Maps #Isometric
