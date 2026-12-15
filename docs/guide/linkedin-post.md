@@ -4,28 +4,37 @@ Attach: `img/03-dom-render-vs-painted.jpg` (or `img/01-painted-overview.jpg`).
 
 ---
 
-I made a hand-painted-looking isometric map of Utrecht's historic centre. Alone, in my spare time. With the new models this path got many times easier: the open data is there, the smart models are there, the visualization tools are there.
+I made a hand-painted-looking isometric map of Utrecht's historic centre. With the new models this path got many times easier: the open data is there, the smart models are there, the visualization tools are there.
 
-Here is how you can do the same for your city:
+If you want to make one like mine for your city, here is how.
 
-1. Assign one model as the coordinator. I used Claude Opus. It plans the work, writes the scripts and hands routine jobs to cheaper models.
+1. Take your smartest model and ask it to study my project: https://github.com/dumdimdumdim/utrecht-isometric
+Then make it the coordinator: ask it to draw up a work plan and assign subagents. From there it will walk you through the steps.
 
-2. Have it send a cheaper model (DeepSeek did this for me) to build a 3D map from open data: buildings, water, streets, trees. Here's what I ended up with: https://dumdimdumdim.github.io/utrecht-isometric/
-You need this to get an isometric view of the city and pick your camera angle.
+2. Get the data. If your map is in the Netherlands, the repo already links everything you need:
+• 3DBAG: every building in 3D, with roof shapes
+• PDOK BGT (Kadaster): water, streets, bridges, greenery
+• AHN: ground and object heights
+• Municipal tree registers (Utrecht's Bomenkaart)
+• OpenStreetMap for names and details
 
-3. Ask the model to slice the view into 2048×2048 px tiles and give it a style reference.
+Anywhere else, ask the coordinator to send an agent to find data sources. OpenStreetMap alone is a start, but it usually has no building or tree heights. Places to look:
+• Overture Maps and Microsoft's global building footprints (heights in many regions)
+• Open LoD2 building models from German states, swissBUILDINGS3D in Switzerland
+• National LiDAR: USGS 3DEP in the US, the Environment Agency survey in England
+• Copernicus DEM for terrain almost anywhere
 
-4. Send the tiles to Nano Banana 3. It is amazing at isometric images: it repaints the plain 3D buildings as an illustration without moving them. The 3D map is what holds everything together, so the geometry stays true and the tiles line up. Important: the tiles need to overlap by ~256 px so the edges stitch together.
+3. Build a 3D base map. Nano Banana will anchor its painting to it, so the geometry stays true and the tiles line up. Pick a drawing style to transfer.
+My advice: make the first attempt flat, ignore the height differences. Adding the two-level canal quays cost me almost three weeks of cleaning up the model and catching bugs. The upside: I now have a multi-level Utrecht where I can place boats, pedestrians, horses and cafes on the lower terrace or the upper one.
 
-All of this can be automated now, instead of done by hand like I had to :)
+4. Paint. Choose your camera angle, and the model prepares the tiles (2048×2048 px with ~256 px overlap) and sends them to Nano Banana 3 through the API. You get painted tiles back.
 
-That's basically it. Your coordinator model will walk you through the rest.
+5. Polish by hand. Put the tiles together into one image in a graphics editor (for a big city, split it into a few files so they still open) and fix the doubtful spots. For references use photos, panoramas, satellite images. The 3D view in Google Maps helped me a lot. Sometimes you just go out and take a photo.
 
-For the final touch I made a single PNG of the whole city and fixed it spot by spot: cut a 2048 px piece, give Nano Banana screenshots of the real building from Google Maps 3D as a reference, and paste the result back. Not everything is visible on Google Maps, so sometimes you have to go out and photograph things yourself.
+6. Publish. Name the finished image properly and hand it back to the model: it slices it into tiles, ties them to the map and publishes.
 
-Overall, with this workflow you can already get a really good result. Go for it!
+And you're brilliant.
 
 Live map: https://dumdimdumdim.github.io/utrecht-isometric/painted.html
-Full guide with pictures: https://github.com/dumdimdumdim/utrecht-isometric
 
 #Utrecht #OpenData #GenerativeAI #Maps #Isometric
