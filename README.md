@@ -99,7 +99,7 @@ Stages:
 
 Exact attribution and terms: <https://docs.3dbag.nl/en/copyright/>,
 <https://www.pdok.nl/ogc-apis/-/article/basisregistratie-grootschalige-topografie-bgt->.
-Google Maps/Earth/Street View were **not** used in the pipeline.
+Google Maps/Earth/Street View were **not** used in the data pipeline; they served only as visual references during the hand finishing of the painted map.
 
 ## Painted map (раскрашенная карта): how it is built
 

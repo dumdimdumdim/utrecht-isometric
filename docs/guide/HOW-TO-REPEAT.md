@@ -9,7 +9,7 @@ This is the story of the [painted isometric map of Utrecht](https://dumdimdumdim
 | **Live map** | [painted.html](https://dumdimdumdim.github.io/utrecht-isometric/painted.html) · [3D model](https://dumdimdumdim.github.io/utrecht-isometric/) |
 | **Data** | 3DBAG buildings, PDOK BGT (water, streets, bridges, greenery), AHN elevation, OpenStreetMap, Bomenkaart trees |
 | **Painting** | Nano Banana 3 (`gemini-nano-banana-3`), tiles of 2048 × 2048 px with ~256 px overlap |
-| **Hand finish** | 2048 px pieces fixed in Nano Banana with reference photos, pasted back in Pixelmator Pro |
+| **Hand finish** | 2048 px pieces fixed in Nano Banana with Street View references, pasted back in Pixelmator Pro |
 | **AI cost of the final painting** | about $2–3 |
 | **Hosting** | GitHub Pages, fully static, no API keys at view time |
 
@@ -153,7 +153,7 @@ The whole map is static files on **GitHub Pages**: no server, no keys, no geoser
 The last mile is manual, and that is fine. My loop looked like this:
 
 1. **Cut a piece.** From the whole painted map I cut a 2048 × 2048 px square around the place that looked wrong.
-2. **Fix it in Nano Banana.** I gave the model that square plus reference photos of the real building, and asked it to restore the architecture while keeping the angle and the drawing style. Sometimes it took a few rounds of corrections.
+2. **Fix it in Nano Banana.** I gave the model that square plus views of the real building from Google Street View and aerial imagery as references, and asked it to restore the architecture while keeping the angle and the drawing style. Sometimes it took a few rounds of corrections.
 
    ![Fixing one building in Nano Banana with reference photos](img/09-nb3-edit-with-references.jpg)
 
