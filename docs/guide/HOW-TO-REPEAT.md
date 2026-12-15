@@ -9,7 +9,7 @@ This is the story of the [painted isometric map of Utrecht](https://dumdimdumdim
 | **Live map** | [painted.html](https://dumdimdumdim.github.io/utrecht-isometric/painted.html) · [3D model](https://dumdimdumdim.github.io/utrecht-isometric/) |
 | **Data** | 3DBAG buildings, PDOK BGT (water, streets, bridges, greenery), AHN elevation, OpenStreetMap, Bomenkaart trees |
 | **Painting** | Nano Banana 3 (`gemini-nano-banana-3`), tiles of 2048 × 2048 px with ~256 px overlap |
-| **Hand finish** | Pixelmator Pro, on one whole-map image |
+| **Hand finish** | 2048 px pieces fixed in Nano Banana with reference photos, pasted back in Pixelmator Pro |
 | **AI cost of the final painting** | about $2–3 |
 | **Hosting** | GitHub Pages, fully static, no API keys at view time |
 
@@ -48,7 +48,7 @@ The pipeline is three scripts (see the main [README](../../README.md#data-pipeli
 
 All layers share one coordinate system (RD New, heights in NAP). Pick one early and never mix.
 
-![The grey 3D model with the two-level quay](img/02-model-werf.jpg)
+![The 3D model built from open data, before any painting](img/02-model-overview.jpg)
 
 > [!TIP]
 > The data gives you 90% of the city. The last 10% (quays, cellars, stairs, bank profiles, bridges) is where the character lives, and you will model it by rules and by hand.
@@ -150,11 +150,22 @@ The whole map is static files on **GitHub Pages**: no server, no keys, no geoser
 
 ## 8. Bonus: hand finishing
 
-The last mile is manual, and that is fine.
+The last mile is manual, and that is fine. My loop looked like this:
 
-- **Pixelmator Pro on the whole map.** I export the full painted map as one large image, fix it by hand in Pixelmator Pro, and a script cuts it back into tiles, writing only the tiles that really changed.
+1. **Cut a piece.** From the whole painted map I cut a 2048 × 2048 px square around the place that looked wrong.
+2. **Fix it in Nano Banana.** I gave the model that square plus reference photos of the real building, and asked it to restore the architecture while keeping the angle and the drawing style. Sometimes it took a few rounds of corrections.
 
-  ![Tiles changed by one Pixelmator pass (red)](img/06-pixelmator-changed-tiles.jpg)
+   ![Fixing one building in Nano Banana with reference photos](img/09-nb3-edit-with-references.jpg)
+
+3. **Paste it back.** The fixed square goes back into the whole map in Pixelmator Pro (one image of about 18,500 × 12,800 px), where I blend the edges by hand.
+
+   ![The whole map as one image in Pixelmator Pro](img/08-pixelmator-whole-map.jpg)
+
+4. **Slice and publish.** The `replace-painted-tile` skill cuts the map back into tiles, rewrites only the tiles that really changed, rebuilds the zoom levels, shows me a preview and pushes the update after my go-ahead.
+
+   ![Tiles changed by one Pixelmator pass (red)](img/06-pixelmator-changed-tiles.jpg)
+
+Other manual work:
 
 - **Phone and bicycle.** When the data is missing something, I cycle there and take a photo. (Painting a facade straight from a photo of the library did not work out.)
 - **Boats.** 80 animated boats sail one-way canals. Their sprites are generated from several angles per boat type; the depth map hides them behind bridges and buildings, and keeps them off land.
