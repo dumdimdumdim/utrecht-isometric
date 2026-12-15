@@ -2,6 +2,8 @@
 
 **Live:** https://dumdimdumdim.github.io/utrecht-isometric/
 
+**How it was made, and how to repeat it for your city:** [docs/guide/HOW-TO-REPEAT.md](docs/guide/HOW-TO-REPEAT.md)
+
 An interactive isometric miniature of Utrecht's Oude Binnenstad built from **real open geodata**:
 the Stadsbuitengracht singel ring, the inner canals (Oudegracht, Nieuwegracht, Kromme Nieuwegracht,
 Drift, Plompetorengracht), 3DBAG buildings, PDOK BGT water/streets/bridges/greenery and Bomenkaart trees.
