@@ -87,29 +87,19 @@ AREAS = [
     # mostly hidden by the tower, so spots only need SOME visible part; the depth tiles here
     # hide the rest per pixel in the browser
     dict(name='Domtoren (Sweet Bledi corner)', x=80.0, z=-198.0, r=24.0, half=None, any_ground=False, occluded_ok=True),
-    # Tolsteeg: the two outlines the owner drew on the live map (2026-12-16), screen -> ground at
-    # street level through the zoom-40 capture (scale 1.27, matched on the awnings and the bridge post)
-    dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', x=260.0, z=818.0, r=30.0, half=None, any_ground=True, roads_ok=True,
-         masked=True, polys=[[(245.0, 814.0), (245.0, 810.6), (249.1, 806.5), (255.0, 802.9), (256.6, 804.3), (258.8, 809.2),
-                              (256.0, 813.0), (249.8, 816.4), (246.6, 816.0)],
-                             [(254.2, 830.2), (251.7, 824.1), (254.9, 819.8), (260.2, 816.2), (265.7, 816.5), (269.2, 818.9),
-                              (273.9, 827.2), (269.5, 830.9), (263.7, 833.0), (257.5, 834.1)]]),
-    # the broad bridge deck over the Oudegracht west of the Domtoren (owner's outline): street level
-    # over the water, so the ground raster (water) is overridden; depth tiles hide the house on it
-    dict(name='Bridge by the Domtoren', x=26.0, z=-204.0, r=14.0, half=None, any_ground=True, roads_ok=True,
-         force_y=3.0, occluded_ok=True, polys=[[(18.9, -198.5), (15.8, -206.7), (17.6, -212.8), (25.3, -215.6), (32.0, -211.3),
-                                                (36.4, -202.4), (33.8, -194.7), (28.5, -193.9), (23.3, -194.1)]]),
-    # Louis Hartlooper cinema: one row on the pavement along its west facade, partly behind the building
-    dict(name='Louis Hartlooper (cinema)', x=282.0, z=821.0, r=20.0, half=None, any_ground=True, roads_ok=True,
-         masked=True, spacing=2.4, polys=[[(283.5, 830.1), (281.5, 825.0), (279.6, 818.3), (278.4, 813.3), (279.4, 811.8),
-                                            (282.0, 813.0), (283.4, 816.6), (284.3, 821.2), (285.9, 826.7), (286.9, 830.6)]]),
     dict(name='Het Utrechts Archief - Expo', x=201.7, z=3.1, r=22.0, half=None, any_ground=True),
 ]
 # the owner's red marks on screenshots (scripts/terraces/marks_to_ground.py): an outline is
 # filled with tables on a 2.8 m grid, a stroke gets one row every 2.8 m; a band turns a stroke
 # into a strip that wide (Neude: the strip along the house row, partly behind the houses).
+# step = grid / row pitch, close = an outline whose ends did not meet is still an outline,
+# facade = the owner drew on the roof edge: one row on the pavement along that wall,
+# force_y = a bridge deck over the water (the ground raster says water there).
 MARK_FILES = {'neude': dict(name='Neude (Kalis)', band=4.5), 'werven': dict(name='Oudegracht wharves (marked)'),
-              'stadhuis': dict(name='Stadhuisbrug square')}
+              'stadhuis': dict(name='Stadhuisbrug square'),
+              'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=3.6, spacing=3.6, masked=True),
+              'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=3.3, spacing=3.0, masked=True),
+              'bridge': dict(name='Bridge by the Domtoren', force_y=3.0, bld_clear=1.6, step=3.2, spacing=3.0)}
 from shapely.geometry import LineString as _LS
 for fn, cfg in MARK_FILES.items():
     pth = f'data/processed/owner_marks/{fn}.json'
@@ -118,6 +108,11 @@ for fn, cfg in MARK_FILES.items():
     cand = []
     for mk_ in json.load(open(pth))['marks']:
         pts = mk_['pts']
+        if cfg.get('facade'):
+            cand += [('facade', pts)]
+            continue
+        if cfg.get('close') and mk_['type'] == 'line' and len(pts) > 3:
+            mk_ = dict(mk_, type='area')
         if mk_['type'] == 'line' and (len(pts) < 2 or _LS(pts).length < 5.0):
             continue                                   # stray red pixels (red roofs), not a mark
         if mk_['type'] == 'line' and not cfg.get('band'):
@@ -127,15 +122,21 @@ for fn, cfg in MARK_FILES.items():
                 k_ = min(len(ys_) - 1, int(t_ / max(ln.length, 1e-6) * (len(ys_) - 1) + 0.5))
                 cand.append((q_.x, q_.y, ys_[k_]))
         else:
-            poly_ = Polygon(pts) if mk_['type'] == 'area' else _LS(pts).buffer(cfg['band'] / 2)
+            poly_ = Polygon(pts).buffer(0) if mk_['type'] == 'area' else _LS(pts).buffer(cfg['band'] / 2)
+            if mk_['type'] == 'area' and poly_.area < 0.6 * Polygon(pts).convex_hull.area:
+                poly_ = Polygon(pts).convex_hull          # an outline whose ends cross or do not meet
             x0_, z0_, x1_, z1_ = poly_.bounds
             yv = mk_.get('y') or float(np.median(mk_.get('ys', [3.0])))
-            for gx_ in np.arange(x0_, x1_ + 0.01, 2.8):
-                for gz_ in np.arange(z0_, z1_ + 0.01, 2.8):
+            st_ = 0.9 if cfg.get('step') else 2.8          # fine grid; 'spacing' then thins it out evenly
+            for gx_ in np.arange(x0_ + (x1_ - x0_) % st_ / 2, x1_ + 0.01, st_):
+                for gz_ in np.arange(z0_ + (z1_ - z0_) % st_ / 2, z1_ + 0.01, st_):
                     if poly_.contains(Point(gx_, gz_)):
                         cand.append((gx_, gz_, yv))
-    cx_ = float(np.mean([c[0] for c in cand])); cz_ = float(np.mean([c[1] for c in cand]))
-    AREAS.append(dict(name=cfg['name'], x=cx_, z=cz_, r=0, half=None, any_ground=True, cand=cand))
+    if cfg.get('facade'):
+        cx_ = float(np.mean([q[0] for c in cand for q in c[1]])); cz_ = float(np.mean([q[1] for c in cand for q in c[1]]))
+    else:
+        cx_ = float(np.mean([c[0] for c in cand])); cz_ = float(np.mean([c[1] for c in cand]))
+    AREAS.append(dict(cfg, x=cx_, z=cz_, r=0, half=None, any_ground=True, cand=cand))
 for a in AREAS:
     venues.append(dict(id='area/' + a['name'], name=a['name'], amenity='area', x=a['x'], z=a['z'], werf=False, area=a))
 for v in venues:
@@ -368,17 +369,65 @@ MASK_CELL, MASK_U, MASK_V = 0.1, (-1.7, 1.7), (-0.3, 3.9)
 import base64
 
 
+# The painting was traced from the 3D model's render, so the model's per-pixel building id
+# (public/tiles/id/3, value-1 = index in buildings_meta.json) outlines the painted houses. A cell is
+# hidden when its pixel shows a building that stands between the cell and the camera (the ray from
+# the cell towards the camera enters that building's box below its top). The 3DBAG roof raster
+# made a straight cut that did not follow the painted roofs (owner, Neude, 2026-12-16).
+BMETA = json.load(open('public/data/buildings_meta.json'))
+IDL = 3; IDK = 2 ** IDL; IDS = FR['s0'] * IDK; IDW, IDH = FR['W0'] * IDK, FR['H0'] * IDK
+_idc = {}
+
+
+def id_at(px, py):
+    out = np.zeros(len(px), np.int64)
+    tx = (px // 512).astype(int); ty = (py // 512).astype(int)
+    for key in set(zip(tx.tolist(), ty.tolist())):
+        if key not in _idc:
+            fn = f'public/tiles/id/{IDL}/{key[0]}_{key[1]}.png'
+            if os.path.exists(fn):
+                a = np.asarray(Image.open(fn).convert('RGB')).astype(np.int64)
+                _idc[key] = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]
+            else:
+                _idc[key] = None
+        t = _idc[key]
+        if t is None:
+            continue
+        m = (tx == key[0]) & (ty == key[1])
+        out[m] = t[(py[m] - key[1] * 512).astype(int).clip(0, 511), (px[m] - key[0] * 512).astype(int).clip(0, 511)]
+    return out
+
+
+def in_front(b, Q):
+    """ray Q + t*d (t > 0) enters building b's box below its top"""
+    t0, t1 = 0.0, 400.0
+    for k, lo, hi in ((0, b['minx'], b['maxx']), (2, b['minz'], b['maxz'])):
+        if abs(d[k]) < 1e-9:
+            if not (lo <= Q[k] <= hi):
+                return False
+            continue
+        a1, a2 = (lo - Q[k]) / d[k], (hi - Q[k]) / d[k]
+        t0, t1 = max(t0, min(a1, a2)), min(t1, max(a1, a2))
+    return t1 > max(t0, 0.3) and Q[1] + d[1] * max(t0, 0.0) < b['top']
+
+
 def occl_mask(x, z, y0):
     us = np.arange(MASK_U[0] + MASK_CELL / 2, MASK_U[1], MASK_CELL)
     vs = np.arange(MASK_V[1] - MASK_CELL / 2, MASK_V[0], -MASK_CELL)     # rows top to bottom
     P = np.array([x, y0, z])
-    hid = np.zeros((len(vs), len(us)), bool)
-    for r, vv in enumerate(vs):
-        for c, uu in enumerate(us):
-            q = (P + right * uu + UP * vv)[None, :] + STEP
-            i, j, ok = cell(q[:, 0], q[:, 2])
-            y = q[:, 1]
-            hid[r, c] = bool((ok & (y < B[j, i])).any())   # roofs only: cells below the anchor would 'hit' the street
+    UU, VV = np.meshgrid(us, vs)
+    Q = P[None, None, :] + right[None, None, :] * UU[..., None] + UP[None, None, :] * VV[..., None]
+    q = Q.reshape(-1, 3) - C
+    ids = id_at(IDW / 2 + q @ right * IDS, IDH / 2 - q @ UP * IDS)
+    memo = {}
+    hid = np.zeros(len(ids), bool)
+    for n, v in enumerate(ids):
+        if v <= 0 or v > len(BMETA):
+            continue
+        if v not in memo:
+            memo[v] = in_front(BMETA[v - 1], P + np.array([0.0, 1.2, 0.0]))
+        hid[n] = memo[v]
+    hid = hid.reshape(len(vs), len(us))
     return dict(w=len(us), h=len(vs), cell=MASK_CELL, u0=MASK_U[0], v1=MASK_V[1],
                 bits=base64.b64encode(np.packbits(hid.ravel()).tobytes()).decode()), float(hid.mean()), \
         bool((~hid[: int(len(vs) * 0.45), 8:-8]).mean() > 0.35)
@@ -391,6 +440,58 @@ PARASOL_SETS = [[31, 38, 40, 47], [32, 36, 41, 45], [33, 42], [34, 43], [35, 44]
 PEOPLE_ALTS = PEOPLE + [4, 5, 6]
 FILE = lambda i: idx[i]['file']
 
+# wharves: distance to the water; tables stand WHARF_FROM_WATER m from the water's edge, so they
+# sit on the deck by the water and not against the quay wall and its railing (owner, 2026-12-16)
+WD = distance_transform_edt(G >= 0.6) * RES
+WHARF_FROM_WATER = 1.7
+
+
+def snap_wharf(gx, gz):
+    ci, cj, _ = cell(np.array([gx]), np.array([gz]))
+    rr = int(4.0 / RES)
+    j0, i0 = max(0, cj[0] - rr), max(0, ci[0] - rr)
+    sg = G[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]; sw = WD[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]
+    sb = B[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]
+    jj, ii = np.mgrid[j0:j0 + sg.shape[0], i0:i0 + sg.shape[1]]
+    dist = np.hypot(ii - ci[0], jj - cj[0]) * RES
+    ok = (sg >= 0.6) & (sg < 2.0) & (sb <= 0) & (np.abs(sw - WHARF_FROM_WATER) < 0.3) & (dist <= 4.0)
+    if not ok.any():
+        return None
+    k = np.argmin(np.where(ok, dist, 1e9))
+    return X0 + (ii.ravel()[k] + 0.5) * RES, Z0 + (jj.ravel()[k] + 0.5) * RES
+
+
+def facade_row(a):
+    """the owner drew along the cinema's roof edge: the pavement right at that wall is hidden by
+    the building itself in this view, so the row goes where tables just peek out from behind the
+    painted wall - ground spots near the drawn line whose lower part the building hides"""
+    from shapely.geometry import MultiPoint
+    pts = [q for _, ps in a['cand'] for q in ps]
+    zone = MultiPoint(pts).convex_hull.buffer(6.0)
+    x0_, z0_, x1_, z1_ = zone.bounds
+    cells = []
+    for gx in np.arange(x0_, x1_, 0.5):
+        for gz in np.arange(z0_, z1_, 0.5):
+            i, j, ok = cell(np.array([gx]), np.array([gz]))
+            if not ok[0] or G[j[0], i[0]] < 2 or FD[j[0], i[0]] < 0.9 or not zone.contains(Point(gx, gz)):
+                continue
+            mk = occl_mask(gx, gz, 3.0)
+            if mk[2] and 0.12 <= mk[1] <= 0.5:
+                cells.append((gx, gz, mk[1]))
+    if not cells:
+        return []
+    c_ = np.array(cells)[:, :2]; m_ = c_.mean(0); _, _, vt_ = np.linalg.svd(c_ - m_)
+    t_ = (c_ - m_) @ vt_[0]
+    tm_ = (np.array(pts) - m_) @ vt_[0]                 # only as far as the drawn line goes
+    out = []
+    for k in np.argsort(t_):
+        gx, gz = c_[k]
+        if tm_.min() - 1.0 <= t_[k] <= tm_.max() + 1.0 and all(math.hypot(gx - o[0], gz - o[1]) >= a['step'] for o in out):
+            out.append((float(gx), float(gz), 3.0))
+    return out
+
+
+DBG = []
 items, report = [], []
 for vi, v in enumerate(venues):
     if v['area']:
@@ -398,24 +499,42 @@ for vi, v in enumerate(venues):
         if a.get('poly_at'):
             a['poly'] = next(g for g in pave if g.contains(Point(*a['poly_at'])))
         if a.get('cand'):                       # owner's red marks (marks_to_ground.py)
-            for gx, gz, y0 in a['cand']:
+            sp_ = a.get('spacing', 2.6)
+            cand_ = a['cand']
+            if a.get('facade'):
+                cand_ = facade_row(a)
+            for gx, gz, y0 in cand_:
                 i, j, ok = cell(np.array([gx]), np.array([gz]))
-                if not ok[0] or G[j[0], i[0]] < 0.6:
-                    continue                     # off the raster or on the water
-                rr = int(0.8 / RES)
-                if (B[j[0] - rr:j[0] + rr + 1, i[0] - rr:i[0] + rr + 1] > 0).any():
+                if not ok[0]:
                     continue
-                if any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 2.6) for it in items) or \
-                        any(math.hypot(gx - c[1], gz - c[2]) < a.get('spacing', 2.6) for c in chosen):
+                if a.get('force_y'):
+                    y0 = a['force_y']
+                elif G[j[0], i[0]] < 0.6 and a.get('deck_ok'):
+                    y0 = 3.0                     # a broad bridge over the water (Tolsteegbrug)
+                elif G[j[0], i[0]] < 0.6:
+                    DBG.append(('water', gx, gz)); continue                     # on the water
+                if y0 < 2:                       # wharf: towards the water, off the quay wall and railing
+                    sn = snap_wharf(gx, gz)
+                    if sn is None:
+                        continue
+                    gx, gz = sn
+                    i, j, ok = cell(np.array([gx]), np.array([gz]))
+                rr = int(a.get('bld_clear', 0.8) / RES)
+                if (B[j[0] - rr:j[0] + rr + 1, i[0] - rr:i[0] + rr + 1] > 0).any():
+                    DBG.append(('bld', gx, gz)); continue
+                if any(math.hypot(gx - it['x'], gz - it['z']) < sp_ for it in items) or \
+                        any(math.hypot(gx - c[1], gz - c[2]) < sp_ for c in chosen):
                     continue
                 vd = [visible_depth(gx + right[0] * s_, gz + right[2] * s_, y0, (2.0 if y0 < 2 else 2.6,)) for s_ in (-1.2, 0, 1.2)]
-                if all(q is not None for q in vd):
+                if all(q is not None for q in vd) and not a.get('masked'):
                     if any(vd):
                         chosen.append((0.0, gx, gz, y0))
                 else:
                     mk = occl_mask(gx, gz, y0)
                     if mk[2]:
                         chosen.append((0.0, gx, gz, y0, mk[0]))
+                    else:
+                        DBG.append(('hidden %.2f' % mk[1], gx, gz))
         else:
             for gx in np.arange(a['x'] - a['r'], a['x'] + a['r'] + 0.01, 2.8):
                 for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 2.8):
@@ -478,6 +597,9 @@ for vi, v in enumerate(venues):
         report.append(dict(venue=v['name'], amenity='area', x=v['x'], z=v['z'], candidates=0, groups=len(chosen),
                            nearest_m=0, wharf_venue=False, on_wharf=False))
         print(f"  AREA {v['name'][:40]:40s} tables {len(chosen)}")
+        if os.environ.get('DBG') and os.environ['DBG'] in v['name']:
+            from collections import Counter; print('   rejected:', Counter(r[0] for r in DBG)); json.dump(DBG, open('review/terraces_dbg.json', 'w'))
+        DBG.clear()
         continue
     cands = []
     for gx in np.arange(v['x'] - MAX_R, v['x'] + MAX_R + 0.01, 1.0):
@@ -515,6 +637,8 @@ for vi, v in enumerate(venues):
             if wid < NARROW_M and any(math.hypot(c[1] - gx, c[2] - gz) < 16 and
                                       (c[1] - gx) * ax + (c[2] - gz) * az > 2.5 for c in chosen):
                 continue
+        if y0 < 2 and abs(WD[cj[0], ci[0]] - WHARF_FROM_WATER) > 0.6:
+            continue                              # wharf: by the water, not against the quay wall
         if not clear(gx, gz, y0) or not visible(gx, gz, y0, LOW_TOPS if v['werf'] else None):
             continue
         n_vis += 1
