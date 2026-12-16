@@ -19,7 +19,7 @@ const ctx = canvas.getContext('2d');
 const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 let manifest = null, frame = null, maxLevel = 0;
-let motion = null, cards = null;
+let motion = null, cards = null, terraces = null;   // terraces: only where the page sets window.TERRACES
 const getState = () => ({ frame, view, vw, vh, dpr, L: levelFor(), manifest });
 let exists = [];               // per level: Set of "tx_ty" or null (= full grid)
 const cache = new Map();       // "L/tx/ty" -> {state:'loading'|'ok'|'fail', img}
@@ -136,6 +136,7 @@ function draw() {
 }
 function requestDraw() {
   if (motion) motion.start();   // re-evaluate sprite visibility on any view change
+  if (terraces) terraces.redraw();
   if (raf) return;
   raf = requestAnimationFrame(() => { raf = 0; draw(); });
 }
@@ -147,6 +148,7 @@ function resize() {
   canvas.style.width = vw + 'px';
   canvas.style.height = vh + 'px';
   if (motion) motion.resize(vw, vh, dpr);
+  if (terraces) terraces.resize(vw, vh, dpr);
   if (frame) { clampView(); requestDraw(); }
 }
 
@@ -254,6 +256,17 @@ async function boot() {
   motion.loadDepthMeta(manifest);
   cards = createCards(getState);
   motion.resize(vw, vh, dpr);
+  if (window.TERRACES && $('terraces')) {
+    const { createTerraceLayer } = await import('./terraces.js?v=terr11');
+    terraces = createTerraceLayer($('terraces'), getState, manifest);
+    terraces.resize(vw, vh, dpr);
+    terraces.load();
+    const tb = $('terracesBtn');
+    if (tb) {
+      tb.classList.toggle('off', !terraces.isEnabled());
+      tb.addEventListener('click', () => { const v = !terraces.isEnabled(); terraces.setEnabled(v); tb.classList.toggle('off', !v); });
+    }
+  }
   await motion.loadRoutes();
   const boatsBtn = $('boatsBtn');
   if (!boatsBtn) motion.setEnabled(true);   // no switch on the page (painted.html): boats always on
@@ -298,6 +311,7 @@ window.__VIEWER = {
   }),
   manifest: () => manifest,
   motion: () => motion && motion.qa,
+  terraces: () => terraces,
   cards: () => cards,
 };
 window.__NO_CELLS = true;   // measure_cold.mjs: no cell streaming in the viewer
