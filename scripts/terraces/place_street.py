@@ -24,6 +24,7 @@ MAX_DIST = 25.0
 STREET_FUNCS = {'voetpad', 'fietspad', 'parkeervlak', 'voetpad op trap'}  # no car lanes: terraces go on footpaths
 TABLE_M = 4.0          # on-screen width of one table group, metres
 TILE, LEVEL = 512, 5
+STREET_Y = 3.0        # city street level, +3.0 m NAP (project fact); water +0.5, werf +0.8
 
 venues = json.load(open('data/processed/terrace_points_outdoor.geojson'))['features']
 pts = [(f['properties'], Point(*f['geometry']['coordinates'])) for f in venues]
@@ -139,7 +140,7 @@ over = Image.new('RGBA', base.size, (0, 0, 0, 0))
 drawn, hidden_px, total_px = 0, 0, 0
 items = []
 for k, r in enumerate(placements):
-    px, py = w2p([r['x'], 0.0, r['z']])
+    px, py = w2p([r['x'], STREET_Y, r['z']])
     px, py = px - x0, py - y0
     if not (0 <= px < base.width and 0 <= py < base.height):
         continue
@@ -150,7 +151,7 @@ for k, r in enumerate(placements):
         spr = spr.crop(bb)
     scale = (TABLE_M * S) / max(1, spr.width)
     spr = spr.resize((max(1, int(spr.width * scale)), max(1, int(spr.height * scale))), Image.LANCZOS)
-    items.append((px, py, spr, r['venue'], depth_of([r['x'], 0.0, r['z']])))
+    items.append((px, py, spr, r['venue'], depth_of([r['x'], STREET_Y, r['z']])))
 items.sort(key=lambda t: t[1])            # back to front: smaller y is farther up the image
 for px, py, spr, _, dA in items:
     left, top = int(round(px - spr.width / 2)), int(round(py - spr.height))
