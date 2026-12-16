@@ -7,6 +7,7 @@
   "candidates": 799,
   "groups": 3,
   "nearest_m": 5.0,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -17,6 +18,7 @@
   "candidates": 856,
   "groups": 3,
   "nearest_m": 4.1,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -27,6 +29,7 @@
   "candidates": 647,
   "groups": 3,
   "nearest_m": 14.1,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -37,6 +40,7 @@
   "candidates": 1017,
   "groups": 3,
   "nearest_m": 5.0,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -47,6 +51,7 @@
   "candidates": 691,
   "groups": 0,
   "nearest_m": null,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -54,9 +59,10 @@
   "amenity": "cafe",
   "x": 59.4,
   "z": -164.5,
-  "candidates": 633,
-  "groups": 1,
-  "nearest_m": 22.5,
+  "candidates": 607,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -64,9 +70,10 @@
   "amenity": "restaurant",
   "x": 61.5,
   "z": -152.7,
-  "candidates": 655,
-  "groups": 3,
+  "candidates": 635,
+  "groups": 2,
   "nearest_m": 21.5,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -74,9 +81,10 @@
   "amenity": "restaurant",
   "x": 40.4,
   "z": -187.2,
-  "candidates": 498,
+  "candidates": 426,
   "groups": 0,
   "nearest_m": null,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -84,9 +92,10 @@
   "amenity": "restaurant",
   "x": 38.4,
   "z": -205.0,
-  "candidates": 578,
-  "groups": 1,
-  "nearest_m": 24.5,
+  "candidates": 556,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -94,9 +103,10 @@
   "amenity": "cafe",
   "x": 38.1,
   "z": -208.4,
-  "candidates": 568,
+  "candidates": 547,
   "groups": 0,
   "nearest_m": null,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -104,9 +114,10 @@
   "amenity": "restaurant",
   "x": 37.3,
   "z": -218.1,
-  "candidates": 550,
+  "candidates": 546,
   "groups": 0,
   "nearest_m": null,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -114,9 +125,10 @@
   "amenity": "cafe",
   "x": 76.2,
   "z": -101.7,
-  "candidates": 684,
+  "candidates": 669,
   "groups": 3,
-  "nearest_m": 7.1,
+  "nearest_m": 8.2,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -124,9 +136,10 @@
   "amenity": "cafe",
   "x": 63.9,
   "z": -100.2,
-  "candidates": 533,
+  "candidates": 484,
   "groups": 3,
-  "nearest_m": 7.1,
+  "nearest_m": 18.6,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -134,9 +147,10 @@
   "amenity": "bar",
   "x": 72.7,
   "z": -89.4,
-  "candidates": 674,
-  "groups": 3,
-  "nearest_m": 7.8,
+  "candidates": 651,
+  "groups": 1,
+  "nearest_m": 23.9,
+  "wharf_venue": false,
   "on_wharf": false
  },
  {
@@ -144,9 +158,329 @@
   "amenity": "pub",
   "x": 87.9,
   "z": -84.1,
-  "candidates": 892,
-  "groups": 2,
+  "candidates": 860,
+  "groups": 1,
   "nearest_m": 23.6,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Saffraan",
+  "amenity": "restaurant",
+  "x": -136.1,
+  "z": -299.0,
+  "candidates": 199,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Gauchos",
+  "amenity": "restaurant",
+  "x": -119.3,
+  "z": -298.3,
+  "candidates": 191,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Mahanakorn",
+  "amenity": "restaurant",
+  "x": -156.8,
+  "z": -304.7,
+  "candidates": 167,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "De Muntkelder",
+  "amenity": "restaurant",
+  "x": -194.9,
+  "z": -467.0,
+  "candidates": 141,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Bistro tot 2024",
+  "amenity": "restaurant",
+  "x": -191.5,
+  "z": -386.1,
+  "candidates": 270,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Silk Road Utrecht",
+  "amenity": "restaurant",
+  "x": -91.8,
+  "z": -275.0,
+  "candidates": 166,
+  "groups": 2,
+  "nearest_m": 22.0,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "Broadway",
+  "amenity": "restaurant",
+  "x": -166.3,
+  "z": -280.2,
+  "candidates": 184,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Kartoffel",
+  "amenity": "restaurant",
+  "x": -134.8,
+  "z": -275.3,
+  "candidates": 227,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Mej. Janssen",
+  "amenity": "restaurant",
+  "x": -147.3,
+  "z": -276.7,
+  "candidates": 207,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Taste of India",
+  "amenity": "restaurant",
+  "x": -109.7,
+  "z": -274.6,
+  "candidates": 194,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Sarban",
+  "amenity": "restaurant",
+  "x": -79.5,
+  "z": -275.3,
+  "candidates": 95,
+  "groups": 1,
+  "nearest_m": 26.0,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "La Cantina Di David",
+  "amenity": "restaurant",
+  "x": -209.7,
+  "z": -541.9,
+  "candidates": 482,
+  "groups": 3,
+  "nearest_m": 23.9,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "Balkan Grill Boro",
+  "amenity": "restaurant",
+  "x": -239.0,
+  "z": -588.0,
+  "candidates": 426,
+  "groups": 3,
+  "nearest_m": 4.0,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "El Borne",
+  "amenity": "restaurant",
+  "x": -213.3,
+  "z": -307.0,
+  "candidates": 330,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Beers & Barrels",
+  "amenity": "restaurant",
+  "x": -217.8,
+  "z": -311.8,
+  "candidates": 337,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Los Argentinos",
+  "amenity": "restaurant",
+  "x": -207.0,
+  "z": -301.6,
+  "candidates": 284,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Taverna",
+  "amenity": "restaurant",
+  "x": -213.0,
+  "z": -393.3,
+  "candidates": 234,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Rum Club",
+  "amenity": "restaurant",
+  "x": -221.4,
+  "z": -358.6,
+  "candidates": 425,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Lust109",
+  "amenity": "restaurant",
+  "x": -218.5,
+  "z": -369.4,
+  "candidates": 393,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Il Pozzo",
+  "amenity": "restaurant",
+  "x": -188.2,
+  "z": -318.5,
+  "candidates": 309,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "De Werfkring",
+  "amenity": "restaurant",
+  "x": -221.0,
+  "z": -316.2,
+  "candidates": 327,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Club Maggy",
+  "amenity": "bar",
+  "x": -107.5,
+  "z": -298.8,
+  "candidates": 199,
+  "groups": 1,
+  "nearest_m": 24.2,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "Kimmade",
+  "amenity": "restaurant",
+  "x": -240.3,
+  "z": -596.3,
+  "candidates": 373,
+  "groups": 3,
+  "nearest_m": 10.0,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "BoulesBitesBar",
+  "amenity": "bar",
+  "x": -220.8,
+  "z": -452.9,
+  "candidates": 101,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Osteria Emilia",
+  "amenity": "restaurant",
+  "x": -223.0,
+  "z": -321.9,
+  "candidates": 340,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "River Kwai",
+  "amenity": "restaurant",
+  "x": 94.1,
+  "z": -29.5,
+  "candidates": 155,
+  "groups": 1,
+  "nearest_m": 26.9,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "Chillz",
+  "amenity": "restaurant",
+  "x": 98.4,
+  "z": 108.8,
+  "candidates": 380,
+  "groups": 3,
+  "nearest_m": 5.4,
+  "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "The Malt Vault",
+  "amenity": "bar",
+  "x": -210.8,
+  "z": -643.2,
+  "candidates": 168,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
+  "on_wharf": false
+ },
+ {
+  "venue": "Fusta d'Oro",
+  "amenity": "restaurant",
+  "x": -222.8,
+  "z": -341.3,
+  "candidates": 457,
+  "groups": 0,
+  "nearest_m": null,
+  "wharf_venue": true,
   "on_wharf": false
  }
 ]

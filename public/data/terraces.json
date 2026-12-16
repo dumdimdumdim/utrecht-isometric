@@ -5,6 +5,7 @@
   {
    "venue": "Badabing",
    "kind": "table",
+   "werf": false,
    "x": 74.82,
    "y": 3.0,
    "z": -175.92,
@@ -19,6 +20,7 @@
   {
    "venue": "Badabing",
    "kind": "table",
+   "werf": false,
    "x": 76.82,
    "y": 3.0,
    "z": -172.92,
@@ -50,6 +52,7 @@
   {
    "venue": "Badabing",
    "kind": "table",
+   "werf": false,
    "x": 73.82,
    "y": 3.0,
    "z": -179.92,
@@ -92,6 +95,7 @@
   {
    "venue": "Lebowski",
    "kind": "table",
+   "werf": false,
    "x": 71.19,
    "y": 3.0,
    "z": -183.88,
@@ -104,6 +108,7 @@
   {
    "venue": "Lebowski",
    "kind": "table",
+   "werf": false,
    "x": 78.19,
    "y": 3.0,
    "z": -169.88,
@@ -135,6 +140,7 @@
   {
    "venue": "Lebowski",
    "kind": "table",
+   "werf": false,
    "x": 83.19,
    "y": 3.0,
    "z": -166.88,
@@ -147,6 +153,7 @@
   {
    "venue": "FLFL",
    "kind": "table",
+   "werf": false,
    "x": 80.14,
    "y": 3.0,
    "z": -165.25,
@@ -159,9 +166,10 @@
   {
    "venue": "FLFL",
    "kind": "table",
-   "x": 82.14,
+   "werf": false,
+   "x": 85.14,
    "y": 3.0,
-   "z": -162.25,
+   "z": -155.25,
    "file": "t_005.png",
    "alts": [
     "t_005.png",
@@ -190,9 +198,10 @@
   {
    "venue": "FLFL",
    "kind": "table",
-   "x": 83.14,
+   "werf": false,
+   "x": 77.14,
    "y": 3.0,
-   "z": -158.25,
+   "z": -145.25,
    "file": "t_032.png",
    "alts": [
     "t_032.png",
@@ -222,18 +231,19 @@
      -166.08
     ],
     [
-     82.83,
-     -161.42
+     84.44,
+     -156.08
     ],
     [
-     81.44,
-     -163.08
+     75.91,
+     -144.22
     ]
    ]
   },
   {
    "venue": "LOOF",
    "kind": "table",
+   "werf": false,
    "x": 89.48,
    "y": 3.0,
    "z": -207.64,
@@ -246,9 +256,10 @@
   {
    "venue": "LOOF",
    "kind": "table",
-   "x": 97.48,
+   "werf": false,
+   "x": 96.48,
    "y": 3.0,
-   "z": -210.64,
+   "z": -211.64,
    "file": "t_018.png",
    "alts": [
     "t_018.png",
@@ -277,7 +288,8 @@
   {
    "venue": "LOOF",
    "kind": "table",
-   "x": 101.48,
+   "werf": false,
+   "x": 100.48,
    "y": 3.0,
    "z": -211.64,
    "file": "t_035.png",
@@ -287,22 +299,9 @@
    ]
   },
   {
-   "venue": "Vanneau Espresso Utrecht",
-   "kind": "table",
-   "x": 40.4,
-   "y": 3.0,
-   "z": -152.53,
-   "file": "t_032.png",
-   "alts": [
-    "t_032.png",
-    "t_036.png",
-    "t_041.png",
-    "t_045.png"
-   ]
-  },
-  {
    "venue": "Sirtaki",
    "kind": "table",
+   "werf": false,
    "x": 42.48,
    "y": 3.0,
    "z": -142.69,
@@ -315,9 +314,10 @@
   {
    "venue": "Sirtaki",
    "kind": "table",
-   "x": 84.48,
+   "werf": false,
+   "x": 85.48,
    "y": 3.0,
-   "z": -153.69,
+   "z": -150.69,
    "file": "t_018.png",
    "alts": [
     "t_018.png",
@@ -344,53 +344,12 @@
    ]
   },
   {
-   "venue": "Sirtaki",
-   "kind": "table",
-   "x": 85.48,
-   "y": 3.0,
-   "z": -149.69,
-   "file": "t_039.png",
-   "alts": [
-    "t_039.png",
-    "t_048.png"
-   ]
-  },
-  {
-   "venue": "Sirtaki",
-   "kind": "waiter",
-   "x": 85.18,
-   "y": 3.0,
-   "z": -152.86,
-   "file": "t_049.png",
-   "path": [
-    [
-     85.18,
-     -152.86
-    ],
-    [
-     86.18,
-     -148.86
-    ]
-   ]
-  },
-  {
-   "venue": "Paviljoen de Dom",
-   "kind": "table",
-   "x": 14.37,
-   "y": 3.0,
-   "z": -210.03,
-   "file": "t_034.png",
-   "alts": [
-    "t_034.png",
-    "t_043.png"
-   ]
-  },
-  {
    "venue": "Anne&Max",
    "kind": "table",
-   "x": 75.19,
+   "werf": false,
+   "x": 68.19,
    "y": 3.0,
-   "z": -94.72,
+   "z": -103.72,
    "file": "t_037.png",
    "alts": [
     "t_037.png",
@@ -400,9 +359,10 @@
   {
    "venue": "Anne&Max",
    "kind": "table",
-   "x": 68.19,
+   "werf": false,
+   "x": 66.19,
    "y": 3.0,
-   "z": -103.72,
+   "z": -106.72,
    "file": "t_005.png",
    "alts": [
     "t_005.png",
@@ -431,9 +391,10 @@
   {
    "venue": "Anne&Max",
    "kind": "table",
-   "x": 66.19,
+   "werf": false,
+   "x": 85.19,
    "y": 3.0,
-   "z": -106.72,
+   "z": -110.72,
    "file": "t_031.png",
    "alts": [
     "t_031.png",
@@ -445,9 +406,10 @@
   {
    "venue": "Tijm",
    "kind": "table",
-   "x": 62.92,
+   "werf": false,
+   "x": 78.92,
    "y": 3.0,
-   "z": -107.21,
+   "z": -89.21,
    "file": "t_032.png",
    "alts": [
     "t_032.png",
@@ -459,9 +421,10 @@
   {
    "venue": "Tijm",
    "kind": "table",
-   "x": 76.92,
+   "werf": false,
+   "x": 46.92,
    "y": 3.0,
-   "z": -87.21,
+   "z": -92.21,
    "file": "t_018.png",
    "alts": [
     "t_018.png",
@@ -490,9 +453,10 @@
   {
    "venue": "Tijm",
    "kind": "table",
-   "x": 46.92,
+   "werf": false,
+   "x": 76.92,
    "y": 3.0,
-   "z": -92.21,
+   "z": -86.21,
    "file": "t_034.png",
    "alts": [
     "t_034.png",
@@ -502,39 +466,40 @@
   {
    "venue": "Tijm",
    "kind": "waiter",
-   "x": 64.15,
+   "x": 79.62,
    "y": 3.0,
-   "z": -108.24,
+   "z": -88.38,
    "file": "t_049.png",
    "path": [
     [
-     64.15,
-     -108.24
-    ],
-    [
-     63.62,
-     -106.38
-    ],
-    [
-     62.23,
-     -108.04
-    ],
-    [
-     77.62,
-     -86.38
+     79.62,
+     -88.38
     ],
     [
      47.62,
      -91.38
+    ],
+    [
+     46.23,
+     -93.04
+    ],
+    [
+     78.15,
+     -87.24
+    ],
+    [
+     77.62,
+     -85.38
     ]
    ]
   },
   {
    "venue": "Talud9",
    "kind": "table",
-   "x": 78.67,
+   "werf": false,
+   "x": 59.67,
    "y": 3.0,
-   "z": -84.39,
+   "z": -69.39,
    "file": "t_035.png",
    "alts": [
     "t_035.png",
@@ -542,11 +507,397 @@
    ]
   },
   {
-   "venue": "Talud9",
+   "venue": "Orloff",
    "kind": "table",
-   "x": 80.67,
+   "werf": false,
+   "x": 101.95,
    "y": 3.0,
-   "z": -87.39,
+   "z": -103.15,
+   "file": "t_031.png",
+   "alts": [
+    "t_031.png",
+    "t_038.png",
+    "t_040.png",
+    "t_047.png"
+   ]
+  },
+  {
+   "venue": "Silk Road Utrecht",
+   "kind": "table",
+   "werf": true,
+   "x": -92.8,
+   "y": 0.8,
+   "z": -297.04,
+   "file": "t_027.png",
+   "alts": [
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png"
+   ]
+  },
+  {
+   "venue": "Silk Road Utrecht",
+   "kind": "table",
+   "werf": true,
+   "x": -89.8,
+   "y": 0.8,
+   "z": -299.04,
+   "file": "t_005.png",
+   "alts": [
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png"
+   ]
+  },
+  {
+   "venue": "Silk Road Utrecht",
+   "kind": "waiter",
+   "x": -91.57,
+   "y": 0.8,
+   "z": -298.07,
+   "file": "t_051.png",
+   "path": [
+    [
+     -91.57,
+     -298.07
+    ],
+    [
+     -91.03,
+     -298.01
+    ]
+   ]
+  },
+  {
+   "venue": "Sarban",
+   "kind": "table",
+   "werf": true,
+   "x": -86.51,
+   "y": 0.8,
+   "z": -300.33,
+   "file": "t_020.png",
+   "alts": [
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png"
+   ]
+  },
+  {
+   "venue": "La Cantina Di David",
+   "kind": "table",
+   "werf": true,
+   "x": -229.71,
+   "y": 0.8,
+   "z": -528.95,
+   "file": "t_027.png",
+   "alts": [
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png"
+   ]
+  },
+  {
+   "venue": "La Cantina Di David",
+   "kind": "table",
+   "werf": true,
+   "x": -227.71,
+   "y": 0.8,
+   "z": -525.95,
+   "file": "t_005.png",
+   "alts": [
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png"
+   ]
+  },
+  {
+   "venue": "La Cantina Di David",
+   "kind": "table",
+   "werf": true,
+   "x": -230.71,
+   "y": 0.8,
+   "z": -520.95,
+   "file": "t_016.png",
+   "alts": [
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png"
+   ]
+  },
+  {
+   "venue": "Balkan Grill Boro",
+   "kind": "table",
+   "werf": true,
+   "x": -235.05,
+   "y": 0.8,
+   "z": -587.96,
+   "file": "t_013.png",
+   "alts": [
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png"
+   ]
+  },
+  {
+   "venue": "Balkan Grill Boro",
+   "kind": "table",
+   "werf": true,
+   "x": -236.05,
+   "y": 0.8,
+   "z": -581.96,
+   "file": "t_018.png",
+   "alts": [
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png"
+   ]
+  },
+  {
+   "venue": "Balkan Grill Boro",
+   "kind": "table",
+   "werf": true,
+   "x": -234.05,
+   "y": 0.8,
+   "z": -595.96,
+   "file": "t_023.png",
+   "alts": [
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png"
+   ]
+  },
+  {
+   "venue": "Club Maggy",
+   "kind": "table",
+   "werf": true,
+   "x": -83.54,
+   "y": 0.8,
+   "z": -301.83,
+   "file": "t_013.png",
+   "alts": [
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png"
+   ]
+  },
+  {
+   "venue": "Kimmade",
+   "kind": "table",
+   "werf": true,
+   "x": -234.34,
+   "y": 0.8,
+   "z": -604.27,
+   "file": "t_020.png",
+   "alts": [
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png"
+   ]
+  },
+  {
+   "venue": "Kimmade",
+   "kind": "table",
+   "werf": true,
+   "x": -234.34,
+   "y": 0.8,
+   "z": -608.27,
    "file": "t_025.png",
    "alts": [
     "t_025.png",
@@ -573,37 +924,108 @@
    ]
   },
   {
-   "venue": "Talud9",
+   "venue": "Kimmade",
    "kind": "table",
-   "x": 51.67,
-   "y": 3.0,
-   "z": -84.39,
-   "file": "t_039.png",
-   "alts": [
-    "t_039.png",
-    "t_048.png"
-   ]
-  },
-  {
-   "venue": "Orloff",
-   "kind": "table",
-   "x": 101.95,
-   "y": 3.0,
-   "z": -103.15,
-   "file": "t_031.png",
-   "alts": [
-    "t_031.png",
-    "t_038.png",
-    "t_040.png",
-    "t_047.png"
-   ]
-  },
-  {
-   "venue": "Orloff",
-   "kind": "table",
-   "x": 78.95,
+   "werf": true,
+   "x": -232.34,
    "y": 0.8,
-   "z": -61.15,
+   "z": -611.27,
+   "file": "t_030.png",
+   "alts": [
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png"
+   ]
+  },
+  {
+   "venue": "River Kwai",
+   "kind": "table",
+   "werf": true,
+   "x": 80.05,
+   "y": 0.8,
+   "z": -6.45,
+   "file": "t_020.png",
+   "alts": [
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png"
+   ]
+  },
+  {
+   "venue": "Chillz",
+   "kind": "table",
+   "werf": true,
+   "x": 103.38,
+   "y": 0.8,
+   "z": 106.79,
+   "file": "t_027.png",
+   "alts": [
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png"
+   ]
+  },
+  {
+   "venue": "Chillz",
+   "kind": "table",
+   "werf": true,
+   "x": 104.38,
+   "y": 0.8,
+   "z": 110.79,
    "file": "t_005.png",
    "alts": [
     "t_005.png",
@@ -627,6 +1049,38 @@
     "t_029.png",
     "t_030.png",
     "t_004.png"
+   ]
+  },
+  {
+   "venue": "Chillz",
+   "kind": "table",
+   "werf": true,
+   "x": 106.38,
+   "y": 0.8,
+   "z": 113.79,
+   "file": "t_016.png",
+   "alts": [
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png"
    ]
   }
  ]

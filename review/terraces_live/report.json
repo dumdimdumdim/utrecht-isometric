@@ -9,79 +9,121 @@
   {
    "venue": "Badabing",
    "file": "review/terraces_live/00.png",
-   "drawn": 15,
-   "hiddenPx": 481,
-   "totalPx": 11613
+   "drawn": 13,
+   "hiddenPx": 377,
+   "totalPx": 10315
   },
   {
    "venue": "Lebowski",
    "file": "review/terraces_live/01.png",
-   "drawn": 15,
-   "hiddenPx": 560,
-   "totalPx": 11985
+   "drawn": 13,
+   "hiddenPx": 396,
+   "totalPx": 10315
   },
   {
    "venue": "FLFL",
    "file": "review/terraces_live/02.png",
-   "drawn": 15,
-   "hiddenPx": 588,
-   "totalPx": 11870
+   "drawn": 14,
+   "hiddenPx": 420,
+   "totalPx": 11246
   },
   {
    "venue": "LOOF",
    "file": "review/terraces_live/03.png",
-   "drawn": 13,
-   "hiddenPx": 395,
-   "totalPx": 10493
-  },
-  {
-   "venue": "Vanneau Espresso Utrecht",
-   "file": "review/terraces_live/04.png",
-   "drawn": 8,
-   "hiddenPx": 130,
-   "totalPx": 7618
+   "drawn": 11,
+   "hiddenPx": 404,
+   "totalPx": 9578
   },
   {
    "venue": "Sirtaki",
-   "file": "review/terraces_live/05.png",
-   "drawn": 8,
-   "hiddenPx": 16,
-   "totalPx": 7408
-  },
-  {
-   "venue": "Paviljoen de Dom",
-   "file": "review/terraces_live/06.png",
-   "drawn": 1,
-   "hiddenPx": 143,
-   "totalPx": 1035
+   "file": "review/terraces_live/04.png",
+   "drawn": 6,
+   "hiddenPx": 10,
+   "totalPx": 5330
   },
   {
    "venue": "Anne&Max",
-   "file": "review/terraces_live/07.png",
-   "drawn": 12,
-   "hiddenPx": 191,
-   "totalPx": 10287
+   "file": "review/terraces_live/05.png",
+   "drawn": 10,
+   "hiddenPx": 94,
+   "totalPx": 8532
   },
   {
    "venue": "Tijm",
-   "file": "review/terraces_live/08.png",
-   "drawn": 12,
-   "hiddenPx": 192,
-   "totalPx": 10405
+   "file": "review/terraces_live/06.png",
+   "drawn": 9,
+   "hiddenPx": 89,
+   "totalPx": 7654
   },
   {
    "venue": "Talud9",
-   "file": "review/terraces_live/09.png",
-   "drawn": 12,
-   "hiddenPx": 166,
-   "totalPx": 10287
+   "file": "review/terraces_live/07.png",
+   "drawn": 7,
+   "hiddenPx": 52,
+   "totalPx": 5662
   },
   {
    "venue": "Orloff",
+   "file": "review/terraces_live/08.png",
+   "drawn": 7,
+   "hiddenPx": 14,
+   "totalPx": 5883
+  },
+  {
+   "venue": "Silk Road Utrecht",
+   "file": "review/terraces_live/09.png",
+   "drawn": 5,
+   "hiddenPx": 152,
+   "totalPx": 2560
+  },
+  {
+   "venue": "Sarban",
    "file": "review/terraces_live/10.png",
-   "drawn": 9,
-   "hiddenPx": 19,
-   "totalPx": 7448
+   "drawn": 5,
+   "hiddenPx": 152,
+   "totalPx": 2766
+  },
+  {
+   "venue": "La Cantina Di David",
+   "file": "review/terraces_live/11.png",
+   "drawn": 3,
+   "hiddenPx": 9,
+   "totalPx": 2252
+  },
+  {
+   "venue": "Balkan Grill Boro",
+   "file": "review/terraces_live/12.png",
+   "drawn": 7,
+   "hiddenPx": 0,
+   "totalPx": 4886
+  },
+  {
+   "venue": "Club Maggy",
+   "file": "review/terraces_live/13.png",
+   "drawn": 5,
+   "hiddenPx": 137,
+   "totalPx": 2870
+  },
+  {
+   "venue": "Kimmade",
+   "file": "review/terraces_live/14.png",
+   "drawn": 6,
+   "hiddenPx": 0,
+   "totalPx": 4147
+  },
+  {
+   "venue": "River Kwai",
+   "file": "review/terraces_live/15.png",
+   "drawn": 1,
+   "hiddenPx": 114,
+   "totalPx": 675
+  },
+  {
+   "venue": "Chillz",
+   "file": "review/terraces_live/16.png",
+   "drawn": 3,
+   "hiddenPx": 0,
+   "totalPx": 2354
   }
  ]
 }

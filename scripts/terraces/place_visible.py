@@ -37,7 +37,8 @@ MAX_R = 25.0                    # m from the venue point
 GROUPS, SPACING = 3, 3.2
 RES = 0.5                       # raster cell, m
 HALF_W = 1.3                    # half sprite width on screen, m
-TOPS = (0.3, 1.5, 2.8)          # heights above ground tested along each ray, m
+TOPS = (0.3, 1.5, 2.8)
+LOW_TOPS = (0.3, 1.4)          # wharf: tables without parasols (low, so more of them stay visible)          # heights above ground tested along each ray, m
 CLEAR = 0.7                     # free radius around a spot (no building / water / wharf edge)
 
 
@@ -65,6 +66,20 @@ for e in json.load(open('data/processed/osm_cafes_raw.json'))['elements']:
 print('outdoor venues inside the Singel:', len(venues))
 venues.sort(key=lambda v: math.hypot(v['x'] - START[0], v['z'] - START[1]))
 venues = venues[:SAMPLE]
+# wharf venues (owner, 2026-12-16): cafés and restaurants in the Oudegracht wharf cellars,
+# address 'Oudegracht aan de Werf'; nearly all have a wharf terrace, tagged or not.
+# Their tables go on the wharf itself (+0.8 m NAP), never up on the street.
+seen = {v['id'] for v in venues}
+for e in json.load(open('data/processed/osm_cafes_raw.json'))['elements']:
+    t = e['tags']
+    if 'aan de werf' not in (t.get('addr:street') or '').lower() or f"{e['type']}/{e['id']}" in seen:
+        continue
+    lat = e.get('lat', e.get('center', {}).get('lat')); lon = e.get('lon', e.get('center', {}).get('lon'))
+    x, z = sc(*to_rd.transform(lon, lat))
+    venues.append(dict(id=f"{e['type']}/{e['id']}", name=t.get('name', ''), amenity=t['amenity'], x=x, z=z, werf=True))
+for v in venues:
+    v.setdefault('werf', False)
+print('venues:', len(venues), '| on the wharf:', sum(v['werf'] for v in venues))
 
 # --- raster extent --------------------------------------------------------
 vx = [v['x'] for v in venues]; vz = [v['z'] for v in venues]
@@ -186,10 +201,10 @@ def depth_px(px, py):
     return None if t is None else t[int(py) - ty * 512, int(px) - tx * 512]
 
 
-def visible_depth(x, z, y0):
+def visible_depth(x, z, y0, tops=TOPS):
     """True/False from the depth tiles, None where they are missing"""
     for side in (-HALF_W, 0.0, HALF_W):
-        for dy in TOPS:
+        for dy in tops:
             p = np.array([x + right[0] * side, y0 + dy, z + right[2] * side]) - C
             px, py = DW / 2 + p @ right * DS, DH / 2 - p @ UP * DS
             sd = depth_px(px, py)
@@ -200,12 +215,13 @@ def visible_depth(x, z, y0):
     return True
 
 
-def visible(x, z, y0):
-    vd = visible_depth(x, z, y0)
+def visible(x, z, y0, tops=None):
+    tops = tops or TOPS
+    vd = visible_depth(x, z, y0, tops)
     if vd is not None:
         return vd
     for side in (-HALF_W, 0.0, HALF_W):
-        for dy in TOPS:
+        for dy in tops:
             p = np.array([x + right[0] * side, y0 + dy, z + right[2] * side])
             q = p[None, :] + STEP
             i, j, ok = cell(q[:, 0], q[:, 2])
@@ -258,6 +274,28 @@ WAITER = list(range(49, 55))
 from scipy.ndimage import distance_transform_edt
 FD = distance_transform_edt(B <= 0) * RES
 FACADE_M = 2.8
+# narrow streets: tables along one wall only (owner, 2026-12-16). Street width at a spot =
+# distance to its own wall + free run across, away from that wall, to the next building.
+NARROW_M = 10.0
+ALLEY_M = 5.5          # very narrow alleys: no tables at all (owner, 2026-12-16)
+GZ, GX = np.gradient(FD)
+
+
+def across(gx, gz):
+    """(width m, unit vector away from the nearest wall)"""
+    ci, cj, _ = cell(np.array([gx]), np.array([gz]))
+    ax, az = GX[cj[0], ci[0]], GZ[cj[0], ci[0]]
+    n = math.hypot(ax, az)
+    if n < 1e-6:
+        return 99.0, (0.0, 0.0)
+    ax, az = ax / n, az / n
+    for t in np.arange(0.5, 20.0, RES):
+        i2, j2, ok = cell(np.array([gx + ax * t]), np.array([gz + az * t]))
+        if not ok[0]:
+            break
+        if B[j2[0], i2[0]] > 0:
+            return FD[cj[0], ci[0]] + t, (ax, az)
+    return 99.0, (ax, az)
 # animation variants (owner: every ~5 s a table changes, as if guests come and go).
 # Parasol tables only swap within one parasol colour; tables without parasol swap
 # among the people tables and the empty furnished ones.
@@ -271,12 +309,14 @@ for vi, v in enumerate(venues):
     for gx in np.arange(v['x'] - MAX_R, v['x'] + MAX_R + 0.01, 1.0):
         for gz in np.arange(v['z'] - MAX_R, v['z'] + MAX_R + 0.01, 1.0):
             dist = math.hypot(gx - v['x'], gz - v['z'])
-            if dist > MAX_R or not pave_u.contains(Point(gx, gz)):
+            if dist > MAX_R + (5 if v['werf'] else 0) or not pave_u.contains(Point(gx, gz)):
                 continue
             i, j, ok = cell(np.array([gx]), np.array([gz]))
             if not ok[0]:
                 continue
             y0 = float(G[j[0], i[0]])
+            if v['werf'] != (y0 < 2.0):          # wharf venues on the wharf, street venues on the street
+                continue
             cands.append((dist, gx, gz, y0))
     cands.sort()
     chosen, tested, n_vis = [], 0, 0
@@ -288,18 +328,29 @@ for vi, v in enumerate(venues):
             continue
         tested += 1
         ci, cj, _ = cell(np.array([gx]), np.array([gz]))
-        if FD[cj[0], ci[0]] > FACADE_M:
-            continue
-        if not clear(gx, gz, y0) or not visible(gx, gz, y0):
+        if not v['werf']:
+            if FD[cj[0], ci[0]] > FACADE_M:
+                continue
+            wid, (ax, az) = across(gx, gz)
+            if wid < ALLEY_M:
+                continue
+            if wid < NARROW_M and any(it.get('kind') == 'table' and not it.get('werf') and
+                                      math.hypot(it['x'] - gx, it['z'] - gz) < 16 and
+                                      (it['x'] - gx) * ax + (it['z'] - gz) * az > 2.5 for it in items):
+                continue                          # the other wall of a narrow street is taken
+            if wid < NARROW_M and any(math.hypot(c[1] - gx, c[2] - gz) < 16 and
+                                      (c[1] - gx) * ax + (c[2] - gz) * az > 2.5 for c in chosen):
+                continue
+        if not clear(gx, gz, y0) or not visible(gx, gz, y0, LOW_TOPS if v['werf'] else None):
             continue
         n_vis += 1
         chosen.append((dist, gx, gz, y0))
     for k, (dist, gx, gz, y0) in enumerate(chosen):
-        if k % 2 == 0:
+        if k % 2 == 0 and not v['werf']:
             alts = PARASOL_SETS[(vi * 3 + k) % len(PARASOL_SETS)]
         else:
             alts = PEOPLE_ALTS[(vi * 7 + k * 5) % len(PEOPLE_ALTS):] + PEOPLE_ALTS[:(vi * 7 + k * 5) % len(PEOPLE_ALTS)]
-        items.append(dict(venue=v['name'], kind='table', x=round(gx, 2), y=round(y0, 2), z=round(gz, 2),
+        items.append(dict(venue=v['name'], kind='table', werf=v['werf'], x=round(gx, 2), y=round(y0, 2), z=round(gz, 2),
                           file=FILE(alts[0]), alts=[FILE(a) for a in alts]))
     if chosen and vi % 2 == 0:            # a waiter at every second venue, walking between its tables
         stops = []
@@ -316,7 +367,7 @@ for vi, v in enumerate(venues):
     report.append(dict(venue=v['name'], amenity=v['amenity'], x=round(v['x'], 1), z=round(v['z'], 1),
                        candidates=len(cands), groups=len(chosen),
                        nearest_m=round(chosen[0][0], 1) if chosen else None,
-                       on_wharf=bool(chosen and chosen[0][3] < 2)))
+                       wharf_venue=v['werf'], on_wharf=bool(chosen and chosen[0][3] < 2)))
     print(f"  {v['name'][:34]:34s} cands {len(cands):4d}  groups {len(chosen)}  "
           f"{'at ' + str(round(chosen[0][0], 1)) + ' m' if chosen else 'NONE visible'}")
 
@@ -325,4 +376,6 @@ SHEET_PX_PER_M = 143 / 2.2      # the waiter (143 sheet px) as tall as a door, 2
 json.dump({'pxPerM': round(SHEET_PX_PER_M, 2), 'base': 'sprites/terraces/', 'items': items},
           open('public/data/terraces.json', 'w'), ensure_ascii=False, indent=1)
 json.dump(report, open('data/processed/terraces_visible.json', 'w'), ensure_ascii=False, indent=1)
+wr = [r for r in report if r['wharf_venue']]
+print('wharf venues with tables:', sum(1 for r in wr if r['groups']), 'of', len(wr))
 print('items:', len(items), '| venues with a terrace:', sum(1 for r in report if r['groups']), 'of', len(report))
