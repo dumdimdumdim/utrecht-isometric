@@ -1,0 +1,1125 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/26780765",
+    "name": "Kafé België",
+    "amenity": "pub",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.18,
+     -5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/26943470",
+    "name": "'t Oude Pothuys",
+    "amenity": "pub",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     135.49,
+     -319.73
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/27467409",
+    "name": "De Drie Dorstige Herten",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     241.73,
+     -198.73
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/101440590",
+    "name": "Ulu",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     210.87,
+     682.05
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/665876166",
+    "name": "Florin Utrecht",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     281.89,
+     462.86
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/665876172",
+    "name": "Hemel & Aarde",
+    "amenity": "restaurant",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     211.26,
+     376.77
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/874352422",
+    "name": "Kluts",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     205.51,
+     235.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/874354495",
+    "name": "Zala's",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     187.08,
+     78.47
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/877812516",
+    "name": "DomCafé",
+    "amenity": "cafe",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     187.1,
+     178.51
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1150972563",
+    "name": "Bakkerswinkel Utrecht",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     259.23,
+     687.54
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1653511239",
+    "name": "Daebak Korean BBQ",
+    "amenity": "restaurant",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     116.9,
+     -46.95
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1691960898",
+    "name": "Café-Restaurant Terroir",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     322.78,
+     -347.49
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1692024209",
+    "name": "Jus en Pepper",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     269.6,
+     -275.77
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1725237106",
+    "name": "De Rechtbank",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     188.37,
+     -4.17
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1763570912",
+    "name": "Blackbird",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     127.84,
+     -84.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1763570916",
+    "name": "Cafca — Coffee, Design, Books & Vintage",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     176.6,
+     -297.28
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1870094188",
+    "name": "Djakarta",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     411.5,
+     575.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1915103049",
+    "name": "Café DeRat",
+    "amenity": "pub",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     43.3,
+     -346.54
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1941067850",
+    "name": "Pand 33",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     292.43,
+     -38.03
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1953430547",
+    "name": "Café de Morgenster",
+    "amenity": "bar",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     164.08,
+     -454.11
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2114930482",
+    "name": "Tilt !",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     399.82,
+     631.34
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2114937232",
+    "name": "Café de Stad",
+    "amenity": "pub",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     397.31,
+     621.93
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2159748309",
+    "name": "De Ontdekking",
+    "amenity": "cafe",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     230.6,
+     684.33
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2254985634",
+    "name": "Villa Orloff",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     453.15,
+     415.71
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2254994280",
+    "name": "Feestcafé de Kneus",
+    "amenity": "bar",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     440.75,
+     417.31
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2254994281",
+    "name": "Vivid",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     356.7,
+     428.94
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2255005263",
+    "name": "Ginny",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     425.44,
+     418.77
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2255021654",
+    "name": "'t Pandje",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     348.29,
+     430.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2255032424",
+    "name": "Beuntjes Feestcafé",
+    "amenity": "bar",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     405.85,
+     421.62
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2255048632",
+    "name": "Grand Café De Vrienden",
+    "amenity": "bar",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     347.66,
+     449.29
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2255093120",
+    "name": "Rosie",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     409.0,
+     590.03
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2302450336",
+    "name": "Lageto",
+    "amenity": "restaurant",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     401.63,
+     441.23
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2610906187",
+    "name": "B.I.T.O.N.",
+    "amenity": "bar",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     415.9,
+     550.09
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2672283852",
+    "name": "Maneki",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     600.51,
+     415.22
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2672286743",
+    "name": "Fiore",
+    "amenity": "cafe",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     589.66,
+     417.62
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2672287036",
+    "name": "Torii",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     601.31,
+     388.07
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2681373902",
+    "name": "Carioca Brazilian Restaurant",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     368.12,
+     -424.89
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683724414",
+    "name": "La Fortuna",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     121.83,
+     -325.92
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683724465",
+    "name": "Pizza'dam",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.57,
+     -352.67
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683724476",
+    "name": "Zizo",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     134.35,
+     -326.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683759695",
+    "name": "Le Clochard",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     443.68,
+     10.84
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683760044",
+    "name": "Héron",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     513.26,
+     -120.29
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683946381",
+    "name": "Champions Sports & Grill",
+    "amenity": "restaurant",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     118.24,
+     -247.13
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683946437",
+    "name": "Restaurant 273",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     126.83,
+     -289.76
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684077220",
+    "name": "De Goedheyd",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     215.22,
+     -53.38
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684077434",
+    "name": "Kong Izakaya",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     216.4,
+     -136.44
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684299816",
+    "name": "Popo",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     341.13,
+     430.75
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684299921",
+    "name": "Restaurant Maeve",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     298.12,
+     365.34
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684300451",
+    "name": "Ndujame",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     115.69,
+     -35.98
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684300465",
+    "name": "Nón Lá",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     115.98,
+     -40.23
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684300491",
+    "name": "LUCA IJssalon",
+    "amenity": "ice_cream",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     372.09,
+     427.01
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684300549",
+    "name": "Gilo's",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     377.7,
+     424.62
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684300688",
+    "name": "Cupp",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     398.92,
+     422.73
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684300939",
+    "name": "Mick O'Connells",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     188.98,
+     378.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684301226",
+    "name": "Madeleine",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     122.02,
+     86.65
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709503949",
+    "name": "Santa Lucia",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     361.93,
+     447.72
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709504776",
+    "name": "De Potdeksel",
+    "amenity": "pub",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     407.38,
+     598.61
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709505144",
+    "name": "Napoli Pizza",
+    "amenity": "restaurant",
+    "outdoor_seating": "no"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     411.67,
+     440.79
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709630620",
+    "name": "Blendhouse",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     205.71,
+     683.17
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709630839",
+    "name": "Dodici",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     293.25,
+     682.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709630933",
+    "name": "Pampalini",
+    "amenity": "cafe",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     300.4,
+     681.22
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2709631098",
+    "name": "Kasvio",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     320.81,
+     677.45
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/3085991332",
+    "name": "Espressobar Lodewijk",
+    "amenity": "cafe",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     265.5,
+     622.57
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/4606959499",
+    "name": "Union House",
+    "amenity": "restaurant",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     108.68,
+     -199.09
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/11074882105",
+    "name": "Chillz",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     98.38,
+     -108.79
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/12007581752",
+    "name": "Anne&Max",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     179.05,
+     275.23
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/12512311501",
+    "name": "Maracuya",
+    "amenity": "cafe",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     125.55,
+     -208.57
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/13375096663",
+    "name": "Knock Out Comedy Club",
+    "amenity": "cafe",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     87.35,
+     -91.14
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/13543740065",
+    "name": "The Fools Cocktail Bar",
+    "amenity": "bar",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     155.91,
+     -56.61
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/262473054",
+    "name": "Museumcafé Ginkgo",
+    "amenity": "cafe",
+    "outdoor_seating": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     410.04,
+     -432.92
+    ]
+   }
+  }
+ ]
+}
