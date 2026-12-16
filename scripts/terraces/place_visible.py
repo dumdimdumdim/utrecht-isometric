@@ -77,8 +77,21 @@ for e in json.load(open('data/processed/osm_cafes_raw.json'))['elements']:
     lat = e.get('lat', e.get('center', {}).get('lat')); lon = e.get('lon', e.get('center', {}).get('lon'))
     x, z = sc(*to_rd.transform(lon, lat))
     venues.append(dict(id=f"{e['type']}/{e['id']}", name=t.get('name', ''), amenity=t['amenity'], x=x, z=z, werf=True))
+# big terrace areas named by the owner (2026-12-16): filled with rows of tables.
+#   neude: the west half of the Neude square (BGT voetpad 2000 m2, x -106..-67), Kalis / Luifel side
+#   tolsteeg: between the Herman Berkien statue and café Ledig Erf (Tolsteegbrug)
+#   archief: the courtyard of Expo Het Utrechts Archief (Hamburgerstraat 28); open ground, any BGT class
+#   (Domtoren - Sweet Bledi corner: Sweet Bledi not found in OSM / Nominatim, waiting for the owner)
+AREAS = [
+    dict(name='Neude (Kalis)', x=-92.0, z=-452.0, r=30.0, half=('x<', -86.0), any_ground=False, poly_at=(-84.0, -456.0)),
+    dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', x=258.0, z=822.0, r=16.0, half=None, any_ground=False),
+    dict(name='Het Utrechts Archief - Expo', x=201.7, z=3.1, r=22.0, half=None, any_ground=True),
+]
+for a in AREAS:
+    venues.append(dict(id='area/' + a['name'], name=a['name'], amenity='area', x=a['x'], z=a['z'], werf=False, area=a))
 for v in venues:
     v.setdefault('werf', False)
+    v.setdefault('area', None)
 print('venues:', len(venues), '| on the wharf:', sum(v['werf'] for v in venues))
 
 # --- raster extent --------------------------------------------------------
@@ -208,7 +221,7 @@ def visible_depth(x, z, y0, tops=TOPS):
             p = np.array([x + right[0] * side, y0 + dy, z + right[2] * side]) - C
             px, py = DW / 2 + p @ right * DS, DH / 2 - p @ UP * DS
             sd = depth_px(px, py)
-            if sd is None:
+            if sd is None or sd <= DM['min'] + 1e-6:   # 0 = clamped: beyond the encoded range, unknown
                 return None
             if sd > p @ d + 0.8:
                 return False
@@ -262,6 +275,9 @@ for f in json.load(open('data/raw/bgt/onbegroeidterreindeel.geojson'))['features
         pave.append(g)
 pave.append(werf.intersection(box))   # Oudegracht wharves: the classic terraces
 pave_u = prep(unary_union(pave).difference(unary_union(water)))
+road_u = prep(unary_union([sc_geom(shape(f['geometry'])) for f in json.load(open('data/raw/bgt/wegdeel.geojson'))['features']
+                           if f['properties'].get('eind_registratie') is None and shape(f['geometry']).intersects(
+                               Polygon([(X0 + OX, -Z0 + OY), (X1 + OX, -Z0 + OY), (X1 + OX, -Z1 + OY), (X0 + OX, -Z1 + OY)]))]))
 print('pavement polygons:', len(pave))
 
 idx = json.load(open('public/sprites/terraces/index.json'))
@@ -305,6 +321,47 @@ FILE = lambda i: idx[i]['file']
 
 items, report = [], []
 for vi, v in enumerate(venues):
+    if v['area']:
+        a = v['area']; chosen = []
+        if a.get('poly_at'):
+            a['poly'] = next(g for g in pave if g.contains(Point(*a['poly_at'])))
+        for gx in np.arange(a['x'] - a['r'], a['x'] + a['r'] + 0.01, 2.8):
+            for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 2.8):
+                if math.hypot(gx - a['x'], gz - a['z']) > a['r']:
+                    continue
+                if a['half'] and not gx < a['half'][1]:
+                    continue
+                if a.get('poly_at') and not a['poly'].contains(Point(gx, gz)):
+                    continue                     # only the square itself
+                if not a['any_ground'] and not pave_u.contains(Point(gx, gz)):
+                    continue
+                if a['any_ground'] and road_u.contains(Point(gx, gz)):
+                    continue                     # courtyard: off the streets
+                i, j, ok = cell(np.array([gx]), np.array([gz]))
+                if not ok[0] or B[j[0], i[0]] > 0:
+                    continue
+                y0 = float(G[j[0], i[0]])
+                if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < 2.6 for it in items):
+                    continue
+                if clear(gx, gz, y0) and visible(gx, gz, y0):
+                    chosen.append((0.0, gx, gz, y0))
+        for k, (_, gx, gz, y0) in enumerate(chosen):
+            if (k + vi) % 3 == 0:
+                alts = PARASOL_SETS[(k * 5 + vi) % len(PARASOL_SETS)]
+            else:
+                alts = PEOPLE_ALTS[(k * 7) % len(PEOPLE_ALTS):] + PEOPLE_ALTS[:(k * 7) % len(PEOPLE_ALTS)]
+            items.append(dict(venue=v['name'], kind='table', werf=False, x=round(gx, 2), y=round(y0, 2), z=round(gz, 2),
+                              file=FILE(alts[0]), alts=[FILE(q) for q in alts]))
+        for w in range(min(3, len(chosen) // 6)):   # waiters walking among the tables
+            stops = [[round(c[1] + right[0] * 1.4, 2), round(c[2] + right[2] * 1.4, 2)] for c in chosen[w::max(1, len(chosen) // 4)]][:5]
+            stops = [st for st in stops if clear(st[0], st[1], chosen[0][3]) and visible(st[0], st[1], chosen[0][3])]
+            if len(stops) >= 2:
+                items.append(dict(venue=v['name'], kind='waiter', x=stops[0][0], y=round(chosen[0][3], 2), z=stops[0][1],
+                                  file=FILE(WAITER[(vi + w) % len(WAITER)]), path=stops))
+        report.append(dict(venue=v['name'], amenity='area', x=v['x'], z=v['z'], candidates=0, groups=len(chosen),
+                           nearest_m=0, wharf_venue=False, on_wharf=False))
+        print(f"  AREA {v['name'][:40]:40s} tables {len(chosen)}")
+        continue
     cands = []
     for gx in np.arange(v['x'] - MAX_R, v['x'] + MAX_R + 0.01, 1.0):
         for gz in np.arange(v['z'] - MAX_R, v['z'] + MAX_R + 0.01, 1.0):

@@ -313,10 +313,10 @@
   "x": -213.3,
   "z": -307.0,
   "candidates": 330,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 3,
+  "nearest_m": 19.0,
   "wharf_venue": true,
-  "on_wharf": false
+  "on_wharf": true
  },
  {
   "venue": "Beers & Barrels",
@@ -324,10 +324,10 @@
   "x": -217.8,
   "z": -311.8,
   "candidates": 337,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 2,
+  "nearest_m": 23.1,
   "wharf_venue": true,
-  "on_wharf": false
+  "on_wharf": true
  },
  {
   "venue": "Los Argentinos",
@@ -357,10 +357,10 @@
   "x": -221.4,
   "z": -358.6,
   "candidates": 425,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 3,
+  "nearest_m": 3.0,
   "wharf_venue": true,
-  "on_wharf": false
+  "on_wharf": true
  },
  {
   "venue": "Lust109",
@@ -368,10 +368,10 @@
   "x": -218.5,
   "z": -369.4,
   "candidates": 393,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 3,
+  "nearest_m": 2.2,
   "wharf_venue": true,
-  "on_wharf": false
+  "on_wharf": true
  },
  {
   "venue": "Il Pozzo",
@@ -390,10 +390,10 @@
   "x": -221.0,
   "z": -316.2,
   "candidates": 327,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 2,
+  "nearest_m": 21.0,
   "wharf_venue": true,
-  "on_wharf": false
+  "on_wharf": true
  },
  {
   "venue": "Club Maggy",
@@ -434,10 +434,10 @@
   "x": -223.0,
   "z": -321.9,
   "candidates": 340,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 1,
+  "nearest_m": 20.1,
   "wharf_venue": true,
-  "on_wharf": false
+  "on_wharf": true
  },
  {
   "venue": "River Kwai",
@@ -478,9 +478,42 @@
   "x": -222.8,
   "z": -341.3,
   "candidates": 457,
-  "groups": 0,
-  "nearest_m": null,
+  "groups": 1,
+  "nearest_m": 26.2,
   "wharf_venue": true,
+  "on_wharf": true
+ },
+ {
+  "venue": "Neude (Kalis)",
+  "amenity": "area",
+  "x": -92.0,
+  "z": -452.0,
+  "candidates": 0,
+  "groups": 86,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Tolsteeg (Herman Berkien - Ledig Erf)",
+  "amenity": "area",
+  "x": 258.0,
+  "z": 822.0,
+  "candidates": 0,
+  "groups": 24,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Het Utrechts Archief - Expo",
+  "amenity": "area",
+  "x": 201.7,
+  "z": 3.1,
+  "candidates": 0,
+  "groups": 50,
+  "nearest_m": 0,
+  "wharf_venue": false,
   "on_wharf": false
  }
 ]

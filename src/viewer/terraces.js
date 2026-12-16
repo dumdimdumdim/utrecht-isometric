@@ -65,6 +65,7 @@ export function createTerraceLayer(canvas, getState, manifest) {
     const o = ((Math.floor(py) - ty * TILE) * TILE + (Math.floor(px) - tx * TILE)) * 4;
     const v = e.data[o] * 65536 + e.data[o + 1] * 256 + e.data[o + 2];
     if (v >= SENTINEL) return -Infinity;
+    if (v === 0) return null;                  // clamped at the range minimum: unknown
     return depthMeta.min + (v / SENTINEL) * (depthMeta.max - depthMeta.min);
   }
 

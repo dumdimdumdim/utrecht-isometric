@@ -10,7 +10,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.css': 'text/css', '.bin': 'application/octet-stream' };
 const data = JSON.parse(fs.readFileSync('public/data/terraces.json', 'utf8'));
 const venues = [];
-for (const it of data.items) if (!venues.find(v => v.venue === it.venue)) venues.push(it);
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;   // e.g. ONLY=Neude,Tolsteeg
+for (const it of data.items) if (!venues.find(v => v.venue === it.venue) && (!ONLY || ONLY.some(o => it.venue.includes(o)))) {
+  const own = data.items.filter(q => q.venue === it.venue);   // centre on the middle of the venue's tables
+  venues.push({ ...it, x: own.reduce((a, q) => a + q.x, 0) / own.length, z: own.reduce((a, q) => a + q.z, 0) / own.length });
+}
 fs.mkdirSync('review/terraces_live', { recursive: true });
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 760, height: 520 }, deviceScaleFactor: 1 });
