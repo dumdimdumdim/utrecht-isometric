@@ -1,0 +1,304 @@
+"""Café terraces, visible placement (redo of place_street.py).
+
+Fixes two errors of the earlier steps:
+  * scene z is -(RD y - 455680) (src/config.js, scripts/bank_sample.py); osm_cafes.py and
+    place_street.py used +(RD y - 455680), so every venue was mirrored north-south and the
+    'inside the Singel' test ran on mirrored points;
+  * depth grows towards the camera (motion.js hides a boat where depth > expected);
+    place_street.py had the sign the other way round.
+
+For each OSM venue with outdoor_seating=yes inside the Singel (the SAMPLE nearest the start
+view), candidate spots are pavement cells (BGT voetpad / voetgangersgebied / woonerf) within
+MAX_R m of the venue. A spot is kept only if a sprite standing there is fully visible: rays
+from points of the sprite (both sides, three heights) towards the camera (+frame.d) must not
+pass below any occluder: 3DBAG roofs (b3_h_dak_70p), the street level (+3.0 m NAP) seen from
+the wharf (+0.8), and street-tree canopies (bomen, 3..12 m). Up to GROUPS table groups per
+venue, nearest the venue first, at least SPACING m apart.
+
+Writes: public/data/terraces.json        (items in scene coords, ground y, sprite file)
+        data/processed/terraces_visible.json (per-venue report)
+Run:    python3 scripts/terraces/place_visible.py   (numpy, PIL, shapely, pyproj)
+"""
+import glob, gzip, json, math, os
+import numpy as np
+from PIL import Image, ImageDraw
+from pyproj import Transformer
+from shapely.geometry import shape, Point, Polygon
+from shapely.ops import unary_union
+from shapely.prepared import prep
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.chdir(ROOT)
+OX, OY = 136680.0, 455680.0
+SAMPLE = 15
+START = (97.5, -175.0)          # painted.html start view (scene x, z)
+STREET_Y, WERF_Y, WATER_Y = 3.0, 0.8, 0.5
+MAX_R = 25.0                    # m from the venue point
+GROUPS, SPACING = 3, 3.2
+RES = 0.5                       # raster cell, m
+HALF_W = 1.3                    # half sprite width on screen, m
+TOPS = (0.3, 1.5, 2.8)          # heights above ground tested along each ray, m
+CLEAR = 0.7                     # free radius around a spot (no building / water / wharf edge)
+
+
+def sc(x, y):
+    return x - OX, -(y - OY)
+
+
+def sc_geom(g):
+    from shapely.affinity import affine_transform
+    return affine_transform(g, [1, 0, 0, -1, -OX, OY])
+
+
+# --- venues -------------------------------------------------------------
+to_rd = Transformer.from_crs(4326, 28992, always_xy=True)
+edge = Polygon(json.load(open('data/processed/singel_inner_edge_auto.geojson'))['geometry']['coordinates'][0])
+venues = []
+for e in json.load(open('data/processed/osm_cafes_raw.json'))['elements']:
+    t = e['tags']
+    if t.get('outdoor_seating') != 'yes':
+        continue
+    lat = e.get('lat', e.get('center', {}).get('lat')); lon = e.get('lon', e.get('center', {}).get('lon'))
+    x, z = sc(*to_rd.transform(lon, lat))
+    if edge.contains(Point(x, z)):
+        venues.append(dict(id=f"{e['type']}/{e['id']}", name=t.get('name', ''), amenity=t['amenity'], x=x, z=z))
+print('outdoor venues inside the Singel:', len(venues))
+venues.sort(key=lambda v: math.hypot(v['x'] - START[0], v['z'] - START[1]))
+venues = venues[:SAMPLE]
+
+# --- raster extent --------------------------------------------------------
+vx = [v['x'] for v in venues]; vz = [v['z'] for v in venues]
+X0, X1 = min(vx) - 60, max(vx) + 220
+Z0, Z1 = min(vz) - 60, max(vz) + 220      # +d points to +x, +z: occluders lie that way
+NX, NZ = int((X1 - X0) / RES) + 1, int((Z1 - Z0) / RES) + 1
+print('raster', NX, 'x', NZ)
+
+
+def to_img(coords):
+    return [((x - X0) / RES, (z - Z0) / RES) for x, z in coords]
+
+
+def fill(draw, g, val):
+    for p in (g.geoms if hasattr(g, 'geoms') else [g]):
+        if p.geom_type != 'Polygon' or p.is_empty:
+            continue
+        draw.polygon(to_img(p.exterior.coords), fill=val)
+        for r in p.interiors:
+            draw.polygon(to_img(r.coords), fill=None)  # holes are rare; ignored
+
+
+box = Polygon([(X0, Z0), (X1, Z0), (X1, Z1), (X0, Z1)])
+
+# ground level: street, then wharf, then water
+ground = Image.new('F', (NX, NZ), STREET_Y); gd = ImageDraw.Draw(ground)
+werf = sc_geom(shape(json.load(open('data/processed/werf.geojson'))['geometry']))
+fill(gd, werf.intersection(box), WERF_Y)
+water = []
+for f in json.load(open('data/raw/bgt/waterdeel.geojson'))['features']:
+    if f['properties'].get('eind_registratie') is not None:   # retired BGT versions
+        continue
+    g = sc_geom(shape(f['geometry']))
+    if g.intersects(box):
+        water.append(g); fill(gd, g.intersection(box), WATER_Y)
+G = np.asarray(ground, np.float32).copy()
+
+# buildings (3DBAG LoD0 footprints, roof 70th percentile)
+bimg = Image.new('F', (NX, NZ), 0.0); bd = ImageDraw.Draw(bimg)
+blds = []
+for fn in sorted(glob.glob('data/raw/3dbag/*.city.json.gz')):
+    j = json.load(gzip.open(fn))
+    s, tr = j['transform']['scale'], j['transform']['translate']
+    V = j['vertices']
+    for o in j['CityObjects'].values():
+        if o['type'] != 'Building':
+            continue
+        a = o.get('attributes', {})
+        h = a.get('b3_h_dak_max')
+        if h is None:
+            continue
+        for geo in o.get('geometry', []):
+            if geo['type'] != 'MultiSurface':
+                continue
+            for surf in geo['boundaries']:
+                ring = [sc(V[i][0] * s[0] + tr[0], V[i][1] * s[1] + tr[1]) for i in surf[0]]
+                if len(ring) < 3:
+                    continue
+                xs = [p[0] for p in ring]; zs = [p[1] for p in ring]
+                if max(xs) < X0 or min(xs) > X1 or max(zs) < Z0 or min(zs) > Z1:
+                    continue
+                blds.append((h, ring))
+blds.sort(key=lambda b: b[0])
+for h, ring in blds:
+    bd.polygon(to_img(ring), fill=float(h))
+B = np.asarray(bimg, np.float32).copy()
+print('buildings in raster:', len(blds))
+
+# street trees: canopy 3..12 m, radius by age
+tree_lo = np.full((NZ, NX), np.inf, np.float32); tree_hi = np.zeros((NZ, NX), np.float32)
+for f in json.load(open('data/raw/bomen/bomen.geojson'))['features']:
+    x, z = sc(*f['geometry']['coordinates'][:2])
+    if not (X0 <= x <= X1 and Z0 <= z <= Z1):
+        continue
+    try:
+        yr = int(f['properties'].get('Plantjaar') or 1990)
+    except ValueError:
+        yr = 1990
+    r = 1.5 if yr >= 2010 else (2.0 if yr >= 1995 else 2.5)   # painted trees are small
+    ci, cj = int((x - X0) / RES), int((z - Z0) / RES); rr = int(r / RES)
+    j0, j1, i0, i1 = max(0, cj - rr), min(NZ, cj + rr + 1), max(0, ci - rr), min(NX, ci + rr + 1)
+    jj, ii = np.mgrid[j0:j1, i0:i1]
+    m = (ii - ci) ** 2 + (jj - cj) ** 2 <= rr * rr
+    sub_lo = tree_lo[j0:j1, i0:i1]; sub_hi = tree_hi[j0:j1, i0:i1]
+    sub_lo[m] = np.minimum(sub_lo[m], STREET_Y + 2.5); sub_hi[m] = np.maximum(sub_hi[m], STREET_Y + 9.0)
+
+# --- visibility -----------------------------------------------------------
+FR = json.load(open('public/tiles_painted_ring/manifest.json'))['frame']
+d = np.array(FR['d']); right = np.array(FR['right'])
+TS = np.arange(0.4, 130.0 / d[1], RES * 0.8)          # ray up to ~130 m above
+STEP = d[None, :] * TS[:, None]
+
+
+def cell(x, z):
+    i = np.floor((x - X0) / RES).astype(int); j = np.floor((z - Z0) / RES).astype(int)
+    ok = (i >= 0) & (i < NX) & (j >= 0) & (j < NZ)
+    return np.clip(i, 0, NX - 1), np.clip(j, 0, NZ - 1), ok
+
+
+# depth tiles of the 3D model (the painting's base), level 5, only around the Dom:
+# where they exist they decide, with the same rule as the boats and the JS layer.
+MAN = json.load(open('public/tiles_painted_ring/manifest.json'))
+DM = MAN['depth']; DL = 5; DK = 2 ** DL; DS = FR['s0'] * DK; DW, DH = FR['W0'] * DK, FR['H0'] * DK
+C = np.array(FR['C']); UP = np.array(FR['up'])
+_dcache = {}
+
+
+def depth_px(px, py):
+    tx, ty = int(px // 512), int(py // 512)
+    if (tx, ty) not in _dcache:
+        fn = f'public/tiles/depth/{DL}/{tx}_{ty}.png'
+        if [tx, ty] in DM['levels'][str(DL)]['tiles'] and os.path.exists(fn):
+            a = np.asarray(Image.open(fn).convert('RGB')).astype(np.int64)
+            v = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]
+            _dcache[(tx, ty)] = np.where(v >= 16777215, -np.inf, DM['min'] + v / 16777215 * (DM['max'] - DM['min']))
+        else:
+            _dcache[(tx, ty)] = None
+    t = _dcache[(tx, ty)]
+    return None if t is None else t[int(py) - ty * 512, int(px) - tx * 512]
+
+
+def visible_depth(x, z, y0):
+    """True/False from the depth tiles, None where they are missing"""
+    for side in (-HALF_W, 0.0, HALF_W):
+        for dy in TOPS:
+            p = np.array([x + right[0] * side, y0 + dy, z + right[2] * side]) - C
+            px, py = DW / 2 + p @ right * DS, DH / 2 - p @ UP * DS
+            sd = depth_px(px, py)
+            if sd is None:
+                return None
+            if sd > p @ d + 0.8:
+                return False
+    return True
+
+
+def visible(x, z, y0):
+    vd = visible_depth(x, z, y0)
+    if vd is not None:
+        return vd
+    for side in (-HALF_W, 0.0, HALF_W):
+        for dy in TOPS:
+            p = np.array([x + right[0] * side, y0 + dy, z + right[2] * side])
+            q = p[None, :] + STEP
+            i, j, ok = cell(q[:, 0], q[:, 2])
+            y = q[:, 1]
+            hit = ok & ((y < B[j, i]) | (y < G[j, i] - 0.05) | ((y > tree_lo[j, i]) & (y < tree_hi[j, i])))
+            if hit.any():
+                return False
+            # the spot itself under a canopy
+    i, j, _ = cell(np.array([x]), np.array([z]))
+    if tree_hi[j[0], i[0]] > 0:
+        return False
+    return True
+
+
+def clear(x, z, y0):
+    """no building, water or level change within CLEAR m"""
+    rr = int(CLEAR / RES)
+    ci, cj = int((x - X0) / RES), int((z - Z0) / RES)
+    sb = B[cj - rr:cj + rr + 1, ci - rr:ci + rr + 1]; sg = G[cj - rr:cj + rr + 1, ci - rr:ci + rr + 1]
+    return sb.size and (sb <= 0).all() and (np.abs(sg - y0) < 0.1).all()
+
+
+# pavement
+PAVE = {'voetpad', 'voetgangersgebied', 'woonerf', 'rijbaan lokale weg', 'parkeervlak'}
+pave = []
+for f in json.load(open('data/raw/bgt/wegdeel.geojson'))['features']:
+    if f['properties'].get('functie') not in PAVE or f['properties'].get('eind_registratie') is not None:
+        continue
+    g = sc_geom(shape(f['geometry']))
+    if g.intersects(box):
+        pave.append(g)
+for f in json.load(open('data/raw/bgt/onbegroeidterreindeel.geojson'))['features']:
+    if f['properties'].get('fysiek_voorkomen') not in ('open verharding', 'gesloten verharding', 'erf') \
+            or f['properties'].get('eind_registratie') is not None:
+        continue
+    g = sc_geom(shape(f['geometry']))
+    if g.intersects(box):
+        pave.append(g)
+pave.append(werf.intersection(box))   # Oudegracht wharves: the classic terraces
+pave_u = prep(unary_union(pave).difference(unary_union(water)))
+print('pavement polygons:', len(pave))
+
+idx = json.load(open('public/sprites/terraces/index.json'))
+PARASOL = list(range(31, 49))
+PEOPLE = list(range(13, 31))
+WAITER = list(range(49, 55))
+
+items, report = [], []
+for vi, v in enumerate(venues):
+    cands = []
+    for gx in np.arange(v['x'] - MAX_R, v['x'] + MAX_R + 0.01, 1.0):
+        for gz in np.arange(v['z'] - MAX_R, v['z'] + MAX_R + 0.01, 1.0):
+            dist = math.hypot(gx - v['x'], gz - v['z'])
+            if dist > MAX_R or not pave_u.contains(Point(gx, gz)):
+                continue
+            i, j, ok = cell(np.array([gx]), np.array([gz]))
+            if not ok[0]:
+                continue
+            y0 = float(G[j[0], i[0]])
+            cands.append((dist, gx, gz, y0))
+    cands.sort()
+    chosen, tested, n_vis = [], 0, 0
+    for dist, gx, gz, y0 in cands:
+        if len(chosen) >= GROUPS:
+            break
+        if any(math.hypot(gx - c[1], gz - c[2]) < SPACING for c in chosen) or \
+                any(math.hypot(gx - it['x'], gz - it['z']) < SPACING for it in items):
+            continue
+        tested += 1
+        if not clear(gx, gz, y0) or not visible(gx, gz, y0):
+            continue
+        n_vis += 1
+        chosen.append((dist, gx, gz, y0))
+    for k, (dist, gx, gz, y0) in enumerate(chosen):
+        pool = PARASOL if k % 2 == 0 else PEOPLE
+        spr = pool[(vi * 7 + k * 5) % len(pool)]
+        items.append(dict(venue=v['name'], x=round(gx, 2), y=round(y0, 2), z=round(gz, 2), file=idx[spr]['file']))
+    if chosen and vi % 3 == 0:            # a waiter at every third venue, beside the first table
+        _, gx, gz, y0 = chosen[0]
+        wx, wz = gx + right[0] * 1.6, gz + right[2] * 1.6
+        if clear(wx, wz, y0) and visible(wx, wz, y0):
+            items.append(dict(venue=v['name'], x=round(wx, 2), y=round(y0, 2), z=round(wz, 2),
+                              file=idx[WAITER[vi % len(WAITER)]]['file']))
+    report.append(dict(venue=v['name'], amenity=v['amenity'], x=round(v['x'], 1), z=round(v['z'], 1),
+                       candidates=len(cands), groups=len(chosen),
+                       nearest_m=round(chosen[0][0], 1) if chosen else None,
+                       on_wharf=bool(chosen and chosen[0][3] < 2)))
+    print(f"  {v['name'][:34]:34s} cands {len(cands):4d}  groups {len(chosen)}  "
+          f"{'at ' + str(round(chosen[0][0], 1)) + ' m' if chosen else 'NONE visible'}")
+
+os.makedirs('public/data', exist_ok=True)
+SHEET_PX_PER_M = 143 / 1.8      # the waiter is 143 sheet px tall = 1.8 m (door ~2.2 m)
+json.dump({'pxPerM': round(SHEET_PX_PER_M, 2), 'base': 'sprites/terraces/', 'items': items},
+          open('public/data/terraces.json', 'w'), ensure_ascii=False, indent=1)
+json.dump(report, open('data/processed/terraces_visible.json', 'w'), ensure_ascii=False, indent=1)
+print('items:', len(items), '| venues with a terrace:', sum(1 for r in report if r['groups']), 'of', len(report))
