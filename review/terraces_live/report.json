@@ -9,23 +9,23 @@
   {
    "venue": "Neude (Kalis)",
    "file": "review/terraces_live/00.png",
-   "drawn": 83,
+   "drawn": 23,
    "hiddenPx": 0,
-   "totalPx": 66639
+   "totalPx": 8131
   },
   {
-   "venue": "Domtoren (Sweet Bledi corner)",
+   "venue": "Oudegracht wharves (marked)",
    "file": "review/terraces_live/01.png",
-   "drawn": 32,
-   "hiddenPx": 1443,
-   "totalPx": 25202
+   "drawn": 48,
+   "hiddenPx": 0,
+   "totalPx": 18597
   },
   {
-   "venue": "Tolsteeg (Herman Berkien - Ledig Erf)",
+   "venue": "Stadhuisbrug square",
    "file": "review/terraces_live/02.png",
-   "drawn": 15,
-   "hiddenPx": 0,
-   "totalPx": 10990
+   "drawn": 26,
+   "hiddenPx": 212,
+   "totalPx": 11622
   }
  ]
 }

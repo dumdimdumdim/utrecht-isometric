@@ -38,6 +38,11 @@ export function createTerraceLayer(canvas, getState, manifest) {
       im.onerror = res;
       im.src = base + f;
     })));
+    for (const it of data.items) if (it.mask) {     // baked occlusion (no depth tiles there)
+      const b = atob(it.mask.bits), bits = new Uint8Array(it.mask.w * it.mask.h);
+      for (let n = 0; n < bits.length; n++) bits[n] = (b.charCodeAt(n >> 3) >> (7 - (n & 7))) & 1;
+      it.mask.grid = bits;
+    }
     schedule();
   }
 
@@ -105,6 +110,18 @@ export function createTerraceLayer(canvas, getState, manifest) {
       octx.clearRect(0, 0, w, h);
       if (it.flip) { octx.setTransform(-1, 0, 0, 1, w, 0); octx.drawImage(im, 0, 0, w, h); octx.setTransform(1, 0, 0, 1, 0, 0); }
       else octx.drawImage(im, 0, 0, w, h);
+      if (it.mask && it.mask.grid) {
+        const M = it.mask, id = octx.getImageData(0, 0, w, h), a = id.data;
+        for (let y = 0; y < h; y++) {
+          const r = Math.floor((M.v1 - (sy - (top + y)) / m) / M.cell);
+          if (r < 0 || r >= M.h) continue;
+          for (let x = 0; x < w; x++) {
+            const c = Math.floor(((left + x - sx) / m - M.u0) / M.cell);
+            if (c >= 0 && c < M.w && M.grid[r * M.w + c]) a[(y * w + x) * 4 + 3] = 0;
+          }
+        }
+        octx.putImageData(id, 0, 0);
+      }
       if (useDepth) {
         const exp = (it.x - C[0]) * d[0] + (it.y - C[1]) * d[1] + (it.z - C[2]) * d[2];
         const id = octx.getImageData(0, 0, w, h), a = id.data;

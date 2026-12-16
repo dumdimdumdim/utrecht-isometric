@@ -83,18 +83,59 @@ for e in json.load(open('data/processed/osm_cafes_raw.json'))['elements']:
 #   archief: the courtyard of Expo Het Utrechts Archief (Hamburgerstraat 28); open ground, any BGT class
 #   (Domtoren - Sweet Bledi corner: Sweet Bledi not found in OSM / Nominatim, waiting for the owner)
 AREAS = [
-    dict(name='Neude (Kalis)', x=-85.7, z=-452.8, r=30.0, half=('screen_lower', -85.7, -452.8), any_ground=False, poly_at=(-84.0, -456.0)),
     # behind the Domtoren seen from the camera, towards the houses on its left (owner's mark):
     # mostly hidden by the tower, so spots only need SOME visible part; the depth tiles here
     # hide the rest per pixel in the browser
     dict(name='Domtoren (Sweet Bledi corner)', x=80.0, z=-198.0, r=24.0, half=None, any_ground=False, occluded_ok=True),
-    # Tolsteeg: the two patches the owner marked on the painted map (2026-12-16): a strip in front of
-    # the house row with awnings, and a patch by the white house near the bridge (scene coords read
-    # off a zoom-40 capture). Any open ground at street level inside them.
-    dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', x=261.0, z=815.0, r=30.0, half=None, any_ground=True, roads_ok=True,
-         shape=[((254.2, 811.3), (266.9, 802.5), 2.2), ((254.8, 829.1), (267.4, 823.6), 3.2)]),
+    # Tolsteeg: the two outlines the owner drew on the live map (2026-12-16), screen -> ground at
+    # street level through the zoom-40 capture (scale 1.27, matched on the awnings and the bridge post)
+    dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', x=260.0, z=818.0, r=30.0, half=None, any_ground=True, roads_ok=True,
+         masked=True, polys=[[(245.0, 814.0), (245.0, 810.6), (249.1, 806.5), (255.0, 802.9), (256.6, 804.3), (258.8, 809.2),
+                              (256.0, 813.0), (249.8, 816.4), (246.6, 816.0)],
+                             [(254.2, 830.2), (251.7, 824.1), (254.9, 819.8), (260.2, 816.2), (265.7, 816.5), (269.2, 818.9),
+                              (273.9, 827.2), (269.5, 830.9), (263.7, 833.0), (257.5, 834.1)]]),
+    # the broad bridge deck over the Oudegracht west of the Domtoren (owner's outline): street level
+    # over the water, so the ground raster (water) is overridden; depth tiles hide the house on it
+    dict(name='Bridge by the Domtoren', x=26.0, z=-204.0, r=14.0, half=None, any_ground=True, roads_ok=True,
+         force_y=3.0, occluded_ok=True, polys=[[(18.9, -198.5), (15.8, -206.7), (17.6, -212.8), (25.3, -215.6), (32.0, -211.3),
+                                                (36.4, -202.4), (33.8, -194.7), (28.5, -193.9), (23.3, -194.1)]]),
+    # Louis Hartlooper cinema: one row on the pavement along its west facade, partly behind the building
+    dict(name='Louis Hartlooper (cinema)', x=282.0, z=821.0, r=20.0, half=None, any_ground=True, roads_ok=True,
+         masked=True, spacing=2.4, polys=[[(283.5, 830.1), (281.5, 825.0), (279.6, 818.3), (278.4, 813.3), (279.4, 811.8),
+                                            (282.0, 813.0), (283.4, 816.6), (284.3, 821.2), (285.9, 826.7), (286.9, 830.6)]]),
     dict(name='Het Utrechts Archief - Expo', x=201.7, z=3.1, r=22.0, half=None, any_ground=True),
 ]
+# the owner's red marks on screenshots (scripts/terraces/marks_to_ground.py): an outline is
+# filled with tables on a 2.8 m grid, a stroke gets one row every 2.8 m; a band turns a stroke
+# into a strip that wide (Neude: the strip along the house row, partly behind the houses).
+MARK_FILES = {'neude': dict(name='Neude (Kalis)', band=4.5), 'werven': dict(name='Oudegracht wharves (marked)'),
+              'stadhuis': dict(name='Stadhuisbrug square')}
+from shapely.geometry import LineString as _LS
+for fn, cfg in MARK_FILES.items():
+    pth = f'data/processed/owner_marks/{fn}.json'
+    if not os.path.exists(pth):
+        continue
+    cand = []
+    for mk_ in json.load(open(pth))['marks']:
+        pts = mk_['pts']
+        if mk_['type'] == 'line' and (len(pts) < 2 or _LS(pts).length < 5.0):
+            continue                                   # stray red pixels (red roofs), not a mark
+        if mk_['type'] == 'line' and not cfg.get('band'):
+            ln = _LS(pts); ys_ = mk_['ys']
+            for t_ in np.arange(0.0, ln.length + 0.01, 2.8):
+                q_ = ln.interpolate(t_)
+                k_ = min(len(ys_) - 1, int(t_ / max(ln.length, 1e-6) * (len(ys_) - 1) + 0.5))
+                cand.append((q_.x, q_.y, ys_[k_]))
+        else:
+            poly_ = Polygon(pts) if mk_['type'] == 'area' else _LS(pts).buffer(cfg['band'] / 2)
+            x0_, z0_, x1_, z1_ = poly_.bounds
+            yv = mk_.get('y') or float(np.median(mk_.get('ys', [3.0])))
+            for gx_ in np.arange(x0_, x1_ + 0.01, 2.8):
+                for gz_ in np.arange(z0_, z1_ + 0.01, 2.8):
+                    if poly_.contains(Point(gx_, gz_)):
+                        cand.append((gx_, gz_, yv))
+    cx_ = float(np.mean([c[0] for c in cand])); cz_ = float(np.mean([c[1] for c in cand]))
+    AREAS.append(dict(name=cfg['name'], x=cx_, z=cz_, r=0, half=None, any_ground=True, cand=cand))
 for a in AREAS:
     venues.append(dict(id='area/' + a['name'], name=a['name'], amenity='area', x=a['x'], z=a['z'], werf=False, area=a))
 for v in venues:
@@ -320,6 +361,29 @@ def across(gx, gz):
         if B[j2[0], i2[0]] > 0:
             return FD[cj[0], ci[0]] + t, (ax, az)
     return 99.0, (ax, az)
+# Baked occlusion where there are no depth tiles: a billboard grid around the anchor, MASK_CELL
+# metres, u along the screen right, v up the screen; a cell is hidden when the ray from it to the
+# camera passes below a 3DBAG roof (b3_h_dak_max). Decoded in terraces.js.
+MASK_CELL, MASK_U, MASK_V = 0.1, (-1.7, 1.7), (-0.3, 3.9)
+import base64
+
+
+def occl_mask(x, z, y0):
+    us = np.arange(MASK_U[0] + MASK_CELL / 2, MASK_U[1], MASK_CELL)
+    vs = np.arange(MASK_V[1] - MASK_CELL / 2, MASK_V[0], -MASK_CELL)     # rows top to bottom
+    P = np.array([x, y0, z])
+    hid = np.zeros((len(vs), len(us)), bool)
+    for r, vv in enumerate(vs):
+        for c, uu in enumerate(us):
+            q = (P + right * uu + UP * vv)[None, :] + STEP
+            i, j, ok = cell(q[:, 0], q[:, 2])
+            y = q[:, 1]
+            hid[r, c] = bool((ok & (y < B[j, i])).any())   # roofs only: cells below the anchor would 'hit' the street
+    return dict(w=len(us), h=len(vs), cell=MASK_CELL, u0=MASK_U[0], v1=MASK_V[1],
+                bits=base64.b64encode(np.packbits(hid.ravel()).tobytes()).decode()), float(hid.mean()), \
+        bool((~hid[: int(len(vs) * 0.45), 8:-8]).mean() > 0.35)
+
+
 # animation variants (owner: every ~5 s a table changes, as if guests come and go).
 # Parasol tables only swap within one parasol colour; tables without parasol swap
 # among the people tables and the empty furnished ones.
@@ -333,40 +397,78 @@ for vi, v in enumerate(venues):
         a = v['area']; chosen = []
         if a.get('poly_at'):
             a['poly'] = next(g for g in pave if g.contains(Point(*a['poly_at'])))
-        for gx in np.arange(a['x'] - a['r'], a['x'] + a['r'] + 0.01, 2.8):
-            for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 2.8):
-                if math.hypot(gx - a['x'], gz - a['z']) > a['r']:
-                    continue
-                if a['half'] and (-0.3549 * (gx - a['half'][1]) - 0.4235 * (gz - a['half'][2])) >= 0:
-                    continue                     # keep the half nearer the screen bottom (owner's mark)
-                if a.get('shape') and not any(LineString([p0, p1]).buffer(w).contains(Point(gx, gz)) for p0, p1, w in a['shape']):
-                    continue
-                if a.get('poly_at') and not a['poly'].contains(Point(gx, gz)):
-                    continue                     # only the square itself
-                if not a['any_ground'] and not pave_u.contains(Point(gx, gz)):
-                    continue
-                if a['any_ground'] and not a.get('roads_ok') and road_u.contains(Point(gx, gz)):
-                    continue                     # courtyard: off the streets
+        if a.get('cand'):                       # owner's red marks (marks_to_ground.py)
+            for gx, gz, y0 in a['cand']:
                 i, j, ok = cell(np.array([gx]), np.array([gz]))
-                if not ok[0] or B[j[0], i[0]] > 0:
+                if not ok[0] or G[j[0], i[0]] < 0.6:
+                    continue                     # off the raster or on the water
+                rr = int(0.8 / RES)
+                if (B[j[0] - rr:j[0] + rr + 1, i[0] - rr:i[0] + rr + 1] > 0).any():
                     continue
-                y0 = float(G[j[0], i[0]])
-                if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < 2.6 for it in items):
+                if any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 2.6) for it in items) or \
+                        any(math.hypot(gx - c[1], gz - c[2]) < a.get('spacing', 2.6) for c in chosen):
                     continue
-                if not clear(gx, gz, y0):
-                    continue
-                if a.get('occluded_ok'):
-                    if any(visible_depth(gx + right[0] * sd_, gz + right[2] * sd_, y0, (2.6,)) for sd_ in (-1.2, 0, 1.2)):
+                vd = [visible_depth(gx + right[0] * s_, gz + right[2] * s_, y0, (2.0 if y0 < 2 else 2.6,)) for s_ in (-1.2, 0, 1.2)]
+                if all(q is not None for q in vd):
+                    if any(vd):
                         chosen.append((0.0, gx, gz, y0))
-                elif visible(gx, gz, y0):
-                    chosen.append((0.0, gx, gz, y0))
+                else:
+                    mk = occl_mask(gx, gz, y0)
+                    if mk[2]:
+                        chosen.append((0.0, gx, gz, y0, mk[0]))
+        else:
+            for gx in np.arange(a['x'] - a['r'], a['x'] + a['r'] + 0.01, 2.8):
+                for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 2.8):
+                    if math.hypot(gx - a['x'], gz - a['z']) > a['r']:
+                        continue
+                    if a['half'] and (-0.3549 * (gx - a['half'][1]) - 0.4235 * (gz - a['half'][2])) >= 0:
+                        continue                     # keep the half nearer the screen bottom (owner's mark)
+                    if a.get('polys') and not any(Polygon(pp).buffer(a.get('grow', 0.0)).contains(Point(gx, gz)) for pp in a['polys']):
+                        continue
+                    if a.get('poly_at') and not a['poly'].contains(Point(gx, gz)):
+                        continue                     # only the square itself
+                    if not a['any_ground'] and not pave_u.contains(Point(gx, gz)):
+                        continue
+                    if a['any_ground'] and not a.get('roads_ok') and road_u.contains(Point(gx, gz)):
+                        continue                     # courtyard: off the streets
+                    i, j, ok = cell(np.array([gx]), np.array([gz]))
+                    if not ok[0] or B[j[0], i[0]] > 0:
+                        continue
+                    y0 = a.get('force_y') or float(G[j[0], i[0]])
+                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 2.6) for it in items):
+                        continue
+                    if a.get('force_y'):
+                        rr = int(CLEAR / RES)
+                        if (B[j[0] - rr:j[0] + rr + 1, i[0] - rr:i[0] + rr + 1] > 0).any():
+                            continue
+                    elif not clear(gx, gz, y0):
+                        continue
+                    if a.get('near_bld') and FD[j[0], i[0]] > a['near_bld']:
+                        continue
+                    if a.get('edge_of'):
+                        sq = a.setdefault('sq', next(g for g in pave if g.contains(Point(*a['edge_of']))))
+                        if sq.exterior.distance(Point(gx, gz)) > a['edge_m']:
+                            continue
+                    if a.get('masked'):
+                        mk = occl_mask(gx, gz, y0)
+                        if mk[2]:                        # some of the top (parasol / heads) visible
+                            chosen.append((0.0, gx, gz, y0, mk[0]))
+                    elif a.get('occluded_ok'):
+                        if any(visible_depth(gx + right[0] * sd_, gz + right[2] * sd_, y0, (2.6,)) for sd_ in (-1.2, 0, 1.2)):
+                            chosen.append((0.0, gx, gz, y0))
+                    elif visible(gx, gz, y0):
+                        chosen.append((0.0, gx, gz, y0))
+        masks = [c[4] if len(c) > 4 else None for c in chosen]
+        chosen = [c[:4] for c in chosen]
         for k, (_, gx, gz, y0) in enumerate(chosen):
-            if (k + vi) % 3 == 0:
+            if (k + vi) % 3 == 0 and not (a.get('cand') and y0 < 2):
                 alts = PARASOL_SETS[(k * 5 + vi) % len(PARASOL_SETS)]
             else:
                 alts = PEOPLE_ALTS[(k * 7) % len(PEOPLE_ALTS):] + PEOPLE_ALTS[:(k * 7) % len(PEOPLE_ALTS)]
             items.append(dict(venue=v['name'], kind='table', werf=False, x=round(gx, 2), y=round(y0, 2), z=round(gz, 2),
                               file=FILE(alts[0]), alts=[FILE(q) for q in alts]))
+            if masks[k] is not None:
+                items[-1]['mask'] = masks[k]
         for w in range(min(3, len(chosen) // 6)):   # waiters walking among the tables
             stops = [[round(c[1] + right[0] * 1.4, 2), round(c[2] + right[2] * 1.4, 2)] for c in chosen[w::max(1, len(chosen) // 4)]][:5]
             stops = [st for st in stops if clear(st[0], st[1], chosen[0][3]) and visible(st[0], st[1], chosen[0][3])]

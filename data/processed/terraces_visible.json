@@ -484,17 +484,6 @@
   "on_wharf": true
  },
  {
-  "venue": "Neude (Kalis)",
-  "amenity": "area",
-  "x": -85.7,
-  "z": -452.8,
-  "candidates": 0,
-  "groups": 80,
-  "nearest_m": 0,
-  "wharf_venue": false,
-  "on_wharf": false
- },
- {
   "venue": "Domtoren (Sweet Bledi corner)",
   "amenity": "area",
   "x": 80.0,
@@ -508,10 +497,32 @@
  {
   "venue": "Tolsteeg (Herman Berkien - Ledig Erf)",
   "amenity": "area",
-  "x": 261.0,
-  "z": 815.0,
+  "x": 260.0,
+  "z": 818.0,
   "candidates": 0,
-  "groups": 13,
+  "groups": 39,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Bridge by the Domtoren",
+  "amenity": "area",
+  "x": 26.0,
+  "z": -204.0,
+  "candidates": 0,
+  "groups": 21,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Louis Hartlooper (cinema)",
+  "amenity": "area",
+  "x": 282.0,
+  "z": 821.0,
+  "candidates": 0,
+  "groups": 7,
   "nearest_m": 0,
   "wharf_venue": false,
   "on_wharf": false
@@ -523,6 +534,39 @@
   "z": 3.1,
   "candidates": 0,
   "groups": 50,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Neude (Kalis)",
+  "amenity": "area",
+  "x": -85.0024994579918,
+  "z": -432.8749385701006,
+  "candidates": 0,
+  "groups": 21,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Oudegracht wharves (marked)",
+  "amenity": "area",
+  "x": -178.04951815041863,
+  "z": -346.0201183568445,
+  "candidates": 0,
+  "groups": 81,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Stadhuisbrug square",
+  "amenity": "area",
+  "x": 3.5074103232140854,
+  "z": -361.0860443169019,
+  "candidates": 0,
+  "groups": 23,
   "nearest_m": 0,
   "wharf_venue": false,
   "on_wharf": false
