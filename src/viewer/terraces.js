@@ -15,9 +15,7 @@ const GLIDE_MS = 1800;        // a waiter's walk between two stops
 
 export function createTerraceLayer(canvas, getState, manifest) {
   const ctx = canvas.getContext('2d');
-  const off = document.createElement('canvas');
-  const octx = off.getContext('2d', { willReadFrequently: true });
-  const depthMeta = manifest.depth || null;
+      const depthMeta = manifest.depth || null;
   const depthCache = new Map();
   const imgs = new Map();
   let data = null, enabled = localStorage.getItem('terraces') !== 'off', raf = 0;
@@ -29,7 +27,7 @@ export function createTerraceLayer(canvas, getState, manifest) {
     const now = performance.now();
     for (const it of data.items) {          // animation state (owner: a change every ~5 s)
       it.cur = it.file; it.flip = false;
-      it.next = now + 1500 + Math.random() * 5000;      // staggered: not all tables at once
+      it.next = now + (it.path ? 2000 + Math.random() * 3000 : 5000 + Math.random() * 35000);   // staggered
       if (it.path) { it.pi = 0; it.fx = it.tx = it.path[0][0]; it.fz = it.tz = it.path[0][1]; it.t0 = 0; }
     }
     await Promise.all([...new Set(data.items.flatMap(i => [i.file, ...(i.alts || [])]))].map(f => new Promise(res => {
@@ -66,7 +64,9 @@ export function createTerraceLayer(canvas, getState, manifest) {
   function sceneDepth(L, px, py) {
     const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
     const e = depthCache.get(L + '/' + tx + '/' + ty);
-    if (!e || e.state !== 'ok') { ensureDepth(L, tx, ty); return null; }
+    if (!e) { ensureDepth(L, tx, ty); return undefined; }
+    if (e.state === 'loading') return undefined;
+    if (e.state !== 'ok') return null;
     const o = ((Math.floor(py) - ty * TILE) * TILE + (Math.floor(px) - tx * TILE)) * 4;
     const v = e.data[o] * 65536 + e.data[o + 1] * 256 + e.data[o + 2];
     if (v >= SENTINEL) return -Infinity;
@@ -74,6 +74,13 @@ export function createTerraceLayer(canvas, getState, manifest) {
     return depthMeta.min + (v / SENTINEL) * (depthMeta.max - depthMeta.min);
   }
 
+  // is there a depth tile under this level pixel (or around it)?
+  function depthNear(L, px, py) {
+    const lv = depthMeta && depthMeta.levels[L];
+    if (!lv) return false;
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+    return lv.tiles.some(([x, y]) => Math.abs(x - tx) <= 1 && Math.abs(y - ty) <= 1);
+  }
   function draw() {
     raf = 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -97,49 +104,54 @@ export function createTerraceLayer(canvas, getState, manifest) {
         it.x = it.fx + (it.tx - it.fx) * e; it.z = it.fz + (it.tz - it.fz) * e;
       }
       const [lx, ly] = worldToPixel(frame, L, [it.x, it.y, it.z]);
-      return { it, sx: ((lx / k - view.cx) * view.z + vw / 2) * dpr, sy: ((ly / k - view.cy) * view.z + vh / 2) * dpr };
+      return { it, lx, ly, sx: ((lx / k - view.cx) * view.z + vw / 2) * dpr, sy: ((ly / k - view.cy) * view.z + vh / 2) * dpr };
     }).sort((a, b) => a.sy - b.sy);
     const useDepth = depthMeta && L >= 3;
-    for (const { it, sx, sy } of list) {
+    for (const { it, sx, sy, lx, ly } of list) {
       const im = imgs.get(it.cur || it.file);
       if (!im) continue;
       const w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
       const left = Math.round(sx - w / 2), top = Math.round(sy - h * (1 - ANCHOR));
       if (left > canvas.width || top > canvas.height || left + w < 0 || top + h < 0) continue;
-      off.width = w; off.height = h;
-      octx.clearRect(0, 0, w, h);
-      if (it.flip) { octx.setTransform(-1, 0, 0, 1, w, 0); octx.drawImage(im, 0, 0, w, h); octx.setTransform(1, 0, 0, 1, 0, 0); }
-      else octx.drawImage(im, 0, 0, w, h);
-      if (it.mask && it.mask.grid) {
-        const M = it.mask, id = octx.getImageData(0, 0, w, h), a = id.data;
-        for (let y = 0; y < h; y++) {
-          const r = Math.floor((M.v1 - (sy - (top + y)) / m) / M.cell);
-          if (r < 0 || r >= M.h) continue;
-          for (let x = 0; x < w; x++) {
-            const c = Math.floor(((left + x - sx) / m - M.u0) / M.cell);
-            if (c >= 0 && c < M.w && M.grid[r * M.w + c]) a[(y * w + x) * 4 + 3] = 0;
+      // the occluded sprite is cached per item: rebuilt only when its picture, the zoom or
+      // (for a walking waiter) its position changes, so panning and waiter frames are cheap
+      const key = (it.cur || it.file) + '|' + (it.flip ? 1 : 0) + '|' + L + '|' + view.z.toFixed(4) + '|' + dpr +
+        (it.path ? '|' + it.x.toFixed(2) + ',' + it.z.toFixed(2) : '');
+      if (it._ck !== key) {
+        const cv = it._cv || (it._cv = document.createElement('canvas'));
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d', { willReadFrequently: true });
+        if (it.flip) { cx.setTransform(-1, 0, 0, 1, w, 0); cx.drawImage(im, 0, 0, w, h); cx.setTransform(1, 0, 0, 1, 0, 0); }
+        else cx.drawImage(im, 0, 0, w, h);
+        let complete = true;
+        const needDepth = useDepth && depthNear(L, lx, ly);
+        if ((it.mask && it.mask.grid) || needDepth) {
+          const id = cx.getImageData(0, 0, w, h), a = id.data;
+          const ax = w / 2, ay = h * (1 - ANCHOR), toL = k / (dpr * view.z);
+          const exp = (it.x - C[0]) * d[0] + (it.y - C[1]) * d[1] + (it.z - C[2]) * d[2];
+          const M = it.mask && it.mask.grid ? it.mask : null;
+          for (let y = 0; y < h; y++) {
+            const r = M ? Math.floor((M.v1 - (ay - y) / m) / M.cell) : -1;
+            const py = ly + (y - ay) * toL;
+            for (let x = 0; x < w; x++) {
+              const o = (y * w + x) * 4 + 3;
+              if (!a[o]) continue;
+              if (M && r >= 0 && r < M.h) {
+                const c = Math.floor(((x - ax) / m - M.u0) / M.cell);
+                if (c >= 0 && c < M.w && M.grid[r * M.w + c]) { a[o] = 0; continue; }
+              }
+              if (needDepth) {
+                const sd = sceneDepth(L, lx + (x - ax) * toL, py);
+                if (sd === undefined) complete = false;
+                else if (sd != null && sd > exp + 0.8) a[o] = 0;
+              }
+            }
           }
+          cx.putImageData(id, 0, 0);
         }
-        octx.putImageData(id, 0, 0);
+        it._ck = complete ? key : '';            // depth tiles still loading: rebuild next time
       }
-      if (useDepth) {
-        const exp = (it.x - C[0]) * d[0] + (it.y - C[1]) * d[1] + (it.z - C[2]) * d[2];
-        const id = octx.getImageData(0, 0, w, h), a = id.data;
-        let changed = false;
-        for (let y = 0; y < h; y++) {
-          const py = (((top + y) / dpr - vh / 2) / view.z + view.cy) * k;
-          for (let x = 0; x < w; x++) {
-            const o = (y * w + x) * 4 + 3;
-            if (!a[o]) continue;
-            stats.totalPx++;
-            const px = (((left + x) / dpr - vw / 2) / view.z + view.cx) * k;
-            const sd = sceneDepth(L, px, py);
-            if (sd != null && sd > exp + 0.8) { a[o] = 0; stats.hiddenPx++; changed = true; }
-          }
-        }
-        if (changed) octx.putImageData(id, 0, 0);
-      }
-      ctx.drawImage(off, left, top);
+      ctx.drawImage(it._cv, left, top);
       stats.drawn++;
     }
     if (gliding) schedule();
@@ -151,7 +163,8 @@ export function createTerraceLayer(canvas, getState, manifest) {
     let changed = false;
     for (const it of data.items) {
       if (now < it.next) continue;
-      it.next = now + 4000 + Math.random() * 2000;
+      // owner: tables change rarely (each every 20-40 s, so the square stays calm), waiters every ~5 s
+      it.next = now + (it.path ? 4500 + Math.random() * 1500 : 20000 + Math.random() * 20000);
       if (it.alts && it.alts.length > 1) {
         const others = it.alts.filter(f => f !== it.cur);
         it.cur = others[Math.floor(Math.random() * others.length)];
