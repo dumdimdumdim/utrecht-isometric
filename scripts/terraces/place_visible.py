@@ -34,7 +34,7 @@ SAMPLE = 15
 START = (97.5, -175.0)          # painted.html start view (scene x, z)
 STREET_Y, WERF_Y, WATER_Y = 3.0, 0.8, 0.5
 MAX_R = 25.0                    # m from the venue point
-GROUPS, SPACING = 3, 1.9          # gaps between tables (owner: they merged into a mush)
+GROUPS, SPACING = 3, 3.6          # gaps between tables; owner: 'as before minus 2 px' = 0.2 m at the native 10.9 px/m
 RES = 0.5                       # raster cell, m
 HALF_W = 1.3                    # half sprite width on screen, m
 TOPS = (0.3, 1.5, 2.8)
@@ -97,9 +97,9 @@ AREAS = [
 # force_y = a bridge deck over the water (the ground raster says water there).
 MARK_FILES = {'neude': dict(name='Neude (Kalis)', band=4.5, to_houses=0.3), 'werven': dict(name='Oudegracht wharves (marked)', werf_snap=3.5),
               'stadhuis': dict(name='Stadhuisbrug square'),
-              'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=2.1, spacing=2.1, masked=True),
-              'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=2.0, spacing=1.8, masked=True),
-              'bridge': dict(name='Bridge by the Domtoren', force_y=3.0, bld_clear=1.6, step=1.9, spacing=1.9)}
+              'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=4.0, spacing=4.0, masked=True),
+              'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=3.7, spacing=3.4, masked=True),
+              'bridge': dict(name='Bridge by the Domtoren', force_y=3.0, bld_clear=1.6, step=3.6, spacing=3.6)}
 from shapely.geometry import LineString as _LS
 for fn, cfg in MARK_FILES.items():
     pth = f'data/processed/owner_marks/{fn}.json'
@@ -117,7 +117,7 @@ for fn, cfg in MARK_FILES.items():
             continue                                   # stray red pixels (red roofs), not a mark
         if mk_['type'] == 'line' and not cfg.get('band'):
             ln = _LS(pts); ys_ = mk_['ys']
-            for t_ in np.arange(0.0, ln.length + 0.01, 1.9):
+            for t_ in np.arange(0.0, ln.length + 0.01, 3.6):
                 q_ = ln.interpolate(t_)
                 k_ = min(len(ys_) - 1, int(t_ / max(ln.length, 1e-6) * (len(ys_) - 1) + 0.5))
                 cand.append((q_.x, q_.y, ys_[k_]))
@@ -127,7 +127,7 @@ for fn, cfg in MARK_FILES.items():
                 poly_ = Polygon(pts).convex_hull          # an outline whose ends cross or do not meet
             x0_, z0_, x1_, z1_ = poly_.bounds
             yv = mk_.get('y') or float(np.median(mk_.get('ys', [3.0])))
-            st_ = 0.9 if cfg.get('step') else 1.4          # fine grid; 'spacing' then thins it out evenly
+            st_ = 0.9 if cfg.get('step') else 2.6          # fine grid; 'spacing' then thins it out evenly
             for gx_ in np.arange(x0_ + (x1_ - x0_) % st_ / 2, x1_ + 0.01, st_):
                 for gz_ in np.arange(z0_ + (z1_ - z0_) % st_ / 2, z1_ + 0.01, st_):
                     if poly_.contains(Point(gx_, gz_)):
@@ -499,7 +499,7 @@ for vi, v in enumerate(venues):
         if a.get('poly_at'):
             a['poly'] = next(g for g in pave if g.contains(Point(*a['poly_at'])))
         if a.get('cand'):                       # owner's red marks (marks_to_ground.py)
-            sp_ = a.get('spacing', 1.8)
+            sp_ = a.get('spacing', 3.4)
             cand_ = a['cand']
             if a.get('facade'):
                 cand_ = facade_row(a)
@@ -552,8 +552,8 @@ for vi, v in enumerate(venues):
                     else:
                         DBG.append(('hidden %.2f' % mk[1], gx, gz))
         else:
-            for gx in np.arange(a['x'] - a['r'], a['x'] + a['r'] + 0.01, 1.4):
-                for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 1.4):
+            for gx in np.arange(a['x'] - a['r'], a['x'] + a['r'] + 0.01, 2.6):
+                for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 2.6):
                     if math.hypot(gx - a['x'], gz - a['z']) > a['r']:
                         continue
                     if a['half'] and (-0.3549 * (gx - a['half'][1]) - 0.4235 * (gz - a['half'][2])) >= 0:
@@ -570,7 +570,7 @@ for vi, v in enumerate(venues):
                     if not ok[0] or B[j[0], i[0]] > 0:
                         continue
                     y0 = a.get('force_y') or float(G[j[0], i[0]])
-                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 1.8) for it in items):
+                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 3.4) for it in items):
                         continue
                     if a.get('force_y'):
                         rr = int(CLEAR / RES)
