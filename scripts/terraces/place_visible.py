@@ -23,7 +23,7 @@ import glob, gzip, json, math, os
 import numpy as np
 from PIL import Image, ImageDraw
 from pyproj import Transformer
-from shapely.geometry import shape, Point, Polygon
+from shapely.geometry import shape, Point, Polygon, LineString
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
@@ -83,8 +83,16 @@ for e in json.load(open('data/processed/osm_cafes_raw.json'))['elements']:
 #   archief: the courtyard of Expo Het Utrechts Archief (Hamburgerstraat 28); open ground, any BGT class
 #   (Domtoren - Sweet Bledi corner: Sweet Bledi not found in OSM / Nominatim, waiting for the owner)
 AREAS = [
-    dict(name='Neude (Kalis)', x=-92.0, z=-452.0, r=30.0, half=('x<', -86.0), any_ground=False, poly_at=(-84.0, -456.0)),
-    dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', x=258.0, z=822.0, r=16.0, half=None, any_ground=False),
+    dict(name='Neude (Kalis)', x=-85.7, z=-452.8, r=30.0, half=('screen_lower', -85.7, -452.8), any_ground=False, poly_at=(-84.0, -456.0)),
+    # behind the Domtoren seen from the camera, towards the houses on its left (owner's mark):
+    # mostly hidden by the tower, so spots only need SOME visible part; the depth tiles here
+    # hide the rest per pixel in the browser
+    dict(name='Domtoren (Sweet Bledi corner)', x=80.0, z=-198.0, r=24.0, half=None, any_ground=False, occluded_ok=True),
+    # Tolsteeg: the two patches the owner marked on the painted map (2026-12-16): a strip in front of
+    # the house row with awnings, and a patch by the white house near the bridge (scene coords read
+    # off a zoom-40 capture). Any open ground at street level inside them.
+    dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', x=261.0, z=815.0, r=30.0, half=None, any_ground=True, roads_ok=True,
+         shape=[((254.2, 811.3), (266.9, 802.5), 2.2), ((254.8, 829.1), (267.4, 823.6), 3.2)]),
     dict(name='Het Utrechts Archief - Expo', x=201.7, z=3.1, r=22.0, half=None, any_ground=True),
 ]
 for a in AREAS:
@@ -329,13 +337,15 @@ for vi, v in enumerate(venues):
             for gz in np.arange(a['z'] - a['r'], a['z'] + a['r'] + 0.01, 2.8):
                 if math.hypot(gx - a['x'], gz - a['z']) > a['r']:
                     continue
-                if a['half'] and not gx < a['half'][1]:
+                if a['half'] and (-0.3549 * (gx - a['half'][1]) - 0.4235 * (gz - a['half'][2])) >= 0:
+                    continue                     # keep the half nearer the screen bottom (owner's mark)
+                if a.get('shape') and not any(LineString([p0, p1]).buffer(w).contains(Point(gx, gz)) for p0, p1, w in a['shape']):
                     continue
                 if a.get('poly_at') and not a['poly'].contains(Point(gx, gz)):
                     continue                     # only the square itself
                 if not a['any_ground'] and not pave_u.contains(Point(gx, gz)):
                     continue
-                if a['any_ground'] and road_u.contains(Point(gx, gz)):
+                if a['any_ground'] and not a.get('roads_ok') and road_u.contains(Point(gx, gz)):
                     continue                     # courtyard: off the streets
                 i, j, ok = cell(np.array([gx]), np.array([gz]))
                 if not ok[0] or B[j[0], i[0]] > 0:
@@ -343,7 +353,12 @@ for vi, v in enumerate(venues):
                 y0 = float(G[j[0], i[0]])
                 if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < 2.6 for it in items):
                     continue
-                if clear(gx, gz, y0) and visible(gx, gz, y0):
+                if not clear(gx, gz, y0):
+                    continue
+                if a.get('occluded_ok'):
+                    if any(visible_depth(gx + right[0] * sd_, gz + right[2] * sd_, y0, (2.6,)) for sd_ in (-1.2, 0, 1.2)):
+                        chosen.append((0.0, gx, gz, y0))
+                elif visible(gx, gz, y0):
                     chosen.append((0.0, gx, gz, y0))
         for k, (_, gx, gz, y0) in enumerate(chosen):
             if (k + vi) % 3 == 0:

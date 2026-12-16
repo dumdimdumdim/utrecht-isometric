@@ -9,23 +9,23 @@
   {
    "venue": "Neude (Kalis)",
    "file": "review/terraces_live/00.png",
-   "drawn": 89,
+   "drawn": 83,
    "hiddenPx": 0,
-   "totalPx": 71522
+   "totalPx": 66639
+  },
+  {
+   "venue": "Domtoren (Sweet Bledi corner)",
+   "file": "review/terraces_live/01.png",
+   "drawn": 32,
+   "hiddenPx": 1443,
+   "totalPx": 25202
   },
   {
    "venue": "Tolsteeg (Herman Berkien - Ledig Erf)",
-   "file": "review/terraces_live/01.png",
-   "drawn": 27,
-   "hiddenPx": 0,
-   "totalPx": 19862
-  },
-  {
-   "venue": "Het Utrechts Archief - Expo",
    "file": "review/terraces_live/02.png",
-   "drawn": 53,
+   "drawn": 15,
    "hiddenPx": 0,
-   "totalPx": 40961
+   "totalPx": 10990
   }
  ]
 }

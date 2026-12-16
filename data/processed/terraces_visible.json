@@ -486,10 +486,21 @@
  {
   "venue": "Neude (Kalis)",
   "amenity": "area",
-  "x": -92.0,
-  "z": -452.0,
+  "x": -85.7,
+  "z": -452.8,
   "candidates": 0,
-  "groups": 86,
+  "groups": 80,
+  "nearest_m": 0,
+  "wharf_venue": false,
+  "on_wharf": false
+ },
+ {
+  "venue": "Domtoren (Sweet Bledi corner)",
+  "amenity": "area",
+  "x": 80.0,
+  "z": -198.0,
+  "candidates": 0,
+  "groups": 19,
   "nearest_m": 0,
   "wharf_venue": false,
   "on_wharf": false
@@ -497,10 +508,10 @@
  {
   "venue": "Tolsteeg (Herman Berkien - Ledig Erf)",
   "amenity": "area",
-  "x": 258.0,
-  "z": 822.0,
+  "x": 261.0,
+  "z": 815.0,
   "candidates": 0,
-  "groups": 24,
+  "groups": 13,
   "nearest_m": 0,
   "wharf_venue": false,
   "on_wharf": false
