@@ -1,0 +1,245 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/26780765",
+    "name": "Kafé België",
+    "amenity": "pub",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     111.18,
+     -5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/26943470",
+    "name": "'t Oude Pothuys",
+    "amenity": "pub",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     135.49,
+     -319.73
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/874352422",
+    "name": "Kluts",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     205.51,
+     235.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/874354495",
+    "name": "Zala's",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     187.08,
+     78.47
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1150972563",
+    "name": "Bakkerswinkel Utrecht",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     259.23,
+     687.54
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1691960898",
+    "name": "Café-Restaurant Terroir",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     322.78,
+     -347.49
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1725237106",
+    "name": "De Rechtbank",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     188.37,
+     -4.17
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1763570912",
+    "name": "Blackbird",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     127.84,
+     -84.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/1763570916",
+    "name": "Cafca — Coffee, Design, Books & Vintage",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     176.6,
+     -297.28
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2114937232",
+    "name": "Café de Stad",
+    "amenity": "pub",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     397.31,
+     621.93
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2254985634",
+    "name": "Villa Orloff",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     453.15,
+     415.71
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2683724476",
+    "name": "Zizo",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     134.35,
+     -326.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/2684301226",
+    "name": "Madeleine",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     122.02,
+     86.65
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/11074882105",
+    "name": "Chillz",
+    "amenity": "restaurant",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     98.38,
+     -108.79
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/12007581752",
+    "name": "Anne&Max",
+    "amenity": "cafe",
+    "outdoor_seating": "yes"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     179.05,
+     275.23
+    ]
+   }
+  }
+ ]
+}
