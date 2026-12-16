@@ -95,21 +95,42 @@ AREAS = [
 # step = grid / row pitch, close = an outline whose ends did not meet is still an outline,
 # facade = the owner drew on the roof edge: one row on the pavement along that wall,
 # force_y = a bridge deck over the water (the ground raster says water there).
-MARK_FILES = {'neude': dict(name='Neude (Kalis)', band=4.5, to_houses=0.3), 'werven': dict(name='Oudegracht wharves (marked)', werf_snap=3.5),
+MARK_FILES = {'neude_area': dict(name='Neude (Kalis)', close=True, step=3.4, spacing=3.4, masked=True),   # owner 19:17: fill the whole outline
+              'werven': dict(name='Oudegracht wharves (marked)', werf_snap=3.5),
               'stadhuis': dict(name='Stadhuisbrug square'),
               'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=4.0, spacing=4.0, masked=True),
               'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=3.7, spacing=3.4, masked=True),
+              'domgarden': dict(name='Domtoren garden and Lange Lauwerstraat', erase=[0], bld_clear=0.35),
+              # owner: not on this wharf - one row up on the street along the house fronts instead
+              'drift_remove': dict(name='(removed wharf stretch by the high-rise)', erase_area=True),   # owner: delete, no replacement
+              'sinkel': dict(name='Oudegracht street by Winkel van Sinkel', to_street=1.4, spacing=3.4),   # mark 0: owner's cross over a stray table
               'bridge': dict(name='Bridge by the Domtoren', force_y=3.0, bld_clear=1.6, step=3.6, spacing=3.6)}
 from shapely.geometry import LineString as _LS
+ERASE = []
+ERASE_WERF = []
+ERASE_ALL = []
 for fn, cfg in MARK_FILES.items():
     pth = f'data/processed/owner_marks/{fn}.json'
     if not os.path.exists(pth):
         continue
     cand = []
-    for mk_ in json.load(open(pth))['marks']:
+    for k_, mk_ in enumerate(json.load(open(pth))['marks']):
         pts = mk_['pts']
+        if k_ in cfg.get('erase', ()):
+            ERASE.extend(pts)                          # the owner crossed these tables out
+            continue
         if cfg.get('facade'):
             cand += [('facade', pts)]
+            continue
+        if cfg.get('erase_area'):
+            pg_ = Polygon(pts).buffer(0)
+            if pg_.area < 0.6 * Polygon(pts).convex_hull.area:
+                pg_ = Polygon(pts).convex_hull
+            ERASE_ALL.append(pg_.buffer(1.0))
+            continue
+        if cfg.get('to_street'):
+            ERASE_WERF.append(Polygon(pts).buffer(1.0))
+            cand += [('street', pts)]
             continue
         if cfg.get('close') and mk_['type'] == 'line' and len(pts) > 3:
             mk_ = dict(mk_, type='area')
@@ -132,7 +153,9 @@ for fn, cfg in MARK_FILES.items():
                 for gz_ in np.arange(z0_ + (z1_ - z0_) % st_ / 2, z1_ + 0.01, st_):
                     if poly_.contains(Point(gx_, gz_)):
                         cand.append((gx_, gz_, yv))
-    if cfg.get('facade'):
+    if cfg.get('erase_area'):
+        continue
+    if cfg.get('facade') or cfg.get('to_street'):
         cx_ = float(np.mean([q[0] for c in cand for q in c[1]])); cz_ = float(np.mean([q[1] for c in cand for q in c[1]]))
     else:
         cx_ = float(np.mean([c[0] for c in cand])); cz_ = float(np.mean([c[1] for c in cand]))
@@ -461,6 +484,30 @@ def snap_wharf(gx, gz, maxr=4.0):
     return X0 + (ii.ravel()[k] + 0.5) * RES, Z0 + (jj.ravel()[k] + 0.5) * RES
 
 
+def street_row(a):
+    """one row on the quay street along the house fronts, over the stretch of wharf the owner circled"""
+    pts = np.array([q for _, ps in a['cand'] for q in ps])
+    poly = Polygon(pts).buffer(0)
+    zone = poly.buffer(16.0)
+    m_ = pts.mean(0); _, _, vt_ = np.linalg.svd(pts - m_)
+    tm_ = (pts - m_) @ vt_[0]
+    x0_, z0_, x1_, z1_ = zone.bounds
+    cells = []
+    for gx in np.arange(x0_, x1_, RES):
+        for gz in np.arange(z0_, z1_, RES):
+            i, j, ok = cell(np.array([gx]), np.array([gz]))
+            if not ok[0] or G[j[0], i[0]] < 2 or abs(FD[j[0], i[0]] - a['to_street']) > 0.15 or WD[j[0], i[0]] < 4.0:
+                continue
+            t = (np.array([gx, gz]) - m_) @ vt_[0]
+            if tm_.min() <= t <= tm_.max() and zone.contains(Point(gx, gz)):
+                cells.append((t, gx, gz))
+    out = []
+    for t, gx, gz in sorted(cells):
+        if all(math.hypot(gx - o[0], gz - o[1]) >= a['spacing'] for o in out):
+            out.append((float(gx), float(gz), 3.0))
+    return out
+
+
 def facade_row(a):
     """the owner drew along the cinema's roof edge: the pavement right at that wall is hidden by
     the building itself in this view, so the row goes where tables just peek out from behind the
@@ -503,6 +550,8 @@ for vi, v in enumerate(venues):
             cand_ = a['cand']
             if a.get('facade'):
                 cand_ = facade_row(a)
+            if a.get('to_street'):
+                cand_ = street_row(a)
             for gx, gz, y0 in cand_:
                 i, j, ok = cell(np.array([gx]), np.array([gz]))
                 if not ok[0]:
@@ -687,6 +736,22 @@ for vi, v in enumerate(venues):
 
 os.makedirs('public/data', exist_ok=True)
 SHEET_PX_PER_M = 143 / 2.2      # the waiter (143 sheet px) as tall as a door, 2.2 m: true 1.8 m read too small on the painting
+if ERASE_ALL:
+    items = [it for it in items if not any(pp.contains(Point(it['x'], it['z'])) for pp in ERASE_ALL)]
+    for it in items:                                  # waiters' stops too
+        if it.get('path'):
+            it['path'] = [q for q in it['path'] if not any(pp.contains(Point(*q)) for pp in ERASE_ALL)]
+    items = [it for it in items if not it.get('path') or len(it['path']) >= 2]
+if ERASE_WERF:
+    _keep = {c['name'] for c in MARK_FILES.values() if c.get('to_street')}
+    items = [it for it in items if it['venue'] in _keep or not any(pp.contains(Point(it['x'], it['z'])) for pp in ERASE_WERF)]
+    for it in items:
+        if it.get('path') and it['venue'] not in _keep:
+            it['path'] = [q for q in it['path'] if not any(pp.contains(Point(*q)) for pp in ERASE_WERF)]
+    items = [it for it in items if not it.get('path') or len(it['path']) >= 2]
+if ERASE:
+    _e = np.array(ERASE)
+    items = [it for it in items if np.hypot(_e[:, 0] - it['x'], _e[:, 1] - it['z']).min() > 3.0]
 json.dump({'pxPerM': round(SHEET_PX_PER_M, 2), 'base': 'sprites/terraces/', 'items': items},
           open('public/data/terraces.json', 'w'), ensure_ascii=False, indent=1)
 json.dump(report, open('data/processed/terraces_visible.json', 'w'), ensure_ascii=False, indent=1)
