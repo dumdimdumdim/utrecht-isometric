@@ -297,7 +297,7 @@ for vi, v in enumerate(venues):
           f"{'at ' + str(round(chosen[0][0], 1)) + ' m' if chosen else 'NONE visible'}")
 
 os.makedirs('public/data', exist_ok=True)
-SHEET_PX_PER_M = 143 / 1.8      # the waiter is 143 sheet px tall = 1.8 m (door ~2.2 m)
+SHEET_PX_PER_M = 143 / 2.2      # the waiter (143 sheet px) as tall as a door, 2.2 m: true 1.8 m read too small on the painting
 json.dump({'pxPerM': round(SHEET_PX_PER_M, 2), 'base': 'sprites/terraces/', 'items': items},
           open('public/data/terraces.json', 'w'), ensure_ascii=False, indent=1)
 json.dump(report, open('data/processed/terraces_visible.json', 'w'), ensure_ascii=False, indent=1)
