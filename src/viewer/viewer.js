@@ -257,7 +257,7 @@ async function boot() {
   cards = createCards(getState);
   motion.resize(vw, vh, dpr);
   if (window.TERRACES && $('terraces')) {
-    const { createTerraceLayer } = await import('./terraces.js?v=terr10');
+    const { createTerraceLayer } = await import('./terraces.js?v=terr11');
     terraces = createTerraceLayer($('terraces'), getState, manifest);
     terraces.resize(vw, vh, dpr);
     terraces.load();

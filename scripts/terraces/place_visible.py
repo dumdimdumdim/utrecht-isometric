@@ -619,7 +619,8 @@ for vi, v in enumerate(venues):
                     if not ok[0] or B[j[0], i[0]] > 0:
                         continue
                     y0 = a.get('force_y') or float(G[j[0], i[0]])
-                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 3.4) for it in items):
+                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 3.4) for it in items) or \
+                            any(math.hypot(gx - c[1], gz - c[2]) < a.get('spacing', 3.4) for c in chosen):   # within the area too
                         continue
                     if a.get('force_y'):
                         rr = int(CLEAR / RES)
