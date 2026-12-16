@@ -130,4 +130,11 @@ for px, py, spr, _ in items:
     drawn += 1
 out = Image.alpha_composite(base, over)
 out.convert('RGB').save('review/terraces_street_preview.png')
+
+# close-up: 360 px around the densest venue (level-5 pixels), upscaled 3x so the people read clearly
+CU = 180
+ccx, ccy = sx - x0, sy - y0
+cu = out.crop((int(ccx - CU), int(ccy - CU), int(ccx + CU), int(ccy + CU)))
+cu = cu.resize((cu.width * 3, cu.height * 3), Image.LANCZOS)
+cu.convert('RGB').save('review/terraces_closeup.png')
 print('sprites drawn in preview window:', drawn, '(window centred on', round(cxs), round(czs), ')')
