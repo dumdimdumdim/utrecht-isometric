@@ -253,6 +253,18 @@ PARASOL = list(range(31, 49))
 PEOPLE = list(range(13, 31))
 WAITER = list(range(49, 55))
 
+# one row along the facade: a street group stands within FACADE_M of a building, so the
+# tables never fill a street (owner, 2026-12-16)
+from scipy.ndimage import distance_transform_edt
+FD = distance_transform_edt(B <= 0) * RES
+FACADE_M = 2.8
+# animation variants (owner: every ~5 s a table changes, as if guests come and go).
+# Parasol tables only swap within one parasol colour; tables without parasol swap
+# among the people tables and the empty furnished ones.
+PARASOL_SETS = [[31, 38, 40, 47], [32, 36, 41, 45], [33, 42], [34, 43], [35, 44], [37, 46], [39, 48]]
+PEOPLE_ALTS = PEOPLE + [4, 5, 6]
+FILE = lambda i: idx[i]['file']
+
 items, report = [], []
 for vi, v in enumerate(venues):
     cands = []
@@ -275,20 +287,32 @@ for vi, v in enumerate(venues):
                 any(math.hypot(gx - it['x'], gz - it['z']) < SPACING for it in items):
             continue
         tested += 1
+        ci, cj, _ = cell(np.array([gx]), np.array([gz]))
+        if FD[cj[0], ci[0]] > FACADE_M:
+            continue
         if not clear(gx, gz, y0) or not visible(gx, gz, y0):
             continue
         n_vis += 1
         chosen.append((dist, gx, gz, y0))
     for k, (dist, gx, gz, y0) in enumerate(chosen):
-        pool = PARASOL if k % 2 == 0 else PEOPLE
-        spr = pool[(vi * 7 + k * 5) % len(pool)]
-        items.append(dict(venue=v['name'], x=round(gx, 2), y=round(y0, 2), z=round(gz, 2), file=idx[spr]['file']))
-    if chosen and vi % 3 == 0:            # a waiter at every third venue, beside the first table
-        _, gx, gz, y0 = chosen[0]
-        wx, wz = gx + right[0] * 1.6, gz + right[2] * 1.6
-        if clear(wx, wz, y0) and visible(wx, wz, y0):
-            items.append(dict(venue=v['name'], x=round(wx, 2), y=round(y0, 2), z=round(wz, 2),
-                              file=idx[WAITER[vi % len(WAITER)]]['file']))
+        if k % 2 == 0:
+            alts = PARASOL_SETS[(vi * 3 + k) % len(PARASOL_SETS)]
+        else:
+            alts = PEOPLE_ALTS[(vi * 7 + k * 5) % len(PEOPLE_ALTS):] + PEOPLE_ALTS[:(vi * 7 + k * 5) % len(PEOPLE_ALTS)]
+        items.append(dict(venue=v['name'], kind='table', x=round(gx, 2), y=round(y0, 2), z=round(gz, 2),
+                          file=FILE(alts[0]), alts=[FILE(a) for a in alts]))
+    if chosen and vi % 2 == 0:            # a waiter at every second venue, walking between its tables
+        stops = []
+        for _, gx, gz, y0 in chosen:
+            for ox, oz in ((right[0] * 1.6, right[2] * 1.6), (-right[0] * 1.6, -right[2] * 1.6),
+                           (d[0] * 1.3, d[2] * 1.3), (-d[0] * 1.3, -d[2] * 1.3)):
+                wx, wz = gx + ox, gz + oz
+                if pave_u.contains(Point(wx, wz)) and clear(wx, wz, y0) and visible(wx, wz, y0):
+                    stops.append([round(wx, 2), round(wz, 2)])
+        if len(stops) >= 2:
+            stops = stops[:5]
+            items.append(dict(venue=v['name'], kind='waiter', x=stops[0][0], y=round(chosen[0][3], 2), z=stops[0][1],
+                              file=FILE(WAITER[vi % len(WAITER)]), path=stops))
     report.append(dict(venue=v['name'], amenity=v['amenity'], x=round(v['x'], 1), z=round(v['z'], 1),
                        candidates=len(cands), groups=len(chosen),
                        nearest_m=round(chosen[0][0], 1) if chosen else None,

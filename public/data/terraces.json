@@ -4,227 +4,630 @@
  "items": [
   {
    "venue": "Badabing",
+   "kind": "table",
    "x": 74.82,
    "y": 3.0,
    "z": -175.92,
-   "file": "t_031.png"
+   "file": "t_031.png",
+   "alts": [
+    "t_031.png",
+    "t_038.png",
+    "t_040.png",
+    "t_047.png"
+   ]
   },
   {
    "venue": "Badabing",
+   "kind": "table",
    "x": 76.82,
    "y": 3.0,
    "z": -172.92,
-   "file": "t_018.png"
+   "file": "t_018.png",
+   "alts": [
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png"
+   ]
   },
   {
    "venue": "Badabing",
+   "kind": "table",
    "x": 73.82,
    "y": 3.0,
    "z": -179.92,
-   "file": "t_041.png"
+   "file": "t_033.png",
+   "alts": [
+    "t_033.png",
+    "t_042.png"
+   ]
   },
   {
    "venue": "Badabing",
+   "kind": "waiter",
    "x": 76.04,
    "y": 3.0,
    "z": -176.94,
-   "file": "t_049.png"
+   "file": "t_049.png",
+   "path": [
+    [
+     76.04,
+     -176.94
+    ],
+    [
+     75.51,
+     -175.09
+    ],
+    [
+     78.04,
+     -173.94
+    ],
+    [
+     77.51,
+     -172.09
+    ],
+    [
+     76.12,
+     -173.75
+    ]
+   ]
   },
   {
    "venue": "Lebowski",
+   "kind": "table",
    "x": 71.19,
    "y": 3.0,
    "z": -183.88,
-   "file": "t_038.png"
+   "file": "t_034.png",
+   "alts": [
+    "t_034.png",
+    "t_043.png"
+   ]
   },
   {
    "venue": "Lebowski",
-   "x": 80.19,
-   "y": 3.0,
-   "z": -172.88,
-   "file": "t_025.png"
-  },
-  {
-   "venue": "Lebowski",
+   "kind": "table",
    "x": 78.19,
    "y": 3.0,
    "z": -169.88,
-   "file": "t_048.png"
+   "file": "t_025.png",
+   "alts": [
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png"
+   ]
   },
   {
-   "venue": "FLFL",
-   "x": 79.14,
+   "venue": "Lebowski",
+   "kind": "table",
+   "x": 83.19,
    "y": 3.0,
-   "z": -166.25,
-   "file": "t_045.png"
+   "z": -166.88,
+   "file": "t_037.png",
+   "alts": [
+    "t_037.png",
+    "t_046.png"
+   ]
   },
   {
    "venue": "FLFL",
+   "kind": "table",
+   "x": 80.14,
+   "y": 3.0,
+   "z": -165.25,
+   "file": "t_039.png",
+   "alts": [
+    "t_039.png",
+    "t_048.png"
+   ]
+  },
+  {
+   "venue": "FLFL",
+   "kind": "table",
    "x": 82.14,
    "y": 3.0,
-   "z": -168.25,
-   "file": "t_014.png"
+   "z": -162.25,
+   "file": "t_005.png",
+   "alts": [
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png"
+   ]
   },
   {
    "venue": "FLFL",
-   "x": 82.14,
+   "kind": "table",
+   "x": 83.14,
    "y": 3.0,
-   "z": -164.25,
-   "file": "t_037.png"
+   "z": -158.25,
+   "file": "t_032.png",
+   "alts": [
+    "t_032.png",
+    "t_036.png",
+    "t_041.png",
+    "t_045.png"
+   ]
+  },
+  {
+   "venue": "FLFL",
+   "kind": "waiter",
+   "x": 81.36,
+   "y": 3.0,
+   "z": -166.28,
+   "file": "t_051.png",
+   "path": [
+    [
+     81.36,
+     -166.28
+    ],
+    [
+     80.83,
+     -164.42
+    ],
+    [
+     79.44,
+     -166.08
+    ],
+    [
+     82.83,
+     -161.42
+    ],
+    [
+     81.44,
+     -163.08
+    ]
+   ]
   },
   {
    "venue": "LOOF",
+   "kind": "table",
    "x": 89.48,
    "y": 3.0,
    "z": -207.64,
-   "file": "t_034.png"
+   "file": "t_033.png",
+   "alts": [
+    "t_033.png",
+    "t_042.png"
+   ]
   },
   {
    "venue": "LOOF",
-   "x": 91.48,
+   "kind": "table",
+   "x": 97.48,
    "y": 3.0,
-   "z": -204.64,
-   "file": "t_021.png"
+   "z": -210.64,
+   "file": "t_018.png",
+   "alts": [
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png"
+   ]
   },
   {
    "venue": "LOOF",
-   "x": 95.48,
+   "kind": "table",
+   "x": 101.48,
    "y": 3.0,
-   "z": -204.64,
-   "file": "t_044.png"
+   "z": -211.64,
+   "file": "t_035.png",
+   "alts": [
+    "t_035.png",
+    "t_044.png"
+   ]
   },
   {
    "venue": "Vanneau Espresso Utrecht",
+   "kind": "table",
    "x": 40.4,
    "y": 3.0,
    "z": -152.53,
-   "file": "t_048.png"
-  },
-  {
-   "venue": "Vanneau Espresso Utrecht",
-   "x": 82.4,
-   "y": 3.0,
-   "z": -160.53,
-   "file": "t_017.png"
-  },
-  {
-   "venue": "Sirtaki",
-   "x": 74.48,
-   "y": 3.0,
-   "z": -143.69,
-   "file": "t_037.png"
+   "file": "t_032.png",
+   "alts": [
+    "t_032.png",
+    "t_036.png",
+    "t_041.png",
+    "t_045.png"
+   ]
   },
   {
    "venue": "Sirtaki",
-   "x": 78.48,
+   "kind": "table",
+   "x": 42.48,
    "y": 3.0,
-   "z": -144.69,
-   "file": "t_024.png"
+   "z": -142.69,
+   "file": "t_035.png",
+   "alts": [
+    "t_035.png",
+    "t_044.png"
+   ]
   },
   {
    "venue": "Sirtaki",
-   "x": 75.48,
+   "kind": "table",
+   "x": 84.48,
    "y": 3.0,
-   "z": -139.69,
-   "file": "t_047.png"
+   "z": -153.69,
+   "file": "t_018.png",
+   "alts": [
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png"
+   ]
   },
   {
    "venue": "Sirtaki",
-   "x": 75.71,
+   "kind": "table",
+   "x": 85.48,
    "y": 3.0,
-   "z": -144.72,
-   "file": "t_049.png"
+   "z": -149.69,
+   "file": "t_039.png",
+   "alts": [
+    "t_039.png",
+    "t_048.png"
+   ]
+  },
+  {
+   "venue": "Sirtaki",
+   "kind": "waiter",
+   "x": 85.18,
+   "y": 3.0,
+   "z": -152.86,
+   "file": "t_049.png",
+   "path": [
+    [
+     85.18,
+     -152.86
+    ],
+    [
+     86.18,
+     -148.86
+    ]
+   ]
   },
   {
    "venue": "Paviljoen de Dom",
+   "kind": "table",
    "x": 14.37,
    "y": 3.0,
    "z": -210.03,
-   "file": "t_033.png"
+   "file": "t_034.png",
+   "alts": [
+    "t_034.png",
+    "t_043.png"
+   ]
   },
   {
    "venue": "Anne&Max",
+   "kind": "table",
    "x": 75.19,
    "y": 3.0,
    "z": -94.72,
-   "file": "t_036.png"
+   "file": "t_037.png",
+   "alts": [
+    "t_037.png",
+    "t_046.png"
+   ]
   },
   {
    "venue": "Anne&Max",
+   "kind": "table",
    "x": 68.19,
    "y": 3.0,
    "z": -103.72,
-   "file": "t_023.png"
+   "file": "t_005.png",
+   "alts": [
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png"
+   ]
   },
   {
    "venue": "Anne&Max",
+   "kind": "table",
    "x": 66.19,
    "y": 3.0,
    "z": -106.72,
-   "file": "t_046.png"
+   "file": "t_031.png",
+   "alts": [
+    "t_031.png",
+    "t_038.png",
+    "t_040.png",
+    "t_047.png"
+   ]
   },
   {
    "venue": "Tijm",
+   "kind": "table",
    "x": 62.92,
    "y": 3.0,
    "z": -107.21,
-   "file": "t_043.png"
+   "file": "t_032.png",
+   "alts": [
+    "t_032.png",
+    "t_036.png",
+    "t_041.png",
+    "t_045.png"
+   ]
   },
   {
    "venue": "Tijm",
+   "kind": "table",
    "x": 76.92,
    "y": 3.0,
    "z": -87.21,
-   "file": "t_030.png"
+   "file": "t_018.png",
+   "alts": [
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png"
+   ]
   },
   {
    "venue": "Tijm",
+   "kind": "table",
    "x": 46.92,
    "y": 3.0,
    "z": -92.21,
-   "file": "t_035.png"
+   "file": "t_034.png",
+   "alts": [
+    "t_034.png",
+    "t_043.png"
+   ]
   },
   {
    "venue": "Tijm",
+   "kind": "waiter",
    "x": 64.15,
    "y": 3.0,
    "z": -108.24,
-   "file": "t_049.png"
+   "file": "t_049.png",
+   "path": [
+    [
+     64.15,
+     -108.24
+    ],
+    [
+     63.62,
+     -106.38
+    ],
+    [
+     62.23,
+     -108.04
+    ],
+    [
+     77.62,
+     -86.38
+    ],
+    [
+     47.62,
+     -91.38
+    ]
+   ]
   },
   {
    "venue": "Talud9",
+   "kind": "table",
    "x": 78.67,
    "y": 3.0,
    "z": -84.39,
-   "file": "t_032.png"
+   "file": "t_035.png",
+   "alts": [
+    "t_035.png",
+    "t_044.png"
+   ]
   },
   {
    "venue": "Talud9",
+   "kind": "table",
    "x": 80.67,
    "y": 3.0,
    "z": -87.39,
-   "file": "t_019.png"
+   "file": "t_025.png",
+   "alts": [
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png",
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png"
+   ]
   },
   {
    "venue": "Talud9",
+   "kind": "table",
    "x": 51.67,
    "y": 3.0,
    "z": -84.39,
-   "file": "t_042.png"
+   "file": "t_039.png",
+   "alts": [
+    "t_039.png",
+    "t_048.png"
+   ]
   },
   {
    "venue": "Orloff",
+   "kind": "table",
    "x": 101.95,
    "y": 3.0,
    "z": -103.15,
-   "file": "t_039.png"
+   "file": "t_031.png",
+   "alts": [
+    "t_031.png",
+    "t_038.png",
+    "t_040.png",
+    "t_047.png"
+   ]
   },
   {
    "venue": "Orloff",
+   "kind": "table",
    "x": 78.95,
    "y": 0.8,
    "z": -61.15,
-   "file": "t_026.png"
+   "file": "t_005.png",
+   "alts": [
+    "t_005.png",
+    "t_006.png",
+    "t_013.png",
+    "t_014.png",
+    "t_015.png",
+    "t_016.png",
+    "t_017.png",
+    "t_018.png",
+    "t_019.png",
+    "t_020.png",
+    "t_021.png",
+    "t_022.png",
+    "t_023.png",
+    "t_024.png",
+    "t_025.png",
+    "t_026.png",
+    "t_027.png",
+    "t_028.png",
+    "t_029.png",
+    "t_030.png",
+    "t_004.png"
+   ]
   }
  ]
 }

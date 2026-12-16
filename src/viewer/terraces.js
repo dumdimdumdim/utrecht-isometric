@@ -11,6 +11,7 @@ const DEPTH_BASE = PUB + 'tiles/';
 const SENTINEL = 16777215;
 const MIN_PERSON_CSS = 7;     // css px of a 1.8 m person below which terraces are not drawn
 const ANCHOR = 0.04;          // share of sprite height under the feet (soft floor shadow)
+const GLIDE_MS = 1800;        // a waiter's walk between two stops
 
 export function createTerraceLayer(canvas, getState, manifest) {
   const ctx = canvas.getContext('2d');
@@ -25,7 +26,13 @@ export function createTerraceLayer(canvas, getState, manifest) {
   async function load() {
     data = await (await fetch(PUB + 'data/terraces.json')).json();
     const base = PUB + data.base;
-    await Promise.all([...new Set(data.items.map(i => i.file))].map(f => new Promise(res => {
+    const now = performance.now();
+    for (const it of data.items) {          // animation state (owner: a change every ~5 s)
+      it.cur = it.file; it.flip = false;
+      it.next = now + 1500 + Math.random() * 5000;      // staggered: not all tables at once
+      if (it.path) { it.pi = 0; it.fx = it.tx = it.path[0][0]; it.fz = it.tz = it.path[0][1]; it.t0 = 0; }
+    }
+    await Promise.all([...new Set(data.items.flatMap(i => [i.file, ...(i.alts || [])]))].map(f => new Promise(res => {
       const im = new Image();
       im.onload = () => { imgs.set(f, im); res(); };
       im.onerror = res;
@@ -74,20 +81,29 @@ export function createTerraceLayer(canvas, getState, manifest) {
     if (1.8 * m < MIN_PERSON_CSS * dpr) return;
     const sc = m / data.pxPerM;
     const d = frame.d, C = frame.C;
+    const now = performance.now();
+    let gliding = false;
     const list = data.items.map(it => {
+      if (it.path) {                       // waiter: glide to the next stop
+        const f = Math.min(1, (now - it.t0) / GLIDE_MS);
+        if (f < 1) gliding = true;
+        const e = f * f * (3 - 2 * f);
+        it.x = it.fx + (it.tx - it.fx) * e; it.z = it.fz + (it.tz - it.fz) * e;
+      }
       const [lx, ly] = worldToPixel(frame, L, [it.x, it.y, it.z]);
       return { it, sx: ((lx / k - view.cx) * view.z + vw / 2) * dpr, sy: ((ly / k - view.cy) * view.z + vh / 2) * dpr };
     }).sort((a, b) => a.sy - b.sy);
     const useDepth = depthMeta && L >= 3;
     for (const { it, sx, sy } of list) {
-      const im = imgs.get(it.file);
+      const im = imgs.get(it.cur || it.file);
       if (!im) continue;
       const w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
       const left = Math.round(sx - w / 2), top = Math.round(sy - h * (1 - ANCHOR));
       if (left > canvas.width || top > canvas.height || left + w < 0 || top + h < 0) continue;
       off.width = w; off.height = h;
       octx.clearRect(0, 0, w, h);
-      octx.drawImage(im, 0, 0, w, h);
+      if (it.flip) { octx.setTransform(-1, 0, 0, 1, w, 0); octx.drawImage(im, 0, 0, w, h); octx.setTransform(1, 0, 0, 1, 0, 0); }
+      else octx.drawImage(im, 0, 0, w, h);
       if (useDepth) {
         const exp = (it.x - C[0]) * d[0] + (it.y - C[1]) * d[1] + (it.z - C[2]) * d[2];
         const id = octx.getImageData(0, 0, w, h), a = id.data;
@@ -108,7 +124,34 @@ export function createTerraceLayer(canvas, getState, manifest) {
       ctx.drawImage(off, left, top);
       stats.drawn++;
     }
+    if (gliding) schedule();
   }
+  // every 0.5 s: tables whose time has come take another sprite of their set, waiters set off
+  setInterval(() => {
+    if (!enabled || !data || document.hidden) return;
+    const now = performance.now(), s = getState();
+    let changed = false;
+    for (const it of data.items) {
+      if (now < it.next) continue;
+      it.next = now + 4000 + Math.random() * 2000;
+      if (it.alts && it.alts.length > 1) {
+        const others = it.alts.filter(f => f !== it.cur);
+        it.cur = others[Math.floor(Math.random() * others.length)];
+        changed = true;
+      } else if (it.path && it.path.length > 1) {
+        it.fx = it.x; it.fz = it.z;
+        it.pi = (it.pi + 1 + Math.floor(Math.random() * (it.path.length - 1))) % it.path.length;
+        [it.tx, it.tz] = it.path[it.pi];
+        it.t0 = now;
+        if (s.frame) {                       // face the way it walks (sheet waiters face right)
+          const a = worldToPixel(s.frame, 0, [it.fx, it.y, it.fz]), b = worldToPixel(s.frame, 0, [it.tx, it.y, it.tz]);
+          it.flip = b[0] < a[0];
+        }
+        changed = true;
+      }
+    }
+    if (changed) schedule();
+  }, 500);
   function schedule() { if (!raf) raf = requestAnimationFrame(draw); }
   function resize(w, h, dpr) {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);

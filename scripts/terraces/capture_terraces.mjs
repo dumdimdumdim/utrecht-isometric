@@ -42,6 +42,10 @@ await p.evaluate(([x, z, zm]) => window.__VIEWER.setViewWorld(x, z, zm), [v.x, v
 await p.evaluate(() => window.__VIEWER.terraces().setEnabled(false)); await settle();
 await p.screenshot({ path: 'review/terraces_live/00_off.png' });
 await p.evaluate(() => window.__VIEWER.terraces().setEnabled(true));
+// animation: three frames 6 s apart at the venue with a waiter
+const wv = data.items.find(i => i.path) || v;
+await p.evaluate(([x, z, zm]) => window.__VIEWER.setViewWorld(x, z, zm), [wv.x, wv.z, ZOOM]); await settle();
+for (let i = 0; i < 3; i++) { await p.screenshot({ path: `review/terraces_live/anim_${i}.png` }); await p.waitForTimeout(6000); }
 fs.writeFileSync('review/terraces_live/report.json', JSON.stringify({ errs, out }, null, 1));
 console.log(JSON.stringify({ errs: errs.slice(0, 8), out }, null, 0));
 await b.close();

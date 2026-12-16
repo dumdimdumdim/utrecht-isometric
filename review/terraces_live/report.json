@@ -9,79 +9,79 @@
   {
    "venue": "Badabing",
    "file": "review/terraces_live/00.png",
-   "drawn": 18,
-   "hiddenPx": 377,
-   "totalPx": 15454
+   "drawn": 15,
+   "hiddenPx": 481,
+   "totalPx": 11613
   },
   {
    "venue": "Lebowski",
    "file": "review/terraces_live/01.png",
-   "drawn": 18,
-   "hiddenPx": 420,
-   "totalPx": 15454
+   "drawn": 15,
+   "hiddenPx": 560,
+   "totalPx": 11985
   },
   {
    "venue": "FLFL",
    "file": "review/terraces_live/02.png",
-   "drawn": 17,
-   "hiddenPx": 318,
-   "totalPx": 14485
+   "drawn": 15,
+   "hiddenPx": 588,
+   "totalPx": 11870
   },
   {
    "venue": "LOOF",
    "file": "review/terraces_live/03.png",
-   "drawn": 14,
-   "hiddenPx": 400,
-   "totalPx": 12103
+   "drawn": 13,
+   "hiddenPx": 395,
+   "totalPx": 10493
   },
   {
    "venue": "Vanneau Espresso Utrecht",
    "file": "review/terraces_live/04.png",
-   "drawn": 9,
-   "hiddenPx": 12,
-   "totalPx": 7849
+   "drawn": 8,
+   "hiddenPx": 130,
+   "totalPx": 7618
   },
   {
    "venue": "Sirtaki",
    "file": "review/terraces_live/05.png",
-   "drawn": 25,
-   "hiddenPx": 229,
-   "totalPx": 21728
+   "drawn": 8,
+   "hiddenPx": 16,
+   "totalPx": 7408
   },
   {
    "venue": "Paviljoen de Dom",
    "file": "review/terraces_live/06.png",
    "drawn": 1,
-   "hiddenPx": 145,
-   "totalPx": 1130
+   "hiddenPx": 143,
+   "totalPx": 1035
   },
   {
    "venue": "Anne&Max",
    "file": "review/terraces_live/07.png",
-   "drawn": 16,
-   "hiddenPx": 195,
-   "totalPx": 14109
+   "drawn": 12,
+   "hiddenPx": 191,
+   "totalPx": 10287
   },
   {
    "venue": "Tijm",
    "file": "review/terraces_live/08.png",
-   "drawn": 16,
-   "hiddenPx": 196,
-   "totalPx": 14109
+   "drawn": 12,
+   "hiddenPx": 192,
+   "totalPx": 10405
   },
   {
    "venue": "Talud9",
    "file": "review/terraces_live/09.png",
    "drawn": 12,
-   "hiddenPx": 201,
-   "totalPx": 10758
+   "hiddenPx": 166,
+   "totalPx": 10287
   },
   {
    "venue": "Orloff",
    "file": "review/terraces_live/10.png",
    "drawn": 9,
-   "hiddenPx": 17,
-   "totalPx": 7953
+   "hiddenPx": 19,
+   "totalPx": 7448
   }
  ]
 }
