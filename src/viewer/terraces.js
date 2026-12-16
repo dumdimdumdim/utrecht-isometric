@@ -11,7 +11,7 @@ const DEPTH_BASE = PUB + 'tiles/';
 const SENTINEL = 16777215;
 const MIN_PERSON_CSS = 7;     // css px of a 1.8 m person below which terraces are not drawn
 const ANCHOR = 0.04;          // share of sprite height under the feet (soft floor shadow)
-const GLIDE_MS = 1800;        // a waiter's walk between two stops
+const GLIDE_MS = 7000;        // a waiter's slow walk between two stops (owner: they ran too fast)
 
 export function createTerraceLayer(canvas, getState, manifest) {
   const ctx = canvas.getContext('2d');
@@ -164,7 +164,7 @@ export function createTerraceLayer(canvas, getState, manifest) {
     for (const it of data.items) {
       if (now < it.next) continue;
       // owner: tables change rarely (each every 20-40 s, so the square stays calm), waiters every ~5 s
-      it.next = now + (it.path ? 4500 + Math.random() * 1500 : 20000 + Math.random() * 20000);
+      it.next = now + (it.path ? 12000 + Math.random() * 8000 : 20000 + Math.random() * 20000);
       if (it.alts && it.alts.length > 1) {
         const others = it.alts.filter(f => f !== it.cur);
         it.cur = others[Math.floor(Math.random() * others.length)];

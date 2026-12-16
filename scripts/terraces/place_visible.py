@@ -34,7 +34,7 @@ SAMPLE = 15
 START = (97.5, -175.0)          # painted.html start view (scene x, z)
 STREET_Y, WERF_Y, WATER_Y = 3.0, 0.8, 0.5
 MAX_R = 25.0                    # m from the venue point
-GROUPS, SPACING = 3, 3.2
+GROUPS, SPACING = 3, 3.8          # gaps between tables (owner: they merged into a mush)
 RES = 0.5                       # raster cell, m
 HALF_W = 1.3                    # half sprite width on screen, m
 TOPS = (0.3, 1.5, 2.8)
@@ -95,11 +95,11 @@ AREAS = [
 # step = grid / row pitch, close = an outline whose ends did not meet is still an outline,
 # facade = the owner drew on the roof edge: one row on the pavement along that wall,
 # force_y = a bridge deck over the water (the ground raster says water there).
-MARK_FILES = {'neude': dict(name='Neude (Kalis)', band=4.5), 'werven': dict(name='Oudegracht wharves (marked)'),
+MARK_FILES = {'neude': dict(name='Neude (Kalis)', band=4.5, to_houses=0.3), 'werven': dict(name='Oudegracht wharves (marked)', werf_snap=3.5),
               'stadhuis': dict(name='Stadhuisbrug square'),
-              'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=3.6, spacing=3.6, masked=True),
-              'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=3.3, spacing=3.0, masked=True),
-              'bridge': dict(name='Bridge by the Domtoren', force_y=3.0, bld_clear=1.6, step=3.2, spacing=3.0)}
+              'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=4.2, spacing=4.2, masked=True),
+              'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=3.9, spacing=3.6, masked=True),
+              'bridge': dict(name='Bridge by the Domtoren', force_y=3.0, bld_clear=1.6, step=3.8, spacing=3.8)}
 from shapely.geometry import LineString as _LS
 for fn, cfg in MARK_FILES.items():
     pth = f'data/processed/owner_marks/{fn}.json'
@@ -117,7 +117,7 @@ for fn, cfg in MARK_FILES.items():
             continue                                   # stray red pixels (red roofs), not a mark
         if mk_['type'] == 'line' and not cfg.get('band'):
             ln = _LS(pts); ys_ = mk_['ys']
-            for t_ in np.arange(0.0, ln.length + 0.01, 2.8):
+            for t_ in np.arange(0.0, ln.length + 0.01, 3.8):
                 q_ = ln.interpolate(t_)
                 k_ = min(len(ys_) - 1, int(t_ / max(ln.length, 1e-6) * (len(ys_) - 1) + 0.5))
                 cand.append((q_.x, q_.y, ys_[k_]))
@@ -446,15 +446,15 @@ WD = distance_transform_edt(G >= 0.6) * RES
 WHARF_FROM_WATER = 1.7
 
 
-def snap_wharf(gx, gz):
+def snap_wharf(gx, gz, maxr=4.0):
     ci, cj, _ = cell(np.array([gx]), np.array([gz]))
-    rr = int(4.0 / RES)
+    rr = int(maxr / RES)
     j0, i0 = max(0, cj[0] - rr), max(0, ci[0] - rr)
     sg = G[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]; sw = WD[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]
     sb = B[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]
     jj, ii = np.mgrid[j0:j0 + sg.shape[0], i0:i0 + sg.shape[1]]
     dist = np.hypot(ii - ci[0], jj - cj[0]) * RES
-    ok = (sg >= 0.6) & (sg < 2.0) & (sb <= 0) & (np.abs(sw - WHARF_FROM_WATER) < 0.3) & (dist <= 4.0)
+    ok = (sg >= 0.6) & (sg < 2.0) & (sb <= 0) & (np.abs(sw - WHARF_FROM_WATER) < 0.3) & (dist <= maxr)
     if not ok.any():
         return None
     k = np.argmin(np.where(ok, dist, 1e9))
@@ -499,7 +499,7 @@ for vi, v in enumerate(venues):
         if a.get('poly_at'):
             a['poly'] = next(g for g in pave if g.contains(Point(*a['poly_at'])))
         if a.get('cand'):                       # owner's red marks (marks_to_ground.py)
-            sp_ = a.get('spacing', 2.6)
+            sp_ = a.get('spacing', 3.6)
             cand_ = a['cand']
             if a.get('facade'):
                 cand_ = facade_row(a)
@@ -513,6 +513,22 @@ for vi, v in enumerate(venues):
                     y0 = 3.0                     # a broad bridge over the water (Tolsteegbrug)
                 elif G[j[0], i[0]] < 0.6:
                     DBG.append(('water', gx, gz)); continue                     # on the water
+                if y0 >= 2 and a.get('werf_snap'):
+                    sn = snap_wharf(gx, gz, a['werf_snap'])
+                    if sn is not None:           # drawn on the railing above the wharf: the tables belong on the deck
+                        y0 = WERF_Y
+                if a.get('to_houses'):           # cafés in the house row: move the tables towards the houses until
+                    hx, hz = gx, gz              # the painted roofs cover the lower part of them (owner, Neude)
+                    for _ in range(40):
+                        i, j, _ok = cell(np.array([hx]), np.array([hz]))
+                        if not _ok[0] or FD[j[0], i[0]] <= 1.2:
+                            break
+                        mk_h = occl_mask(hx, hz, y0)
+                        if mk_h[1] >= a['to_houses']:
+                            gx, gz = hx, hz
+                            break
+                        hx += d[0] / math.hypot(d[0], d[2]) * 0.5; hz += d[2] / math.hypot(d[0], d[2]) * 0.5
+                    i, j, ok = cell(np.array([gx]), np.array([gz]))
                 if y0 < 2:                       # wharf: towards the water, off the quay wall and railing
                     sn = snap_wharf(gx, gz)
                     if sn is None:
@@ -554,7 +570,7 @@ for vi, v in enumerate(venues):
                     if not ok[0] or B[j[0], i[0]] > 0:
                         continue
                     y0 = a.get('force_y') or float(G[j[0], i[0]])
-                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 2.6) for it in items):
+                    if y0 < 2 or any(math.hypot(gx - it['x'], gz - it['z']) < a.get('spacing', 3.6) for it in items):
                         continue
                     if a.get('force_y'):
                         rr = int(CLEAR / RES)
