@@ -5,14 +5,14 @@ and the estimated cost for generating them. A paid run is NOT implemented yet; i
 owner's yes on the cost first.
 
 Model: gemini-nano-banana-3 (the model the painted map was made with), 0.034 USD per 1K image,
-per project note. Style reference: 3_style_reference.png from nanobanana-test/ (NOT in this repo,
+per project note. Style reference: 3_style_reference.png from ../nanobanana-test/ (sibling of the repo,
 the owner must supply it). Gemini key is not stored: owner exports GEMINI_API_KEY.
 
 Run: python3 scripts/terraces/sprite_sample.py
 """
 PRICE_PER_IMAGE_USD = 0.034      # gemini-nano-banana-3, 1K, per project note
 MODEL = 'gemini-nano-banana-3'
-STYLE_REF = 'nanobanana-test/3_style_reference.png'
+STYLE_REF = '../nanobanana-test/3_style_reference.png'  # sibling of the repo
 VARIANTS_PER_SPRITE = 2          # 2 tries each, pick the best
 STYLE = ("in the style of the painted isometric map of Utrecht: watercolour and ink, soft earth "
          "palette, thin dark outlines, transparent background, orthographic-iso 3/4 view from above, "
