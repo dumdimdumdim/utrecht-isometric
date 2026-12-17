@@ -96,7 +96,7 @@ AREAS = [
 # facade = the owner drew on the roof edge: one row on the pavement along that wall,
 # force_y = a bridge deck over the water (the ground raster says water there).
 MARK_FILES = {'neude_area': dict(name='Neude (Kalis)', close=True, step=3.4, spacing=3.4, masked=True),   # owner 19:17: fill the whole outline
-              'werven': dict(name='Oudegracht wharves (marked)', werf_snap=3.5),
+              'werven': dict(name='Oudegracht wharves (marked)', werf_snap=8.0),
               'stadhuis': dict(name='Stadhuisbrug square'),
               'tolsteeg': dict(name='Tolsteeg (Herman Berkien - Ledig Erf)', close=True, deck_ok=True, step=4.0, spacing=4.0, masked=True),
               'cinema': dict(name='Louis Hartlooper (cinema)', facade=1.3, step=3.7, spacing=3.4, masked=True),
@@ -467,6 +467,7 @@ FILE = lambda i: idx[i]['file']
 # sit on the deck by the water and not against the quay wall and its railing (owner, 2026-12-16)
 WD = distance_transform_edt(G >= 0.6) * RES
 WHARF_FROM_WATER = 1.7
+WFD = distance_transform_edt(~((G >= 0.6) & (G < 2.0))) * RES      # distance to the nearest wharf cell
 
 
 def snap_wharf(gx, gz, maxr=4.0):
@@ -477,10 +478,12 @@ def snap_wharf(gx, gz, maxr=4.0):
     sb = B[j0:cj[0] + rr + 1, i0:ci[0] + rr + 1]
     jj, ii = np.mgrid[j0:j0 + sg.shape[0], i0:i0 + sg.shape[1]]
     dist = np.hypot(ii - ci[0], jj - cj[0]) * RES
-    ok = (sg >= 0.6) & (sg < 2.0) & (sb <= 0) & (np.abs(sw - WHARF_FROM_WATER) < 0.3) & (dist <= maxr)
+    # wharf cells; where the modelled deck is narrower or wider than the painted one, take the cell closest to
+    # 1.7 m from the water rather than giving up (the Oudegracht stretch by the Drift had none at exactly 1.7 m)
+    ok = (sg >= 0.6) & (sg < 2.0) & (sb <= 0) & (dist <= maxr)
     if not ok.any():
         return None
-    k = np.argmin(np.where(ok, dist, 1e9))
+    k = np.argmin(np.where(ok, 2.0 * np.abs(sw - WHARF_FROM_WATER) + dist, 1e9))
     return X0 + (ii.ravel()[k] + 0.5) * RES, Z0 + (jj.ravel()[k] + 0.5) * RES
 
 
@@ -562,7 +565,7 @@ for vi, v in enumerate(venues):
                     y0 = 3.0                     # a broad bridge over the water (Tolsteegbrug)
                 elif G[j[0], i[0]] < 0.6:
                     DBG.append(('water', gx, gz)); continue                     # on the water
-                if y0 >= 2 and a.get('werf_snap'):
+                if y0 >= 2 and a.get('werf_snap') and WFD[j[0], i[0]] <= 2.0:   # drawn on the quay edge above a wharf
                     sn = snap_wharf(gx, gz, a['werf_snap'])
                     if sn is not None:           # drawn on the railing above the wharf: the tables belong on the deck
                         y0 = WERF_Y
@@ -578,7 +581,23 @@ for vi, v in enumerate(venues):
                             break
                         hx += d[0] / math.hypot(d[0], d[2]) * 0.5; hz += d[2] / math.hypot(d[0], d[2]) * 0.5
                     i, j, ok = cell(np.array([gx]), np.array([gz]))
-                if y0 < 2:                       # wharf: towards the water, off the quay wall and railing
+                unmod = False
+                if y0 >= 2 and a.get('werf_snap') and WD[j[0], i[0]] <= 4.5:
+                    # wharf the ground raster does not know (Oudegracht by the Drift: the strip between the house
+                    # walls and the water is marked as street, the painting has a deck there): on the deck, 1.7 m
+                    # from the water, at wharf height
+                    rr_ = int(3.0 / RES); j0_, i0_ = max(0, j[0] - rr_), max(0, i[0] - rr_)
+                    sw_ = WD[j0_:j[0] + rr_ + 1, i0_:i[0] + rr_ + 1]; sb_ = B[j0_:j[0] + rr_ + 1, i0_:i[0] + rr_ + 1]
+                    sg_ = G[j0_:j[0] + rr_ + 1, i0_:i[0] + rr_ + 1]
+                    jj_, ii_ = np.mgrid[j0_:j0_ + sw_.shape[0], i0_:i0_ + sw_.shape[1]]
+                    sc_ = np.where((sg_ >= 0.6) & (sb_ <= 0), np.abs(sw_ - WHARF_FROM_WATER) * 3 +
+                                   np.hypot(ii_ - i[0], jj_ - j[0]) * RES, 1e9)
+                    k_ = int(np.argmin(sc_))
+                    if sc_.ravel()[k_] < 1e8:
+                        gx, gz = X0 + (ii_.ravel()[k_] + 0.5) * RES, Z0 + (jj_.ravel()[k_] + 0.5) * RES
+                        i, j, ok = cell(np.array([gx]), np.array([gz]))
+                        y0, unmod = WERF_Y, True
+                if y0 < 2 and not unmod:         # wharf: towards the water, off the quay wall and railing
                     sn = snap_wharf(gx, gz)
                     if sn is None:
                         continue
