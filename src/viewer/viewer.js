@@ -43,6 +43,9 @@ const RING = 1000;             // priority offset of the prefetch ring
 // Decoded 512 px tiles take 1 MB each; an unbounded cache made phones evict and re-decode
 // images on the main thread. Least recently drawn tiles above the cap are dropped (levels 0..1 stay).
 const CACHE_MAX = coarse ? 160 : 600;
+// ?perf=1 measurement (see setupPerf): tile load ms, blur ms (tile on screen -> drawn sharp), draw ms
+const perf = { on: /[?&]perf=1/.test(location.search), load: [], blur: [], drawMs: [], seen: new Map(), dprSwitch: true };
+const push20 = (a, v) => { a.push(v); if (a.length > 40) a.shift(); };
 
 // view: cx/cy = frame centre in LEVEL-0 pixels, z = css px per level-0 px
 const view = { cx: 0, cy: 0, z: 1 };
@@ -62,9 +65,11 @@ function loadTile({ key, L, tx, ty }) {
   active++;
   const img = new Image();
   inflight.set(key, img);
+  const t0 = performance.now();
   const done = (ok) => {
     if (inflight.get(key) !== img) return;          // cancelled meanwhile
     inflight.delete(key); active--;
+    if (perf.on && ok) push20(perf.load, performance.now() - t0);
     cache.set(key, ok ? { state: 'ok', img, used: performance.now() } : { state: 'fail' });
     if (ok) trimCache();
     pump(); requestDraw();
@@ -183,6 +188,12 @@ function draw() {
     const Y0 = Math.round(sy * dpr), Y1 = Math.round((sy + tileL0 * view.z) * dpr);
     const dx = X0 / dpr, dy = Y0 / dpr, dw = (X1 - X0) / dpr, dh = (Y1 - Y0) / dpr;
     const t = getTile(L, tx, ty);
+    if (perf.on) {
+      const key = tileKey(L, tx, ty), s0 = perf.seen.get(key);
+      if (t && t.state === 'ok') { if (s0 !== undefined) { if (s0 >= 0) push20(perf.blur, now - s0); perf.seen.set(key, -1); } }
+      else if (s0 === undefined) perf.seen.set(key, now);
+      if (perf.seen.size > 2000) perf.seen.clear();
+    }
     if (t && t.state === 'ok') {
       t.used = now;
       ctx.drawImage(t.img, dx, dy, dw, dh);
@@ -207,7 +218,7 @@ function requestDraw() {
   if (motion) motion.start();   // re-evaluate sprite visibility on any view change
   if (terraces) terraces.redraw();
   if (raf) return;
-  raf = requestAnimationFrame(() => { raf = 0; draw(); });
+  raf = requestAnimationFrame(() => { raf = 0; const t0 = performance.now(); draw(); if (perf.on) push20(perf.drawMs, performance.now() - t0); });
 }
 
 // Change the canvas pixel ratio of all three layers (tiles, boats, terraces) and redraw.
@@ -221,7 +232,7 @@ let zooming = false;   // zoom or pinch in progress on a phone: the boat layer p
 // Called on every pan/zoom input. Phones drop to moveDpr while moving and restore baseDpr
 // after 160 ms without input. Desktop (moveDpr === baseDpr) does nothing here.
 function moving(isZoom = false) {
-  if (moveDpr === baseDpr) return;
+  if (moveDpr === baseDpr || !perf.dprSwitch) return;
   if (isZoom) zooming = true;
   if (dpr !== moveDpr) setLiveDpr(moveDpr);
   clearTimeout(moveTimer);
@@ -379,6 +390,7 @@ async function boot() {
   }
   if ($('commentBtn')) createComments(motion.qa);
   motion.start();
+  if (perf.on) setupPerf();
 }
 
 window.__VIEWER = {
@@ -409,3 +421,48 @@ boot().catch((e) => {
   const el = $('loadlabel'); if (el) el.textContent = 'Failed to load map: ' + e.message;
   window.__VIEWER_ERROR = String((e && e.stack) || e);
 });
+
+// ?perf=1: small live overlay for measuring on a real phone. Shows frame rate, stalls,
+// how long a tile stays blurred on screen, tile download time, and switches for each layer.
+function setupPerf() {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;background:rgba(0,0,0,.78);color:#fff;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:94vw;pointer-events:auto;white-space:pre';
+  const txt = document.createElement('div'); box.appendChild(txt);
+  const row = document.createElement('div'); row.style.marginTop = '4px'; box.appendChild(row);
+  const btn = (label, get, set) => {
+    const b = document.createElement('button');
+    b.style.cssText = 'font:11px monospace;margin:2px 4px 0 0;padding:3px 6px';
+    const sync = () => { b.textContent = label + (get() ? ' ON' : ' OFF'); };
+    b.onclick = (e) => { e.stopPropagation(); set(!get()); sync(); };
+    sync(); row.appendChild(b);
+  };
+  btn('boats', () => motion.isEnabled(), v => motion.setEnabled(v));
+  if (terraces) btn('cafes', () => terraces.isEnabled(), v => terraces.setEnabled(v));
+  btn('dpr-switch', () => perf.dprSwitch, v => { perf.dprSwitch = v; if (!v) setLiveDpr(baseDpr); });
+  const reset = document.createElement('button');
+  reset.style.cssText = 'font:11px monospace;margin:2px 4px 0 0;padding:3px 6px'; reset.textContent = 'reset';
+  row.appendChild(reset);
+  document.body.appendChild(box);
+  let frames = [], gaps = [], lastT = performance.now(), longs = [];
+  const clear = () => { frames = []; gaps = []; longs = []; perf.load.length = 0; perf.blur.length = 0; perf.drawMs.length = 0; perf.seen.clear(); };
+  reset.onclick = (e) => { e.stopPropagation(); clear(); };
+  (function loop(t) { frames.push(t); gaps.push([t, t - lastT]); lastT = t; requestAnimationFrame(loop); })(performance.now());
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) longs.push([performance.now(), e.duration]); }).observe({ type: 'longtask', buffered: false }); } catch (e) {}
+  const med = a => { if (!a.length) return '-'; const b = [...a].sort((x, y) => x - y); return Math.round(b[b.length >> 1]); };
+  const max = a => a.length ? Math.round(Math.max(...a)) : '-';
+  setInterval(() => {
+    const now = performance.now();
+    frames = frames.filter(t => t > now - 1000);
+    gaps = gaps.filter(([t]) => t > now - 5000);
+    longs = longs.filter(([t]) => t > now - 10000);
+    const c = navigator.connection || {};
+    txt.textContent =
+      `fps ${frames.length}  worst frame 5s ${max(gaps.map(g => g[1]))} ms\n` +
+      `stalls>50ms 10s: ${longs.length}, max ${max(longs.map(l => l[1]))} ms\n` +
+      `BLUR on screen: med ${med(perf.blur)} / worst ${max(perf.blur)} ms (n ${perf.blur.length})\n` +
+      `tile download: med ${med(perf.load)} / worst ${max(perf.load)} ms\n` +
+      `tile draw: med ${med(perf.drawMs)} / worst ${max(perf.drawMs)} ms\n` +
+      `queue ${[...wanted.keys()].filter(k => !cache.has(k)).length} loading ${active} cached ${cache.size}\n` +
+      `level ${levelFor()} dpr ${dpr} (dev ${window.devicePixelRatio}) net ${c.effectiveType || '?'} ${c.downlink || '?'}Mb`;
+  }, 500);
+}
