@@ -27,7 +27,7 @@ let dpr = baseDpr;
 
 let manifest = null, frame = null, maxLevel = 0;
 let motion = null, cards = null, terraces = null;   // terraces: only where the page sets window.TERRACES
-const getState = () => ({ frame, view, vw, vh, dpr, L: levelFor(), manifest });
+const getState = () => ({ frame, view, vw, vh, dpr, L: levelFor(), manifest, zooming });
 let exists = [];               // per level: Set of "tx_ty" or null (= full grid)
 const cache = new Map();       // "L/tx/ty" -> {state:'loading'|'ok'|'fail', img}
 const queue = [];
@@ -82,7 +82,7 @@ function clampView() {
   view.cy = Math.max(loY, Math.min(hiY, view.cy));
 }
 function zoomAt(sx, sy, factor) {
-  moving();
+  moving(true);
   const wx = view.cx + (sx - vw / 2) / view.z;
   const wy = view.cy + (sy - vh / 2) / view.z;
   view.z *= factor;
@@ -157,13 +157,15 @@ function setLiveDpr(d) {
   resize();
 }
 let moveTimer = 0;
+let zooming = false;   // zoom or pinch in progress on a phone: the boat layer pauses (pan does not)
 // Called on every pan/zoom input. Phones drop to moveDpr while moving and restore baseDpr
 // after 160 ms without input. Desktop (moveDpr === baseDpr) does nothing here.
-function moving() {
+function moving(isZoom = false) {
   if (moveDpr === baseDpr) return;
+  if (isZoom) zooming = true;
   if (dpr !== moveDpr) setLiveDpr(moveDpr);
   clearTimeout(moveTimer);
-  moveTimer = setTimeout(() => setLiveDpr(baseDpr), 160);
+  moveTimer = setTimeout(() => { zooming = false; setLiveDpr(baseDpr); }, 160);
 }
 
 function resize() {
@@ -195,7 +197,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   const p = pointers.get(e.pointerId);
   if (!p) return;
-  moving();
+  moving(pointers.size === 2);   // two fingers = pinch
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   p.x = e.clientX; p.y = e.clientY;
   if (pointers.size === 1) {
