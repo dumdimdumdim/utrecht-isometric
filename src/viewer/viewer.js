@@ -29,10 +29,20 @@ let manifest = null, frame = null, maxLevel = 0;
 let motion = null, cards = null, terraces = null;   // terraces: only where the page sets window.TERRACES
 const getState = () => ({ frame, view, vw, vh, dpr, L: levelFor(), manifest, zooming });
 let exists = [];               // per level: Set of "tx_ty" or null (= full grid)
-const cache = new Map();       // "L/tx/ty" -> {state:'loading'|'ok'|'fail', img}
-const queue = [];
+const cache = new Map();       // "L/tx/ty" -> {state:'loading'|'ok'|'fail', img, used}
+// Tile loading works like Leaflet/OpenLayers: every draw rebuilds the set of WANTED tiles
+// (visible ones by distance from the screen centre, then a one-tile ring around the view);
+// loads start in that order, and loads for tiles no longer wanted are cancelled. The old
+// first-in-first-out queue kept every tile ever passed during a fling or a zoom, so the tile
+// on screen waited behind a backlog of tiles already gone (the long blur on phones).
+let wanted = new Map();        // key -> {key, L, tx, ty, pri}; pri < RING = on screen
+const inflight = new Map();    // key -> Image (deep-level loads only; startup levels 0..1 are not cancelled)
 let active = 0;
 const MAX_ACTIVE = 6;
+const RING = 1000;             // priority offset of the prefetch ring
+// Decoded 512 px tiles take 1 MB each; an unbounded cache made phones evict and re-decode
+// images on the main thread. Least recently drawn tiles above the cap are dropped (levels 0..1 stay).
+const CACHE_MAX = coarse ? 160 : 600;
 
 // view: cx/cy = frame centre in LEVEL-0 pixels, z = css px per level-0 px
 const view = { cx: 0, cy: 0, z: 1 };
@@ -47,25 +57,59 @@ function tileExists(L, tx, ty) {
 }
 function getTile(L, tx, ty) { return cache.get(tileKey(L, tx, ty)); }
 
+function loadTile({ key, L, tx, ty }) {
+  cache.set(key, { state: 'loading' });
+  active++;
+  const img = new Image();
+  inflight.set(key, img);
+  const done = (ok) => {
+    if (inflight.get(key) !== img) return;          // cancelled meanwhile
+    inflight.delete(key); active--;
+    cache.set(key, ok ? { state: 'ok', img, used: performance.now() } : { state: 'fail' });
+    if (ok) trimCache();
+    pump(); requestDraw();
+  };
+  img.src = BASE + tileName(L, tx, ty) + TILE_VER;
+  // decode() resolves once the bitmap is decoded off the main thread, so the first
+  // drawImage does not stall a frame decoding a 512 px WebP
+  if (img.decode) img.decode().then(() => done(true), () => done(img.complete && img.naturalWidth > 0));
+  else { img.onload = () => done(true); img.onerror = () => done(false); }
+}
 function pump() {
-  while (active < MAX_ACTIVE && queue.length) {
-    const { L, tx, ty } = queue.shift();
-    const key = tileKey(L, tx, ty);
-    if (cache.has(key)) continue;
-    cache.set(key, { state: 'loading' });
-    active++;
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => { cache.set(key, { state: 'ok', img }); active--; pump(); requestDraw(); };
-    img.onerror = () => { cache.set(key, { state: 'fail' }); active--; pump(); requestDraw(); };
-    img.src = BASE + tileName(L, tx, ty) + TILE_VER;
+  // cancel loads for tiles that left the view (or belong to a zoom level passed through)
+  for (const [key, img] of inflight) {
+    if (wanted.has(key)) continue;
+    inflight.delete(key); cache.delete(key); active--;
+    img.src = '';                                   // aborts the request
+  }
+  if (active >= MAX_ACTIVE) return;
+  const todo = [];
+  let onScreen = 0;
+  for (const w of wanted.values()) {
+    if (cache.has(w.key)) { if (w.pri < RING && inflight.has(w.key)) onScreen++; continue; }
+    todo.push(w);
+    if (w.pri < RING) onScreen++;
+  }
+  todo.sort((a, b) => a.pri - b.pri);
+  for (const w of todo) {
+    if (active >= MAX_ACTIVE) break;
+    // the ring waits until the screen is complete, and leaves 2 slots free for new visible tiles
+    if (w.pri >= RING && (onScreen > 0 || active >= MAX_ACTIVE - 2)) break;
+    loadTile(w);
   }
 }
-function ensureTile(L, tx, ty) {
-  if (!tileExists(L, tx, ty)) return;
-  if (cache.has(tileKey(L, tx, ty))) return;
-  queue.push({ L, tx, ty });   // pump() marks 'loading' and dedupes via cache
-  pump();
+function trimCache() {
+  let n = 0;
+  for (const t of cache.values()) if (t.state === 'ok') n++;
+  if (n <= CACHE_MAX) return;
+  const old = [];
+  for (const [key, t] of cache) {
+    if (t.state !== 'ok' || wanted.has(key)) continue;
+    if (+key.slice(0, key.indexOf('/')) <= 1) continue;   // startup levels stay
+    old.push([t.used || 0, key]);
+  }
+  old.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < old.length && n > CACHE_MAX; i++, n--) cache.delete(old[i][1]);
 }
 
 function levelFor() {
@@ -113,6 +157,20 @@ function draw() {
   const dims = levelDims(frame, L);
   const tx0 = Math.max(0, Math.floor(x0 / tileL0)), tx1 = Math.min(dims.ntx - 1, Math.floor((x1 - 1e-6) / tileL0));
   const ty0 = Math.max(0, Math.floor(y0 / tileL0)), ty1 = Math.min(dims.nty - 1, Math.floor((y1 - 1e-6) / tileL0));
+  const now = performance.now();
+  const want = new Map();
+  const cxT = view.cx / tileL0 - 0.5, cyT = view.cy / tileL0 - 0.5;   // screen centre in tile units
+  const addWant = (tx, ty, base) => {
+    if (!tileExists(L, tx, ty)) return;
+    const key = tileKey(L, tx, ty), c = cache.get(key);
+    if (c && c.state !== 'loading') return;
+    want.set(key, { key, L, tx, ty, pri: base + Math.hypot(tx - cxT, ty - cyT) });
+  };
+  for (let ty = ty0 - 1; ty <= ty1 + 1; ty++) for (let tx = tx0 - 1; tx <= tx1 + 1; tx++) {
+    const inside = tx >= tx0 && tx <= tx1 && ty >= ty0 && ty <= ty1;
+    addWant(tx, ty, inside ? 0 : RING);
+  }
+  wanted = want;
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const sx = (tx * tileL0 - view.cx) * view.z + vw / 2;
     const sy = (ty * tileL0 - view.cy) * view.z + vh / 2;
@@ -126,22 +184,24 @@ function draw() {
     const dx = X0 / dpr, dy = Y0 / dpr, dw = (X1 - X0) / dpr, dh = (Y1 - Y0) / dpr;
     const t = getTile(L, tx, ty);
     if (t && t.state === 'ok') {
+      t.used = now;
       ctx.drawImage(t.img, dx, dy, dw, dh);
       continue;
     }
-    ensureTile(L, tx, ty);
     // fallback: nearest loaded ancestor, cropped to this tile's quadrant
     for (let A = L - 1; A >= 0; A--) {
       const f = Math.pow(2, L - A);
       const ax = Math.floor(tx / f), ay = Math.floor(ty / f);
       const at = getTile(A, ax, ay);
       if (at && at.state === 'ok') {
+        at.used = now;
         const sub = TILE / f;
         ctx.drawImage(at.img, (tx - ax * f) * sub, (ty - ay * f) * sub, sub, sub, dx, dy, dw, dh);
         break;
       }
     }
   }
+  pump();
 }
 function requestDraw() {
   if (motion) motion.start();   // re-evaluate sprite visibility on any view change
@@ -333,7 +393,7 @@ window.__VIEWER = {
   stats: () => ({
     ready, level: levelFor(), zoom: +view.z.toFixed(3), draws,
     tilesLoaded: [...cache.values()].filter(t => t.state === 'ok').length,
-    pending: queue.length + active, maxLevel, dpr,
+    pending: [...wanted.keys()].filter(k => !cache.has(k)).length + active, inflight: active, maxLevel, dpr,
     motion: motion ? motion.qa.stats() : null,
     cards: cards ? cards.stats() : null,
   }),
