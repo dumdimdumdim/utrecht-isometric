@@ -142,6 +142,14 @@ function draw() {
       }
     }
   }
+  // Parent tiles too (as TiledViewer does): when a visible tile is missing, its parent one level up
+  // is queued after the visible tiles, so a coarse image arrives after one round trip.
+  if (L > 0) {
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const t = getTile(L, tx, ty);
+      if (!(t && t.state === 'ok')) ensureTile(L - 1, tx >> 1, ty >> 1);
+    }
+  }
 }
 function requestDraw() {
   if (motion) motion.start();   // re-evaluate sprite visibility on any view change
