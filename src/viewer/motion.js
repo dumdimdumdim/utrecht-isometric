@@ -883,8 +883,12 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     acc += dt;
     if (acc >= 1 / 30) {
       acc = 0;
-      const any = drawFrame();
-      if (!any) { running = false; return; }   // nothing on screen: idle 0
+      // Phones: while zooming or pinching, the boat layer stays paused (its redraw was the
+      // judder); it is redrawn at rest, when the viewer's 160 ms settle timer ends the gesture.
+      if (!getState().zooming) {
+        const any = drawFrame();
+        if (!any) { running = false; return; }   // nothing on screen: idle 0
+      }
     }
     raf = requestAnimationFrame(tick);
   }
@@ -898,7 +902,8 @@ export function createMotionLayer(canvas, getState, opts = {}) {
     canvas.height = Math.round(h * dpr);
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
-    if (running || paused) drawFrame();
+    // Not during a phone zoom/pinch: the resize that starts a gesture would redraw the boats for nothing.
+    if ((running || paused) && !getState().zooming) drawFrame();
   }
   return {
     loadRoutes, loadDepthMeta, start, resize,
