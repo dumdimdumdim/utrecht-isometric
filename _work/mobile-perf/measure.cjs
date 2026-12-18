@@ -2,7 +2,7 @@
 const path = require('path');
 const fs = require('fs');
 const { chromium, devices } = require(path.join(__dirname, '../../node_modules/playwright'));
-const URL = 'https://dumdimdumdim.github.io/utrecht-isometric/painted.html';
+const URL = process.env.BENCH_URL || 'https://dumdimdumdim.github.io/utrecht-isometric/painted.html';
 const MEASURE_MS = 10000, SETTLE_MS = 20000;
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const NOT_FOUND = [];
@@ -55,6 +55,7 @@ async function run(browser, { dpr, hideTerraces, noBoats, pan }) {
     longTaskTotalMs: Math.round(window.__tasks.reduce((a, b) => a + b, 0)),
     longTaskMaxMs: Math.round(Math.max(0, ...window.__tasks)),
     heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+    dpr: window.__VIEWER && window.__VIEWER.stats().dpr,
     terraceBtn: (document.getElementById('terracesBtn') || {}).className || null,
   }));
   await ctx.close();

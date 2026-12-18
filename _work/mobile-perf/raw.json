@@ -2,88 +2,24 @@
   {
     "variant": "base DPR3 pan",
     "rep": 1,
-    "fps": 9.8,
-    "longTaskCount": 1,
-    "longTaskTotalMs": 80,
-    "longTaskMaxMs": 80,
-    "heapMB": 10,
-    "terraceBtn": null,
-    "secs": 32
-  },
-  {
-    "variant": "base DPR3 pan",
-    "rep": 2,
-    "fps": 9.7,
-    "longTaskCount": 1,
-    "longTaskTotalMs": 81,
-    "longTaskMaxMs": 81,
-    "heapMB": 10,
-    "terraceBtn": null,
-    "secs": 32
-  },
-  {
-    "variant": "no terraces DPR3 pan",
-    "rep": 1,
-    "fps": 9.4,
-    "longTaskCount": 1,
-    "longTaskTotalMs": 81,
-    "longTaskMaxMs": 81,
-    "heapMB": 10,
-    "terraceBtn": "off",
-    "secs": 35
-  },
-  {
-    "variant": "no terraces DPR3 pan",
-    "rep": 2,
-    "fps": 9.4,
-    "longTaskCount": 1,
-    "longTaskTotalMs": 82,
-    "longTaskMaxMs": 82,
-    "heapMB": 10,
-    "terraceBtn": "off",
-    "secs": 37
-  },
-  {
-    "variant": "no boats DPR3 pan",
-    "rep": 1,
-    "fps": 9.2,
-    "longTaskCount": 1,
-    "longTaskTotalMs": 80,
-    "longTaskMaxMs": 80,
-    "heapMB": 10,
-    "terraceBtn": null,
-    "secs": 32
-  },
-  {
-    "variant": "no boats DPR3 pan",
-    "rep": 2,
-    "fps": 9.3,
-    "longTaskCount": 1,
-    "longTaskTotalMs": 81,
-    "longTaskMaxMs": 81,
-    "heapMB": 10,
-    "terraceBtn": null,
-    "secs": 32
-  },
-  {
-    "variant": "base DPR1 pan",
-    "rep": 1,
-    "fps": 61,
+    "fps": 61.3,
     "longTaskCount": 0,
     "longTaskTotalMs": 0,
     "longTaskMaxMs": 0,
     "heapMB": 10,
+    "dpr": 1,
     "terraceBtn": null,
     "secs": 30
   },
   {
-    "variant": "base DPR1 pan",
+    "variant": "base DPR3 pan",
     "rep": 2,
-    "fps": 60.9,
+    "fps": 61.1,
     "longTaskCount": 0,
     "longTaskTotalMs": 0,
     "longTaskMaxMs": 0,
     "heapMB": 10,
+    "dpr": 1,
     "terraceBtn": null,
     "secs": 30
   }
