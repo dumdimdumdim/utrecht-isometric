@@ -16,7 +16,14 @@ const TILE_VER = window.TILE_SET ? (window.TILE_VERSION || '?v=202612131448') : 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
-const dpr = Math.min(window.devicePixelRatio || 1, 3);
+// Phones (coarse pointer): cap the canvas pixel ratio at 1.5. Retina x3 means 9x the
+// fill work of a 1x screen for each of the three full-screen canvases, which made panning crawl.
+// Desktop keeps the old cap of 3.
+const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const baseDpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 3);
+// While the view is being panned or zoomed on a phone, draw at 1x; back to baseDpr when it settles.
+const moveDpr = coarse ? Math.min(baseDpr, 1) : baseDpr;
+let dpr = baseDpr;
 
 let manifest = null, frame = null, maxLevel = 0;
 let motion = null, cards = null, terraces = null;   // terraces: only where the page sets window.TERRACES
@@ -62,7 +69,8 @@ function ensureTile(L, tx, ty) {
 }
 
 function levelFor() {
-  return Math.max(0, Math.min(maxLevel, Math.round(Math.log2(view.z * dpr))));
+  // baseDpr, not the live dpr: the tile level must not change while the canvas is temporarily 1x.
+  return Math.max(0, Math.min(maxLevel, Math.round(Math.log2(view.z * baseDpr))));
 }
 function clampView() {
   const zmin = fitZ * 0.6, zmax = Math.pow(2, maxLevel);
@@ -74,6 +82,7 @@ function clampView() {
   view.cy = Math.max(loY, Math.min(hiY, view.cy));
 }
 function zoomAt(sx, sy, factor) {
+  moving();
   const wx = view.cx + (sx - vw / 2) / view.z;
   const wy = view.cy + (sy - vh / 2) / view.z;
   view.z *= factor;
@@ -141,6 +150,22 @@ function requestDraw() {
   raf = requestAnimationFrame(() => { raf = 0; draw(); });
 }
 
+// Change the canvas pixel ratio of all three layers (tiles, boats, terraces) and redraw.
+function setLiveDpr(d) {
+  if (d === dpr) return;
+  dpr = d;
+  resize();
+}
+let moveTimer = 0;
+// Called on every pan/zoom input. Phones drop to moveDpr while moving and restore baseDpr
+// after 160 ms without input. Desktop (moveDpr === baseDpr) does nothing here.
+function moving() {
+  if (moveDpr === baseDpr) return;
+  if (dpr !== moveDpr) setLiveDpr(moveDpr);
+  clearTimeout(moveTimer);
+  moveTimer = setTimeout(() => setLiveDpr(baseDpr), 160);
+}
+
 function resize() {
   vw = window.innerWidth; vh = window.innerHeight;
   canvas.width = Math.round(vw * dpr);
@@ -170,6 +195,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   const p = pointers.get(e.pointerId);
   if (!p) return;
+  moving();
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   p.x = e.clientX; p.y = e.clientY;
   if (pointers.size === 1) {
