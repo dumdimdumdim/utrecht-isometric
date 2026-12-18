@@ -142,6 +142,14 @@ function draw() {
       }
     }
   }
+  // Prefetch one ring of tiles around the view on this level: the blur came from waiting for
+  // the first draw of each new tile, so the ring is requested before the pan reaches it.
+  for (let ty = Math.max(0, ty0 - 1); ty <= Math.min(dims.nty - 1, ty1 + 1); ty++) {
+    for (let tx = Math.max(0, tx0 - 1); tx <= Math.min(dims.ntx - 1, tx1 + 1); tx++) {
+      if (tx >= tx0 && tx <= tx1 && ty >= ty0 && ty <= ty1) continue;   // visible: requested above
+      if (queue.length < 40) ensureTile(L, tx, ty);
+    }
+  }
 }
 function requestDraw() {
   if (motion) motion.start();   // re-evaluate sprite visibility on any view change
