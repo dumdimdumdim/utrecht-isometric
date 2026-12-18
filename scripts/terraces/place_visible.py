@@ -542,10 +542,39 @@ def facade_row(a):
 
 
 DBG = []
+# owner 2026-12-18: no tables drawn over the painted trees (trunk, crown, planter). A table goes if its sprite
+# box on screen (about 2.2 m wide, from just below the feet to the umbrella top) overlaps a tree's box (crown
+# width, from just below the planter to the top of the crown).
+_TR = json.load(open('public/data/trees.json'))
+_tr = np.array([[t['x'], t.get('y', 3.0), t['z'], t['h'], t.get('r', 0.9)] for t in _TR])
+_RV, _UV = np.array(right, float), np.array([-0.3549, 0.8335, -0.4235])
+_tr_r = _tr[:, [0, 1, 2]] @ _RV; _tr_u0 = _tr[:, [0, 1, 2]] @ _UV - 0.6; _tr_u1 = _tr_u0 + 0.6 + 0.85 * _tr[:, 3] * _UV[1]
+
+
+def on_tree(x, y, z):
+    near = (np.abs(_tr[:, 0] - x) < 25) & (np.abs(_tr[:, 2] - z) < 25)
+    if not near.any():
+        return False
+    p_ = np.array([x, y, z]); r_, u_ = p_ @ _RV, p_ @ _UV
+    behind = ((_tr[:, [0, 1, 2]] - p_) @ d) > 0                      # the tree is nearer the camera than the table
+    cover = near & behind & (np.abs(_tr_r - r_) < 0.8 + _tr[:, 4]) & (_tr_u0 < u_ + 2.6 * _UV[1]) & (_tr_u1 > u_ - 0.3)
+    base = near & (np.hypot(_tr[:, 0] - x, _tr[:, 2] - z) < _tr[:, 4] + 0.9) & (np.abs(_tr[:, 1] - y) < 1.5)   # trunk, planter
+    return bool(cover.any() or base.any())
+
+
+class NoTree(list):
+    """placement list that refuses a spot whose table would be painted over a tree"""
+    def append(self, c):
+        if on_tree(c[1], c[3], c[2]):
+            DBG.append(('tree', c[1], c[2])); return
+        super().append(c)
+
+
+
 items, report = [], []
 for vi, v in enumerate(venues):
     if v['area']:
-        a = v['area']; chosen = []
+        a = v['area']; chosen = NoTree()
         if a.get('poly_at'):
             a['poly'] = next(g for g in pave if g.contains(Point(*a['poly_at'])))
         if a.get('cand'):                       # owner's red marks (marks_to_ground.py)
@@ -700,7 +729,7 @@ for vi, v in enumerate(venues):
                 continue
             cands.append((dist, gx, gz, y0))
     cands.sort()
-    chosen, tested, n_vis = [], 0, 0
+    chosen, tested, n_vis = NoTree(), 0, 0
     for dist, gx, gz, y0 in cands:
         if len(chosen) >= GROUPS:
             break
@@ -756,6 +785,13 @@ for vi, v in enumerate(venues):
 
 os.makedirs('public/data', exist_ok=True)
 SHEET_PX_PER_M = 143 / 2.2      # the waiter (143 sheet px) as tall as a door, 2.2 m: true 1.8 m read too small on the painting
+_n0 = len(items)
+items = [it for it in items if not (it['kind'] == 'table' and on_tree(it['x'], it['y'], it['z']))]
+for it in items:
+    if it.get('path'):
+        it['path'] = [q for q in it['path'] if not on_tree(q[0], it['y'], q[1])]
+items = [it for it in items if not it.get('path') or len(it['path']) >= 2]
+print('off the trees:', _n0 - len(items), 'items removed')
 if ERASE_ALL:
     items = [it for it in items if not any(pp.contains(Point(it['x'], it['z'])) for pp in ERASE_ALL)]
     for it in items:                                  # waiters' stops too
