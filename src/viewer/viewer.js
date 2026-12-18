@@ -20,10 +20,30 @@ const ctx = canvas.getContext('2d');
 // fill work of a 1x screen for each of the three full-screen canvases, which made panning crawl.
 // Desktop keeps the old cap of 3.
 const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-const baseDpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 3);
+const capDpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 3);
+// Embedded and shown scaled down (e.g. a Framer page with viewport width=1200 on a phone):
+// the iframe is 1200 css px wide but appears ~3x smaller on screen. Without this the canvas
+// held ~8x the pixels the phone shows and loaded tiles a level too deep. shrink = how much
+// the page is scaled down; it lowers the canvas pixel ratio and the tile level to match.
+// Phones only; desktop and the direct link get shrink = 1.
+function embedShrink() {
+  if (!coarse || !window.screen) return 1;
+  const sw = screen.width, sh = screen.height, iw = window.innerWidth, ih = window.innerHeight;
+  if (!sw || !sh || !iw) return 1;
+  const screenW = ih >= iw ? Math.min(sw, sh) : Math.max(sw, sh);   // matching side after rotation
+  return Math.max(0.2, Math.min(1, screenW / iw));
+}
+let shrink = embedShrink();
+let baseDpr = capDpr * shrink;
 // While the view is being panned or zoomed on a phone, draw at 1x; back to baseDpr when it settles.
-const moveDpr = coarse ? Math.min(baseDpr, 1) : baseDpr;
+let moveDpr = coarse ? Math.min(baseDpr, shrink) : baseDpr;
 let dpr = baseDpr;
+function updateShrink() {
+  const s = embedShrink();
+  if (Math.abs(s - shrink) < 1e-3) return;
+  shrink = s; baseDpr = capDpr * s; moveDpr = coarse ? Math.min(baseDpr, s) : baseDpr;
+  dpr = baseDpr;
+}
 
 let manifest = null, frame = null, maxLevel = 0;
 let motion = null, cards = null, terraces = null;   // terraces: only where the page sets window.TERRACES
@@ -240,6 +260,7 @@ function moving(isZoom = false) {
 }
 
 function resize() {
+  updateShrink();
   vw = window.innerWidth; vh = window.innerHeight;
   canvas.width = Math.round(vw * dpr);
   canvas.height = Math.round(vh * dpr);
@@ -310,6 +331,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '0') fit();
 });
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // ---- boot ----
 async function boot() {
@@ -463,6 +485,6 @@ function setupPerf() {
       `tile download: med ${med(perf.load)} / worst ${max(perf.load)} ms\n` +
       `tile draw: med ${med(perf.drawMs)} / worst ${max(perf.drawMs)} ms\n` +
       `queue ${[...wanted.keys()].filter(k => !cache.has(k)).length} loading ${active} cached ${cache.size}\n` +
-      `level ${levelFor()} dpr ${dpr} (dev ${window.devicePixelRatio}) net ${c.effectiveType || '?'} ${c.downlink || '?'}Mb`;
+      `level ${levelFor()} dpr ${+dpr.toFixed(2)} shrink ${+shrink.toFixed(2)} (dev ${window.devicePixelRatio}) net ${c.effectiveType || '?'} ${c.downlink || '?'}Mb`;
   }, 500);
 }
