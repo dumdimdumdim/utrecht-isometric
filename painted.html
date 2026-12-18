@@ -4,7 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Utrecht · painted map</title>
-<script>if(/[?&](swept|review)=1/.test(location.search)) document.documentElement.classList.add('qa');</script>
 <style>
   :root { --ink:#2a332e; --paper:#f6f3ea; --accent:#2f5d4a; }
   * { box-sizing:border-box; }
@@ -14,38 +13,12 @@
   #view { position:fixed; inset:0; display:block; touch-action:none; cursor:grab; }
   #view:active { cursor:grabbing; }
   #motion { position:fixed; inset:0; z-index:2; pointer-events:none; }
-  #card { position:fixed; z-index:15; right:16px; top:16px; width:300px; background:rgba(250,247,238,.95);
-    border:1px solid rgba(90,70,40,.15); border-radius:12px; padding:12px 14px; box-shadow:0 4px 18px rgba(60,50,30,.15);
-    font-size:13px; touch-action:none; }
-  #card[hidden] { display:none; }
-  #card .ct { font-weight:600; font-size:14px; margin:0 24px 6px 0; }
-  #card .cid { font:11px ui-monospace,monospace; color:#5a6672; margin-bottom:8px; word-break:break-all; }
-  #card .row { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(90,70,40,.12); }
-  #card .row span { color:#5a6672; }
-  #cardLink { display:inline-block; margin-top:10px; color:var(--accent); font-size:12.5px; }
-  #cardClose { position:absolute; right:8px; top:8px; width:28px; height:28px; border-radius:8px;
-    border:1px solid rgba(0,0,0,.14); background:#fff; cursor:pointer; font-size:14px; line-height:1; padding:0; }
-  @media (max-width:720px){
-    #card { left:0; right:0; top:auto; bottom:0; width:auto; max-height:40vh; overflow:hidden; border-radius:16px 16px 0 0; }
-  }
   #grain { position:fixed; inset:0; z-index:5; pointer-events:none; opacity:.05; mix-blend-mode:multiply;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
   #controls { position:fixed; right:12px; bottom:12px; z-index:10; display:flex; flex-direction:column; gap:6px; }
   #controls button { width:40px; height:40px; border-radius:12px; border:1px solid rgba(90,70,40,.18);
     background:rgba(250,247,238,.92); color:var(--ink); font-size:20px; line-height:1; cursor:pointer;
     box-shadow:0 2px 8px rgba(60,50,30,.12); padding:0; }
-  /* technical toggles stay hidden for visitors, also while the page is still loading; ?swept=1 / ?review=1 shows them */
-  #sweptBtn, #commentBtn { display:none; }
-  html.qa #sweptBtn, html.qa #commentBtn { display:block; }
-  #pins { position:fixed; left:0; top:0; z-index:9; pointer-events:none; }
-  #pins .pin { position:absolute; left:-11px; top:-11px; width:22px; height:22px; border-radius:50%; background:#1d6fe0; color:#fff;
-    font:600 12px/22px system-ui; text-align:center; pointer-events:auto; cursor:default; box-shadow:0 1px 4px rgba(0,0,0,.4); }
-  #pins .pin .tip { display:none; position:absolute; left:26px; top:-4px; min-width:160px; max-width:280px; padding:6px 24px 6px 8px;
-    background:#fff; color:#222; border-radius:8px; font:13px/1.35 system-ui; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,.3); white-space:pre-wrap; }
-  #pins .pin:hover .tip { display:block; }
-  #pins .pin .tip button { position:absolute; right:4px; top:2px; border:0; background:none; font-size:16px; cursor:pointer; }
-  body.commenting #map, body.commenting canvas { cursor:crosshair; }
-  #controls button.off { opacity:.45; filter:grayscale(1); }
   #controls button:hover { border-color:var(--accent); color:var(--accent); }
   #attr { position:fixed; left:12px; bottom:10px; z-index:10; font-size:10px; line-height:1.3; color:#7a8590;
     background:rgba(250,247,238,.75); padding:2px 8px; border-radius:8px; pointer-events:none; max-width:calc(100vw - 80px); }
@@ -73,7 +46,6 @@
     #info { left:12px; right:64px; width:auto; bottom:12px; }
   }
   #terraces { position:fixed; inset:0; z-index:1; pointer-events:none; }
-  #controls button.off { opacity:.45; }
 </style>
 </head>
 <body>
@@ -81,12 +53,6 @@
 <canvas id="motion"></canvas>
 <canvas id="terraces"></canvas>
 <div id="grain"></div>
-<div id="card" hidden>
-  <button id="cardClose" aria-label="Close card" title="Close">×</button>
-  <div class="ct">Building</div>
-  <div id="cardBody"></div>
-  <a id="cardLink" target="_blank" rel="noopener">Open in BAG Viewer</a>
-</div>
 <div id="info" hidden role="dialog" aria-labelledby="infoTitle">
   <button id="infoClose" aria-label="Close" title="Close">×</button>
   <h2 id="infoTitle">How this map was made</h2>
@@ -116,9 +82,6 @@
 <div id="controls">
   <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
   <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
-  <button id="sweptBtn" aria-label="Boat lanes in red" title="Where boats travel (in red)">🟥</button>
-  <button id="commentBtn" aria-label="Comment mode" title="Comment mode: click on the map">💬</button>
-  <button id="terracesBtn" aria-label="Café terraces" title="Café terraces">☕</button>
   <button id="infoBtn" aria-label="About this map" aria-expanded="false" title="About this map">i</button>
 </div>
 <div id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://3dbag.nl" target="_blank" rel="noopener">3DBAG</a> (CC BY 4.0) · by <a href="https://kisleyko.com" target="_blank" rel="noopener">Kisleyko</a></div>
@@ -126,7 +89,7 @@
   <div class="logo">Utrecht <span>isometrisch</span></div>
   <div id="loadlabel">Loading map…</div>
 </div>
-<script>window.TILE_SET = 'tiles_painted_ring'; window.TILE_VERSION = '?v=ring-out36'; window.NO_CARDS = true; window.START_VIEW = { at: [97.5, 40, -175.0], zoom: 8 }; window.TERRACES = true; window.MOTION = { kinds: ['boat'], boatSprites: true, swept: /[?&]swept=1/.test(location.search) };</script>
+<script>window.TILE_SET = 'tiles_painted_ring'; window.TILE_VERSION = '?v=ring-out36'; window.NO_CARDS = true; window.START_VIEW = { at: [97.5, 40, -175.0], zoom: 8 }; window.TERRACES = true; window.MOTION = { kinds: ['boat'], boatSprites: true };</script>
 <script>
 (function(){
   var b=document.getElementById('infoBtn'), p=document.getElementById('info'), x=document.getElementById('infoClose');
@@ -136,6 +99,6 @@
   document.addEventListener('keydown', function(e){ if(e.key==='Escape') set(false); });
 })();
 </script>
-<script type="module" src="./src/viewer/viewer.js?v=boats32"></script>
+<script type="module" src="./src/viewer/viewer.js?v=boats33"></script>
 </body>
 </html>

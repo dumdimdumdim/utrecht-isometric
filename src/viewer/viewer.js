@@ -353,10 +353,10 @@ async function boot() {
   // painted.html sets window.MOTION = { kinds:['boat'], boatSprites:true } (painted boats only).
   motion = createMotionLayer($('motion'), getState, window.MOTION || {});
   motion.loadDepthMeta(manifest);
-  cards = createCards(getState);
+  cards = window.NO_CARDS ? null : createCards(getState);   // painted.html: no building cards
   motion.resize(vw, vh, dpr);
   if (window.TERRACES && $('terraces')) {
-    const { createTerraceLayer } = await import('./terraces.js?v=terr11');
+    const { createTerraceLayer } = await import('./terraces.js?v=terr12');
     terraces = createTerraceLayer($('terraces'), getState, manifest);
     terraces.resize(vw, vh, dpr);
     terraces.load();

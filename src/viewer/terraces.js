@@ -18,7 +18,7 @@ export function createTerraceLayer(canvas, getState, manifest) {
       const depthMeta = manifest.depth || null;
   const depthCache = new Map();
   const imgs = new Map();
-  let data = null, enabled = localStorage.getItem('terraces') !== 'off', raf = 0;
+  let data = null, enabled = true, raf = 0;
   const stats = { drawn: 0, hiddenPx: 0, totalPx: 0 };
 
   async function load() {
@@ -191,7 +191,7 @@ export function createTerraceLayer(canvas, getState, manifest) {
   }
   return {
     load, resize, redraw: schedule,
-    setEnabled: (v) => { enabled = !!v; localStorage.setItem('terraces', enabled ? 'on' : 'off'); schedule(); },
+    setEnabled: (v) => { enabled = !!v; schedule(); },
     isEnabled: () => enabled,
     stats: () => ({ ...stats }),
   };
