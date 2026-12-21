@@ -351,4 +351,5 @@ Development notes (REVIEW.md, HANDOFF.md) are kept in Russian.
   - 3DBAG building geometry: CC BY 4.0, https://3dbag.nl
   - BGT (Basisregistratie Grootschalige Topografie) via PDOK: open government data
   - © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+  - Trees (Bomenkaart, Utrecht): © gemeente Utrecht. Not covered by CC0 1.0; not free to reuse without permission from the city. Ask the gemeente before reuse.
 - Suggested credit: "Utrecht isometric map by Kanstantsin Kisleika, https://dumdimdumdim.github.io/utrecht-isometric/"
