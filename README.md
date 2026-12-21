@@ -342,3 +342,13 @@ review/         screenshots and review material (see REVIEW.md)
 ```
 
 Development notes (REVIEW.md, HANDOFF.md) are kept in Russian.
+
+## License
+
+- Code (scripts, JavaScript, HTML): MIT. See [LICENSE](LICENSE).
+- Map images, painted tiles, sprites and other artwork made for this project: CC0 1.0 Universal (public domain dedication). See [LICENSE-tiles](LICENSE-tiles).
+- Underlying data keeps its own licence. Keep the attribution when you reuse the map:
+  - 3DBAG building geometry: CC BY 4.0, https://3dbag.nl
+  - BGT (Basisregistratie Grootschalige Topografie) via PDOK: open government data
+  - © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+- Suggested credit: "Utrecht isometric map by Kanstantsin Kisleika, https://dumdimdumdim.github.io/utrecht-isometric/"
