@@ -1,0 +1,634 @@
+[
+ {
+  "id": "dominicans",
+  "group": "Convents and hospitals",
+  "title": "Dominican friary",
+  "period": "Friary, around 1249",
+  "scene": [
+   -100,
+   -692
+  ],
+  "text": "Founded around 1249 on the site of today's Predikherenkerkhof.",
+  "links": [
+   {
+    "title": "Utrecht monuments inventory (DBNL)",
+    "url": "https://dbnl.org/tekst/sten009monu01_01/sten009monu01_01_0075.php"
+   }
+  ]
+ },
+ {
+  "id": "beguines",
+  "group": "Convents and hospitals",
+  "title": "Beguinage",
+  "period": "BEGUINES · 1570",
+  "scene": [
+   92,
+   -757
+  ],
+  "text": "A beguinage in the north of the city, settled from the second quarter of the 13th century. From about 1400 the city gave it protection through beguine masters. After the Reformation it lost its independence, and by about 1675 it had effectively ceased to exist. Very little of the original buildings remains.",
+  "links": [
+   {
+    "title": "Begijnhof, Utrecht (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Begijnhof,_Utrecht"
+   }
+  ]
+ },
+ {
+  "id": "wittevrouwen",
+  "group": "Convents and hospitals",
+  "title": "Witte Vrouwen convent",
+  "period": "WITTE VROUWEN · 1570",
+  "scene": [
+   354,
+   -705
+  ],
+  "text": "A women's convent in Utrecht, named after the white habits of its nuns. It disappeared at the start of the 18th century. The Wittevrouwenstraat and the Wittevrouwen neighbourhood are named after it.",
+  "gone": "Today the convent is gone.",
+  "links": [
+   {
+    "title": "Where the Wittevrouwenstraat gets its name (DUIC)",
+    "url": "https://www.duic.nl/algemeen/straatnamen-in-utrecht-waar-komt-de-wittevrouwenstraat-vandaan/"
+   }
+  ]
+ },
+ {
+  "id": "paulus",
+  "group": "Convents and hospitals",
+  "title": "St Paul's Abbey (Paulusabdij)",
+  "period": "PAULUSABDIJ · 1570",
+  "scene": [
+   215,
+   -25
+  ],
+  "text": "A Benedictine abbey. Bishop Bernold moved it to Utrecht in the 11th century from the Hohorst near Amersfoort. After the Reformation its church went to the Oudmunster chapter, and the abbey buildings housed the Hof van Utrecht. Remains are in the exhibition space of Het Utrechts Archief: a Gothic arch and the wine cellar.",
+  "links": [
+   {
+    "title": "Op zoek naar restanten van de Paulusabdij (DUIC, Oud-Utrecht)",
+    "url": "https://www.duic.nl/cultuur/cultuur/56434/op-pad-met-oud-utrecht-op-zoek-naar-restanten-van-de-paulusabdij"
+   }
+  ]
+ },
+ {
+  "id": "magdalena",
+  "group": "Convents and hospitals",
+  "title": "Magdalena convent",
+  "period": "Convent",
+  "scene": [
+   497.0,
+   256.2
+  ],
+  "text": "",
+  "links": []
+ },
+ {
+  "id": "servaas",
+  "group": "Convents and hospitals",
+  "title": "St Servaas abbey",
+  "period": "SERVAAS · 1570",
+  "scene": [
+   560,
+   400
+  ],
+  "text": "An abbey for noble women, founded before 1225. It was Benedictine at first, and may first have been set up outside the medieval city, in Abstede. Its 1676 ground plan by Melchior van den Bosch was used in the 2016 archaeological investigation on the Servaasbolwerk.",
+  "links": [
+   {
+    "title": "Archaeological report, De Sint-Servaasabdij (2016)",
+    "url": "https://erfgoed.utrecht.nl/fileadmin/uploads/documenten/zz-erfgoed/publicaties/rapporten-archeologie/2016-10-onderzoeksrapport-De-Sint-Servaasabdij.pdf"
+   }
+  ]
+ },
+ {
+  "id": "agnieten",
+  "group": "Convents and hospitals",
+  "title": "Agnietenklooster",
+  "period": "AGNIETEN · 1570",
+  "scene": [
+   420,
+   605
+  ],
+  "text": "A convent until the nuns left around 1613. Later the city ran an orphanage here for about 280 children. Since 1974 the Centraal Museum has used the former convent buildings.",
+  "today": "Today part of the buildings is the Centraal Museum.",
+  "links": [
+   {
+    "title": "The history of the Agnietenklooster (DUIC)",
+    "url": "https://www.duic.nl/algemeen/de-geschiedenis-van-het-agnietenklooster/"
+   }
+  ]
+ },
+ {
+  "id": "nicolaas",
+  "group": "Convents and hospitals",
+  "title": "St Nicolaas convent",
+  "period": "ST NICOLAAS · 1570",
+  "scene": [
+   325,
+   715
+  ],
+  "text": "It began in the 14th century as a beguine house. Around 1400 its members became enclosed nuns of the Third Order of St Francis. After the Reformation it became a workhouse (1614) and a prison (1615). It was later a poor-house, and today a small business building.",
+  "links": [
+   {
+    "title": "Het Sint-Nicolaasklooster (DUIC, Doelenhuis)",
+    "url": "https://www.duic.nl/cultuur/cultuur/41641/doelenhuis-begijnen-bedelaars-boeven-en-bejaarden"
+   }
+  ]
+ },
+ {
+  "id": "buurkerk",
+  "group": "Churches",
+  "title": "Buurkerk",
+  "period": "Parish church, 1131 onward",
+  "scene": [
+   -18.9,
+   -168.0
+  ],
+  "text": "One of Utrecht's four medieval parish churches. The building is recorded as burned in 1131, 1173, 1253 and 1279. It stands on the Buurkerkhof.",
+  "today": "Today it is the Museum Speelklok.",
+  "links": [
+   {
+    "title": "Buurkerk (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Buurkerk"
+   }
+  ]
+ },
+ {
+  "id": "pieterskerk",
+  "group": "Churches",
+  "title": "Pieterskerk",
+  "period": "Built 1039, consecrated 1048",
+  "scene": [
+   317.3,
+   -241.7
+  ],
+  "text": "Romanesque church, begun in 1039 and inaugurated on 1 May 1048 by Bishop Bernold. It was the eastern end of the Kerkenkruis, the cross of churches around the Domkerk. The pillars are each cut from one block of red sandstone, and there is a crypt under the choir.",
+  "today": "Today it is used by the Walloon Church.",
+  "links": [
+   {
+    "title": "Pieterskerk, Utrecht (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/St._Peter%27s_Church,_Utrecht"
+   }
+  ]
+ },
+ {
+  "id": "catharijnekerk",
+  "group": "Churches",
+  "title": "Catharijnekerk",
+  "period": "16th-century church",
+  "scene": [
+   292.7,
+   184.5
+  ],
+  "text": "Late Gothic church of the former Catharijneconvent, now the St Catherine's Cathedral of the Catholic Church. The monastery buildings house Museum Catharijneconvent.",
+  "today": "Today it is St Catherine's Cathedral.",
+  "links": [
+   {
+    "title": "St Catherine's Cathedral, Utrecht (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/St_Catherine%27s_Cathedral,_Utrecht"
+   }
+  ]
+ },
+ {
+  "id": "geertekerk",
+  "group": "Churches",
+  "title": "Geertekerk",
+  "period": "Parish church, 1248–1259 inside the walls",
+  "scene": [
+   54.3,
+   495.2
+  ],
+  "text": "One of the four medieval parish churches of Utrecht, and the smallest and youngest of them, dedicated to St Gertrude of Nivelles. The first church stood outside the walls. Between 1248 and 1259 it was moved inside the city walls. Its 13th-century tower is probably the oldest part that survives.",
+  "links": [
+   {
+    "title": "Geertekerk (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Geertekerk_(Utrecht)"
+   }
+  ],
+  "today": "Today it is used by the Remonstrants."
+ },
+ {
+  "id": "nicolaikerk",
+  "group": "Churches",
+  "title": "Nicolaïkerk",
+  "period": "Parish church from the early 12th century",
+  "scene": [
+   377.7,
+   656.1
+  ],
+  "text": "Built at the start of the 12th century as the second parish church of Utrecht, after the Buurkerk. It was dedicated to St Nicholas, a patron of fishermen and boatmen. In the 15th century it was rebuilt as a Gothic hall church. It has two towers, which a parish church normally did not have.",
+  "links": [
+   {
+    "title": "Nicolaïkerk (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Nicolaïkerk_(Utrecht)"
+   }
+  ],
+  "today": "Today it is used by the Protestant Church in the Netherlands."
+ },
+ {
+  "id": "janskerk",
+  "group": "Churches",
+  "title": "Janskerk",
+  "period": "Founded shortly after 1040",
+  "scene": [
+   107.4,
+   -461.1
+  ],
+  "text": "Founded shortly after 1040 by Bishop Bernold and dedicated to John the Baptist. In the Middle Ages it was one of the five chapter churches of Utrecht, with the Domkerk, Salvatorkerk, Pieterskerk and Mariakerk, and it had a provostry. It was almost identical to the Pieterskerk, but a little smaller.",
+  "links": [
+   {
+    "title": "Janskerk (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Janskerk_(Utrecht)"
+   }
+  ]
+ },
+ {
+  "id": "jacobikerk",
+  "group": "Churches",
+  "title": "Jacobikerk",
+  "period": "Parish church, built in the late 13th century",
+  "scene": [
+   -298.9,
+   -662.8
+  ],
+  "text": "One of the four medieval parish churches of Utrecht, dedicated to St James the Greater. Pilgrims on the way to Santiago de Compostela visited it. The present building dates from the end of the 13th century and was enlarged in stages between 1330 and 1460.",
+  "today": "Today it is a Protestant Church in Utrecht.",
+  "links": [
+   {
+    "title": "Jacobikerk (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Jacobikerk_(Utrecht)"
+   }
+  ]
+ },
+ {
+  "id": "anna",
+  "group": "Convents and hospitals",
+  "title": "Anna convent",
+  "scene": [
+   448,
+   425
+  ],
+  "text": "",
+  "links": [],
+  "period": "Convent"
+ },
+ {
+  "id": "annakapel",
+  "group": "Convents and hospitals",
+  "title": "Anna chapel",
+  "scene": [
+   -12,
+   722
+  ],
+  "text": "",
+  "links": [],
+  "period": "Chapel"
+ },
+ {
+  "id": "brigitta",
+  "group": "Convents and hospitals",
+  "title": "Brigittine convent",
+  "scene": [
+   420,
+   90
+  ],
+  "text": "The sisters joined the Order of St Birgitta in 1484. After the Reformation the buildings were taken over, and from 1633 they were turned into houses.",
+  "links": [
+   {
+    "title": "De broederschap Maria in de Wijngaard (Utrecht archaeology report)",
+    "url": "https://erfgoed.utrecht.nl/fileadmin/uploads/documenten/zz-erfgoed/publicaties/rapporten-archeologie/BrA_12_De_broederschap_Maria_in_de_Wijngaard_1_.pdf"
+   }
+  ],
+  "period": "Convent"
+ },
+ {
+  "id": "hieronymus",
+  "group": "Convents and hospitals",
+  "title": "Hieronymus convent",
+  "scene": [
+   460,
+   -195
+  ],
+  "text": "In 1474 a community of Brethren of the Common Life settled here and named itself after St Jerome. They ran a school, the Hieronymusschool. In 1578 the city took the school over.",
+  "links": [
+   {
+    "title": "Kromme Nieuwegracht 66, Domproost van Mierop (Utrechts Monumentenfonds)",
+    "url": "https://utrechtsmonumentenfonds.nl/content/uploads/2017/06/56-Kromme-Nieuwegracht-66-Domproost-van-Mierop.pdf"
+   }
+  ],
+  "period": "Convent, 1474 onward"
+ },
+ {
+  "id": "jerusalem",
+  "group": "Convents and hospitals",
+  "title": "Jerusalem convent",
+  "scene": [
+   370,
+   -117
+  ],
+  "text": "",
+  "links": [],
+  "period": "Convent"
+ },
+ {
+  "id": "regulieren",
+  "group": "Convents and hospitals",
+  "title": "Regulieren convent",
+  "scene": [
+   65,
+   205
+  ],
+  "text": "The Regulieren were Augustinian regular canons. After the Council banned Catholic worship in 1580, the monastery's goods were placed under the States' management in 1581.",
+  "links": [
+   {
+    "title": "Tivoli complex, cultural-history report (Utrecht heritage)",
+    "url": "https://erfgoed.utrecht.nl/fileadmin/uploads/documenten/zz-erfgoed/publicaties/rapporten-cultuurhistorie/rapport-cultuurhistorie-tivolicomplex.pdf"
+   }
+  ],
+  "period": "Augustinian canons"
+ },
+ {
+  "id": "ursula",
+  "group": "Convents and hospitals",
+  "title": "St Ursula convent",
+  "scene": [
+   165,
+   95
+  ],
+  "text": "Founded in 1412 and named after its founder Abraham Dole, so it is also called the Abraham Dole convent. Its chapel is now the Lutheran church.",
+  "links": [
+   {
+    "title": "Utrecht monuments inventory (DBNL)",
+    "url": "https://dbnl.org/tekst/sten009monu01_01/sten009monu01_01_0075.php"
+   }
+  ],
+  "period": "Convent, founded 1412",
+  "today": "Today the chapel is the Lutheran church, Hamburgerstraat 9."
+ },
+ {
+  "id": "tolsteegkapel",
+  "group": "Convents and hospitals",
+  "title": "Tolsteeg chapel",
+  "scene": [
+   341,
+   941
+  ],
+  "text": "",
+  "links": [],
+  "period": "Chapel"
+ },
+ {
+  "id": "paushuize",
+  "group": "Houses",
+  "title": "Paushuize",
+  "period": "Built from 1517",
+  "scene": [
+   294.2,
+   -146.3
+  ],
+  "text": "Built from 1517 by Adrian VI, the only Dutch pope, on the Kromme Nieuwegracht. A side house with its gate and bridge was added in 1633 in the same Renaissance style. A new entrance and a gallery followed in 1714.",
+  "today": "Today it is still a house on the Kromme Nieuwegracht.",
+  "links": [
+   {
+    "title": "Paushuize (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Paushuize"
+   }
+  ]
+ },
+ {
+  "id": "duitsehuis",
+  "group": "Houses",
+  "title": "Duitse Huis",
+  "period": "Built 1345",
+  "scene": [
+   -103.9,
+   127.5
+  ],
+  "text": "The residence of the commander of the Order of St John's German Knights (the Teutonic Order). It was built in 1345 after an earlier house outside the walls had been plundered. The church collapsed in the storm of 1674.",
+  "today": "Today it is a hotel and the Balije's house. The Teutonic Order bought back part of it in 1992.",
+  "links": [
+   {
+    "title": "Duitse Huis (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Duitse_Huis"
+   }
+  ]
+ },
+ {
+  "id": "blankenburg",
+  "group": "Houses",
+  "title": "Groot Blankenburgh",
+  "period": "Remodelled from 1350",
+  "scene": [
+   -233.4,
+   -319.4
+  ],
+  "text": "A fortified medieval house on the Oudegracht, also called a city castle. It was remodelled in 1350, when one storey was removed and a timber frame was added. Another remodelling took place around 1500. During the siege of Vredenburg in 1576–1577 the top of the back wall was damaged.",
+  "today": "Today it is a rijksmonument at Oudegracht 121.",
+  "links": [
+   {
+    "title": "Groot Blankenburgh (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Blankenburg_(Utrecht)"
+   }
+  ]
+ },
+ {
+  "id": "oudaen",
+  "group": "Houses",
+  "title": "Oudaen",
+  "period": "Family seat from 1395",
+  "scene": [
+   -229.6,
+   -411.0
+  ],
+  "text": "A large medieval town house. It passed to the family of Oudaen in 1395, named after the Ridderhofstad Oudaan in Breukelen. A major remodelling around 1500 replaced all the floors and the roof. During the siege of Vredenburg in 1576–1577, small cannons were set up on Oudaen to fire on the castle.",
+  "links": [
+   {
+    "title": "Oudaen (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Oudaen_(Utrecht)"
+   }
+  ]
+ },
+ {
+  "id": "drakenburg",
+  "group": "Houses",
+  "title": "Drakenburg",
+  "scene": [
+   -173.7,
+   -397.8
+  ],
+  "text": "A city castle on the Oudegracht and probably the oldest house still standing in Utrecht. Its first hall was built in tufa in the 12th century. Around 1295 it was raised and extended in brick. The family Van Drakenborch lived here from about 1300.",
+  "links": [
+   {
+    "title": "Drakenburg: oeroud stadskasteel met nieuwe voorgevel (DUIC)",
+    "url": "https://www.duic.nl/cultuur/drakenburg-oeroud-stadskasteel-met-nieuwe-voorgevel/"
+   }
+  ],
+  "period": "City castle, 12th century",
+  "today": "Today the front dates from 1967."
+ },
+ {
+  "id": "leeuwenbergh",
+  "group": "Houses",
+  "title": "Leeuwenbergh",
+  "scene": [
+   528.5,
+   139.0
+  ],
+  "text": "",
+  "links": [],
+  "period": "House"
+ },
+ {
+  "id": "zoudenbalch",
+  "group": "Houses",
+  "title": "Zoudenbalch",
+  "scene": [
+   -110.0,
+   -137.3
+  ],
+  "text": "Built in 1467 by Evert Zoudenbalch as a new facade in front of several older buildings. The house stayed in the family after his death in 1503 and served as a secret church during the Reformation.",
+  "links": [
+   {
+    "title": "Huis Zoudenbalch (Read The Plaque)",
+    "url": "https://readtheplaque.com/plaque/huis-zoudenbalch"
+   }
+  ],
+  "period": "House, 1467"
+ },
+ {
+  "id": "fresenburg",
+  "group": "Houses",
+  "title": "Fresenburg",
+  "scene": [
+   -234.9,
+   -351.5
+  ],
+  "text": "A city castle on the Oudegracht, built before 1250 by the De Vrese family. Its side walls had a parapet with battlements, and the two side towers of its front were glazed brick. The present front dates from 1858.",
+  "links": [
+   {
+    "title": "Fresenburg (Historical Marker Database)",
+    "url": "https://www.hmdb.org/m.asp?m=233979"
+   }
+  ],
+  "period": "City castle, before 1250"
+ },
+ {
+  "id": "stadhuis",
+  "group": "Houses",
+  "title": "Town hall (Stadhuis)",
+  "period": "Several houses, built up over centuries",
+  "scene": [
+   -12.0,
+   -289.6
+  ],
+  "text": "The town hall grew out of several houses over the centuries. Its core is the Hasenberg and Lichtenberg houses. Hasenberg later got a Renaissance facade, and Lichtenberg kept its medieval look. A carillon was placed in a clock tower on Hasenberg.",
+  "links": [
+   {
+    "title": "Stadhuis van Utrecht (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Stadhuis_van_Utrecht"
+   }
+  ]
+ },
+ {
+  "id": "maartensgasthuis",
+  "group": "Convents and hospitals",
+  "title": "Sint-Maartensgasthuis",
+  "period": "Hospital",
+  "scene": [
+   -447.6,
+   -1023.0
+  ],
+  "text": "A hospital chapel is said to date from 1471. It was demolished in 1581, and its foundations were found in an archaeological excavation.",
+  "links": [
+   {
+    "title": "Zijdebalen archaeology report (Utrecht heritage)",
+    "url": "https://erfgoed.utrecht.nl/fileadmin/uploads/documenten/zz-erfgoed/publicaties/rapporten-archeologie/BRArch_69_Zijdebalen_1_.pdf"
+   }
+  ]
+ },
+ {
+  "id": "bartholomeus",
+  "group": "Convents and hospitals",
+  "title": "Bartholomeus Gasthuis",
+  "period": "Hospital, from 1367",
+  "scene": [
+   -5.4,
+   399.8
+  ],
+  "text": "Founded in 1367 by a citizen at the Smeetoren, a tower on the city wall. In 1378 a gift from Willem van Abcoude saved the hospital. Its bell, made in 1471, still exists.",
+  "links": [
+   {
+    "title": "Bartholomeïgasthuis (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Bartholome%C3%AFgasthuis"
+   }
+  ]
+ },
+ {
+  "id": "wittevrouwenpoort",
+  "group": "Walls and gates",
+  "title": "Wittevrouwenpoort",
+  "period": "City gate, until 1858",
+  "scene": [
+   413.9,
+   -657.0
+  ],
+  "text": "One of the four main gates of the city, named after the Wittevrouwen convent inside the wall. It had an outer gate with two arches and a drawbridge, and a main gate with the city wall on either side. The medieval gate was replaced in the 17th century and demolished in 1858.",
+  "today": "Today a stone gable stone on the Wittevrouwenbrug recalls the gate, dated 1610.",
+  "links": [
+   {
+    "title": "Middeleeuwse Wittevrouwenpoort herdacht in gevelsteen (DUIC)",
+    "url": "https://www.duic.nl/cultuur/middeleeuwse-wittevrouwenpoort-herdacht-in-gevelsteen/"
+   }
+  ]
+ },
+ {
+  "id": "tolsteegpoort",
+  "group": "Walls and gates",
+  "title": "Tolsteegpoort",
+  "period": "City gate, rebuilt 1557–1559",
+  "scene": [
+   271.6,
+   837
+  ],
+  "text": "One of the four medieval gates of the city. It was rebuilt in 1557–1559 under Charles V, who replaced it with a thick wall and an earth rampart, with a stone front in the middle. It was torn down in 1842 when the city defences were demolished.",
+  "today": "Foundations were found in 2020, during works on the Tolsteeg barrier.",
+  "links": [
+   {
+    "title": "Restanten Utrechtse Tolsteegpoort uit 16e eeuw ontdekt (DUIC)",
+    "url": "https://www.duic.nl/algemeen/restanten-utrechtse-tolsteegpoort-uit-16e-eeuw-ontdekt-tijdens-werkzaamheden/"
+   }
+  ]
+ },
+ {
+  "id": "plompetoren",
+  "group": "Walls and gates",
+  "title": "Plompetoren",
+  "period": "City tower",
+  "scene": [
+   272.1,
+   -881.9
+  ],
+  "text": "A tower on the outer moat at the mouth of the Plompetorengracht. Its last remains, with the wall next to it, were removed in 1835.",
+  "links": [
+   {
+    "title": "Verdwenen villa's: Villa Hoogeveen aan de Plompetorenbrug (DUIC)",
+    "url": "https://www.duic.nl/cultuur/verdwenen-villas-villa-hoogeveen-aan-de-plompetorenbrug/"
+   }
+  ]
+ },
+ {
+  "id": "manenburg",
+  "group": "Walls and gates",
+  "title": "Manenburg",
+  "period": "Bastion, about 1550",
+  "scene": [
+   353.6,
+   810.4
+  ],
+  "text": "One of four stone bastions that the city architect Willem van Noort built around 1550, for Charles V, to defend the city against mobile artillery. It stands on the outer moat, not far from the Tolsteegbrug.",
+  "today": "Today it is a sculptor's studio, and it is rarely open to the public.",
+  "links": [
+   {
+    "title": "Bolwerk Manenburg: verborgen monument heeft twee verhalen te vertellen (DUIC)",
+    "url": "https://www.duic.nl/cultuur/bolwerk-manenburg-verborgen-monument-heeft-twee-verhalen-te-vertellen/"
+   }
+  ]
+ }
+]

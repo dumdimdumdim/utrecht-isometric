@@ -3,102 +3,843 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>Utrecht · painted map</title>
+<title>Utrecht · 1570 and today</title>
+<!-- One camera, two painted periods. The lens (magnifier) shows the other period under the pointer. -->
 <style>
   :root { --ink:#2a332e; --paper:#f6f3ea; --accent:#2f5d4a; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; color:var(--ink); background:var(--paper);
     background-image:radial-gradient(rgba(96,78,48,.08) .9px, transparent 1.3px); background-size:12px 12px;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  #view { position:fixed; inset:0; display:block; touch-action:none; cursor:grab; }
-  #view:active { cursor:grabbing; }
-  #motion { position:fixed; inset:0; z-index:2; pointer-events:none; }
-  #grain { position:fixed; inset:0; z-index:5; pointer-events:none; opacity:.05; mix-blend-mode:multiply;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  #controls { position:fixed; right:12px; bottom:12px; z-index:10; display:flex; flex-direction:column; gap:6px; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+  #full { z-index:0; }
+  #terraces { z-index:1; }
+  #motion { z-index:1; }
+  #lens { z-index:2; display:none; }
+  body.full-then #terraces, body.full-then #motion { z-index:3; }
+  body.full-then:not(.lens-on) #terraces, body.full-then:not(.lens-on) #motion { display:none; }
+  body.lens-on #lens { display:block; }
+  #lens, body.full-then #terraces, body.full-then #motion {
+    -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+    -webkit-mask-composite:source-in; mask-composite:intersect;
+    -webkit-mask-image:radial-gradient(circle at var(--lx,0px) var(--ly,0px), #000 var(--r0,0px), rgba(0,0,0,.55) var(--r1,0px), transparent var(--r2,0px));
+    mask-image:radial-gradient(circle at var(--lx,0px) var(--ly,0px), #000 var(--r0,0px), rgba(0,0,0,.55) var(--r1,0px), transparent var(--r2,0px));
+  }
+  #hit { position:fixed; inset:0; z-index:5; touch-action:none; cursor:grab; }
+  #hit:active { cursor:grabbing; }
+  #seg { position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:12; display:flex; gap:2px; padding:3px;
+    background:rgba(250,247,238,.95); border:1px solid rgba(90,70,40,.18); border-radius:12px;
+    box-shadow:0 2px 10px rgba(60,50,30,.12); }
+  #seg button { font:600 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding:9px 16px; border:0;
+    border-radius:9px; background:transparent; color:var(--ink); cursor:pointer; }
+  #seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+  #controls { position:fixed; right:12px; bottom:12px; z-index:10; display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none; }
+  #controls button, #lensSize { pointer-events:auto; }
   #controls button { width:40px; height:40px; border-radius:12px; border:1px solid rgba(90,70,40,.18);
     background:rgba(250,247,238,.92); color:var(--ink); font-size:20px; line-height:1; cursor:pointer;
     box-shadow:0 2px 8px rgba(60,50,30,.12); padding:0; }
   #controls button:hover { border-color:var(--accent); color:var(--accent); }
+  #controls button.off { opacity:.45; filter:grayscale(1); }
+  #controls button .ico, #cardClose .ico { width:20px; height:20px; display:block; margin:auto; }
+  #cardClose .ico { width:14px; height:14px; }
+  #pins { position:fixed; inset:0; z-index:6; pointer-events:none; display:none; }
+  #pins .pin.bpin { left:-7px; top:-7px; width:14px; height:14px; border:2px solid #3d3320; background:#fff8e6; font-size:0; line-height:0; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  #legend details { margin:6px 0 0; }
+  #legend summary { cursor:pointer; font-weight:600; color:var(--accent); padding:4px 0; }
+  #pins .pin { position:absolute; left:-12px; top:-12px; width:24px; height:24px; border-radius:50%; border:2px solid #fff;
+    background:var(--accent); color:#fff; font:600 12px/20px system-ui,sans-serif; text-align:center; cursor:pointer;
+    pointer-events:auto; box-shadow:0 1px 4px rgba(0,0,0,.35); padding:0; }
+  #legend { position:fixed; left:12px; top:64px; z-index:11; display:none; width:260px; max-height:60vh; overflow:auto;
+    background:rgba(250,247,238,.95); border:1px solid rgba(90,70,40,.18); border-radius:12px; padding:10px 12px;
+    box-shadow:0 2px 10px rgba(60,50,30,.12); font-size:13px; }
+  #legend .lt { font-weight:600; margin-bottom:6px; }
+  #legend ol { margin:0; padding:0; list-style:none; }
+  #legend li { margin:0; }
+  #legend .legend-item { font:inherit; text-align:left; background:none; border:0; padding:4px 0; color:var(--ink); cursor:pointer; }
+  #legend .legend-item:hover { color:var(--accent); }
+  body.points-on #pins, body.points-on #legend { display:block; }
+  #lensRow { display:flex; flex-direction:row; align-items:center; justify-content:flex-end; gap:6px; }
+  #lensSize { display:flex; align-items:center; height:40px; padding:0 10px; border-radius:12px; background:rgba(250,247,238,.92);
+    border:1px solid rgba(90,70,40,.18); box-shadow:0 2px 8px rgba(60,50,30,.12); }
+  #lensRange { width:120px; height:24px; margin:0; cursor:pointer; accent-color:var(--accent); }
+  body.lens-off #lensSize { display:none; }
+  #card { position:fixed; z-index:15; left:12px; bottom:40px; width:300px; max-height:60vh; overflow:auto; background:rgba(250,247,238,.95);
+    border:1px solid rgba(90,70,40,.15); border-radius:12px; padding:12px 14px; box-shadow:0 4px 18px rgba(60,50,30,.15);
+    font-size:13px; touch-action:pan-y; }
+  #card[hidden] { display:none; }
+  #card .ct { font-weight:600; font-size:14px; margin:0 24px 4px 0; }
+  #card .ct { font-weight:600; font-size:14px; margin:0 24px 6px 0; }
+  #card .cid { font:11px ui-monospace,monospace; color:#5a6672; margin-bottom:8px; word-break:break-all; }
+  #card .row { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(90,70,40,.12); }
+  #card .row span { color:#5a6672; }
+  #cardLink { display:inline-block; margin-top:10px; color:var(--accent); font-size:12.5px; }
+  #cardClose { position:absolute; right:8px; top:8px; width:28px; height:28px; border-radius:8px;
+    border:1px solid rgba(0,0,0,.14); background:#fff; cursor:pointer; font-size:14px; line-height:1; padding:0; }
+  @media (max-width:720px){
+    #card { left:0; right:0; top:auto; bottom:0; width:auto; max-height:40vh; overflow:auto; border-radius:16px 16px 0 0; }
+    #card.near { border-radius:12px; overflow:auto; }
+  }
+  #card.near { left:auto; right:auto; top:auto; bottom:auto; max-height:calc(100vh - 110px); }
+  #attr a { pointer-events:auto; color:inherit; text-decoration:underline; }
   #attr { position:fixed; left:12px; bottom:10px; z-index:10; font-size:10px; line-height:1.3; color:#7a8590;
-    background:rgba(250,247,238,.75); padding:2px 8px; border-radius:8px; pointer-events:none; max-width:calc(100vw - 80px); }
+    background:rgba(250,247,238,.75); padding:2px 8px; border-radius:8px; pointer-events:none; max-width:calc(100vw - 230px); }
+  @media (max-width:720px){ #attr { top:64px; bottom:auto; left:8px; right:8px; max-width:none; } #legend { top:112px; max-height:40vh; } body:has(#card:not([hidden])) #legend { display:none; } }
   #loading { position:fixed; inset:0; z-index:20; background:var(--paper); display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:12px; transition:opacity .4s; }
   #loading.hidden { opacity:0; pointer-events:none; }
   #loading .logo { font-size:22px; font-weight:600; font-family:Georgia,"Times New Roman",serif; }
   #loading .logo span { color:var(--accent); }
   #loadlabel { font-size:12.5px; color:#5a6672; }
-  #loading .logo, #loadlabel { display:none; }
-  #info { position:fixed; z-index:12; right:64px; bottom:12px; width:340px; max-height:calc(100vh - 24px); overflow-y:auto;
-    background:rgba(250,247,238,.97); border:1px solid rgba(90,70,40,.15); border-radius:12px; padding:14px 16px 12px;
-    box-shadow:0 4px 18px rgba(60,50,30,.18); font-size:12.5px; line-height:1.45; color:var(--ink); }
-  #info[hidden] { display:none; }
-  #info h2 { font:600 15px Georgia,"Times New Roman",serif; margin:0 26px 6px 0; }
-  #info h3 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#5a6672; margin:12px 0 4px; }
-  #info p { margin:0 0 4px; }
-  #info ul, #info ol { margin:0; padding-left:18px; }
-  #info li { margin:0 0 4px; }
-  #info a { color:var(--accent); }
-  #infoClose { position:absolute; right:8px; top:8px; width:28px; height:28px; border-radius:8px;
-    border:1px solid rgba(0,0,0,.14); background:#fff; cursor:pointer; font-size:14px; line-height:1; padding:0; }
-  #infoBtn { font:600 18px Georgia,"Times New Roman",serif !important; font-style:italic; }
-  @media (max-width:720px){
-    #info { left:12px; right:64px; width:auto; bottom:12px; }
-  }
-  #terraces { position:fixed; inset:0; z-index:1; pointer-events:none; }
 </style>
 </head>
-<body>
-<canvas id="view"></canvas>
-<canvas id="motion"></canvas>
+<body class="full-now">
+<canvas id="full"></canvas>
 <canvas id="terraces"></canvas>
-<div id="grain"></div>
-<div id="info" hidden role="dialog" aria-labelledby="infoTitle">
-  <button id="infoClose" aria-label="Close" title="Close">×</button>
-  <h2 id="infoTitle">How this map was made</h2>
-  <p>A miniature of Utrecht's historic centre, built from open data: BGT canals, quays and streets; <a href="https://3dbag.nl" target="_blank" rel="noopener">3DBAG</a> buildings; the gemeente Utrecht <a href="https://data.overheid.nl/dataset/utrecht-bomen" target="_blank" rel="noopener">Bomenkaart</a> trees; <a href="https://www.ahn.nl/" target="_blank" rel="noopener">AHN</a> elevation; and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> for context.</p>
-  <p>The Oudegracht is modelled in detail, with its two-level quays (werven), arched cellars, stairs and bridges. Bridges were rebuilt by hand, and the bank profiles were fixed with rules. Key landmarks, such as the Domtoren, the Stadskraan, the Nicolaïkerk and the Centraal Museum, were placed and checked by hand. The observatory domes were not in the official data, so I studied them and drew them into the model.</p>
-  <p>The map was painted with Nano Banana 3. Landmarks were then refined one by one in Nano Banana 3 with photos, and everything was merged in Pixelmator Pro. The 80 boats move along the one-way canals and pass under bridges.</p>
-  <h3>Links</h3>
-  <ul>
-    <li><a href="https://dumdimdumdim.github.io/utrecht-isometric/" target="_blank" rel="noopener">3D model map</a></li>
-    <li><a href="https://github.com/dumdimdumdim/utrecht-isometric" target="_blank" rel="noopener">Code on GitHub</a></li>
-    <li><a href="https://3dbag.nl" target="_blank" rel="noopener">3DBAG</a> (CC BY 4.0), <a href="https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-" target="_blank" rel="noopener">BGT via PDOK</a>, <a href="https://www.ahn.nl/" target="_blank" rel="noopener">AHN</a>, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://data.overheid.nl/dataset/utrecht-bomen" target="_blank" rel="noopener">Bomenkaart</a></li>
-  </ul>
-  <h3>Make your own</h3>
-  <p>Please make maps like this for your own city. Step-by-step guide: <a href="https://github.com/dumdimdumdim/utrecht-isometric/blob/main/docs/guide/HOW-TO-REPEAT.md" target="_blank" rel="noopener">HOW-TO-REPEAT.md</a> on GitHub.</p>
-  <h3>Tools</h3>
-  <ul>
-    <li><b>Qwen</b>: research and early experiments</li>
-    <li><b>FLUX</b>: rough renders</li>
-    <li><b>DeepSeek</b>: help assembling the map and the long-running tasks</li>
-    <li><b>Codex</b>: building the first prototypes</li>
-    <li><b>Claude</b>: coordinating the work and polishing the map</li>
-    <li><b>Nano Banana 3</b>: final illustrations</li>
-    <li><b>Pixelmator</b>: piecing together the parts that worked</li>
-  </ul>
-  <p>A bicycle and a Google Pixel phone for photos of what maps don't show.</p>
+<canvas id="motion"></canvas>
+<canvas id="lens"></canvas>
+<div id="hit"></div>
+<div id="pins"></div>
+<div id="legend"><div class="lt">Old map · 1570</div><ol id="legendList"></ol><div id="bGroups"></div></div>
+<div id="card" hidden><button id="cardClose" aria-label="Close" title="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg></button><div class="ct" id="cardTitle"></div><div class="cid" id="cardPeriod"></div><div id="cardBody"></div></div>
+<div id="seg" role="group" aria-label="Map period">
+  <button id="segThen" aria-pressed="false" title="Utrecht around 1570">1570</button>
+  <button id="segNow" aria-pressed="true" title="Utrecht today">Today</button>
 </div>
 <div id="controls">
-  <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
-  <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
-  <button id="infoBtn" aria-label="About this map" aria-expanded="false" title="About this map">i</button>
+  <button id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+  <button id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  <button id="boatsBtn" aria-label="Boats on/off" title="Boats on/off"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13"/><path d="M12 4l6 9h-6"/><path d="M5 16h14l-2.5 3.5h-9z"/></svg></button>
+  <button id="infoBtn" aria-label="About this map" title="About this map"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg></button>
+  <button id="pointsBtn" aria-label="Points on/off" title="Points of the old map"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><g transform="scale(1.5)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 13.25 L2.25 3 C2.25 2.724 2.474 2.5 2.75 2.5 L4 2.5 C4.276 2.5 4.5 2.724 4.5 3 L4.5 4 C4.5 4.276 4.724 4.5 5 4.5 L6.25 4.5 C6.526 4.5 6.75 4.276 6.75 4 L6.75 3 C6.75 2.724 6.974 2.5 7.25 2.5 L8.75 2.5 C9.026 2.5 9.25 2.724 9.25 3 L9.25 4 C9.25 4.276 9.474 4.5 9.75 4.5 L11 4.5 C11.276 4.5 11.5 4.276 11.5 4 L11.5 3 C11.5 2.724 11.724 2.5 12 2.5 L13.25 2.5 C13.526 2.5 13.75 2.724 13.75 3 L13.75 13.25 C13.75 13.526 13.526 13.75 13.25 13.75 L2.75 13.75 C2.474 13.75 2.25 13.526 2.25 13.25 Z"/><path d="M6.25 13.75 V11 A1.75 1.75 0 0 1 9.75 11 V13.75"/></g></svg></button>
+  <div id="lensRow">
+    <div id="lensSize"><input id="lensRange" type="range" min="60" max="220" step="5" value="110" aria-label="Lens size" title="Lens size"></div>
+    <button id="lensBtn" aria-label="Lens on/off" title="Lens on/off"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+  </div>
 </div>
-<div id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://3dbag.nl" target="_blank" rel="noopener">3DBAG</a> (CC BY 4.0) · by <a href="https://kisleyko.com" target="_blank" rel="noopener">Kisleyko</a></div>
+<div id="attr">3DBAG <a href="https://3dbag.nl" target="_blank" rel="noopener">© CC BY 4.0</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · trees © gemeente Utrecht · by <a href="https://kisleyko.com" target="_blank" rel="noopener">Kisleyko</a></div>
 <div id="loading">
-  <div class="logo">Utrecht <span>isometrisch</span></div>
-  <div id="loadlabel">Loading map…</div>
+  <div class="logo">Utrecht <span>isometric</span></div>
+  <div id="loadlabel">Loading maps…</div>
 </div>
-<script>window.TILE_SET = 'tiles_painted_ring'; window.TILE_VERSION = '?v=ring-out53'; window.NO_CARDS = true; window.START_VIEW = { at: [97.5, 40, -175.0], zoom: 8 }; window.TERRACES = true; window.MOTION = { kinds: ['boat'], boatSprites: true };</script>
-<script>
-(function(){
-  var b=document.getElementById('infoBtn'), p=document.getElementById('info'), x=document.getElementById('infoClose');
-  function set(open){ p.hidden=!open; b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  b.addEventListener('click', function(){ set(p.hidden); });
-  x.addEventListener('click', function(){ set(false); });
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') set(false); });
-})();
+<script type="module">
+import { frameFromManifest, levelDims, tileName, worldToPixel, TILE } from './src/export/tiles.js?v=boats28';
+import { createMotionLayer } from './src/viewer/motion.js?v=boats30';
+import { createTerraceLayer } from './src/viewer/terraces.js?v=terr12';
+
+const $ = (id) => document.getElementById(id);
+const fullCv = $('full'), lensCv = $('lens'), motionCv = $('motion'), terrCv = $('terraces'), hit = $('hit');
+const fullG = fullCv.getContext('2d'), lensG = lensCv.getContext('2d');
+// Phones: the same limits as in src/viewer/viewer.js (canvas at 1.5x, 1x while moving, small tile cache).
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const baseDpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 3);
+const moveDpr = coarse ? Math.min(baseDpr, 1) : baseDpr;
+let dpr = baseDpr, zooming = false, moveTimer = 0;
+const PUB = (typeof import.meta.env !== 'undefined') ? '' : 'public/';   // Vite serves public/ at the root
+// Storage can be blocked inside an iframe on another site.
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* not remembered */ } },
+};
+
+// Two painted periods on one tile grid (same camera frame in both manifests).
+const SETS = {
+  then: { name: 'then', base: PUB + 'tiles_1570/', ver: '?v=1570-drakenburg', manifest: null, exists: null, maxLevel: 5, cache: new Map(), wanted: new Map(), inflight: new Map(), active: 0, started: false },
+  now:  { name: 'now',  base: PUB + 'tiles_painted_ring/', ver: '?v=ring-out54', manifest: null, exists: null, maxLevel: 5, cache: new Map(), wanted: new Map(), inflight: new Map(), active: 0, started: false },
+};
+const MAX_ACTIVE = 6, RING = 1000;
+const CACHE_MAX = coarse ? 80 : 400;   // decoded tiles kept per period, 1 MB each
+
+let show = 'now';                       // period shown in full
+const other = () => (show === 'now' ? 'then' : 'now');
+let frame = null, vw = 0, vh = 0, fitZ = 1, raf = 0, motion = null, terraces = null;
+const view = { cx: 0, cy: 0, z: 1 };    // cx/cy: frame centre in level-0 px; z: css px per level-0 px
+
+const levelFor = (S) => Math.max(0, Math.min(S.maxLevel, Math.round(Math.log2(view.z * baseDpr))));
+const getState = () => ({ frame, view, vw, vh, dpr, L: levelFor(SETS[show]), manifest: SETS.now.manifest, zooming });
+
+/* ------------------------------------------------------------- tiles */
+const tileKey = (L, tx, ty) => L + '/' + tx + '/' + ty;
+function tileExists(S, L, tx, ty) {
+  if (!S.exists || L < 0 || L > S.maxLevel) return false;
+  const d = levelDims(frame, L);
+  if (tx < 0 || ty < 0 || tx >= d.ntx || ty >= d.nty) return false;
+  return S.exists[L] === null || S.exists[L].has(tx + '_' + ty);
+}
+function loadTile(S, { key, L, tx, ty }) {
+  S.cache.set(key, { state: 'loading' });
+  S.active++;
+  const img = new Image();
+  S.inflight.set(key, img);
+  const done = (ok) => {
+    if (S.inflight.get(key) !== img) return;        // cancelled meanwhile
+    S.inflight.delete(key); S.active--;
+    S.cache.set(key, ok ? { state: 'ok', img, used: performance.now() } : { state: 'fail' });
+    if (ok) trimCache(S);
+    pump(S); requestDraw();
+  };
+  img.src = S.base + tileName(L, tx, ty) + S.ver;
+  if (img.decode) img.decode().then(() => done(true), () => done(img.complete && img.naturalWidth > 0));
+  else { img.onload = () => done(true); img.onerror = () => done(false); }
+}
+// Wanted tiles in order of distance; loads that left the view are cancelled (as in viewer.js).
+function pump(S) {
+  for (const [key, img] of S.inflight) {
+    if (S.wanted.has(key)) continue;
+    S.inflight.delete(key); S.cache.delete(key); S.active--;
+    img.src = '';
+  }
+  if (S.active >= MAX_ACTIVE) return;
+  const todo = [];
+  let onScreen = 0;
+  for (const w of S.wanted.values()) {
+    if (S.cache.has(w.key)) { if (w.pri < RING && S.inflight.has(w.key)) onScreen++; continue; }
+    todo.push(w);
+    if (w.pri < RING) onScreen++;
+  }
+  todo.sort((a, b) => a.pri - b.pri);
+  for (const w of todo) {
+    if (S.active >= MAX_ACTIVE) break;
+    if (w.pri >= RING && (onScreen > 0 || S.active >= MAX_ACTIVE - 2)) break;
+    loadTile(S, w);
+  }
+}
+function trimCache(S) {
+  let n = 0;
+  for (const c of S.cache.values()) if (c.state === 'ok') n++;
+  if (n <= CACHE_MAX) return;
+  const old = [];
+  for (const [key, c] of S.cache) {
+    if (c.state !== 'ok' || S.wanted.has(key) || +key.slice(0, key.indexOf('/')) <= 1) continue;
+    old.push([c.used || 0, key]);
+  }
+  old.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < old.length && n > CACHE_MAX; i++, n--) S.cache.delete(old[i][1]);
+}
+// Levels 0 and 1 of a period, loaded once: they stand in until the sharp tiles arrive.
+function startSet(S) {
+  if (S.started) return S.started;
+  const pre = [];
+  for (const L of [0, 1]) {
+    const d = levelDims(frame, L);
+    for (let ty = 0; ty < d.nty; ty++) for (let tx = 0; tx < d.ntx; tx++) {
+      if (!tileExists(S, L, tx, ty)) continue;
+      pre.push(new Promise((res) => {
+        const key = tileKey(L, tx, ty), img = new Image();
+        S.cache.set(key, { state: 'loading' });
+        img.decoding = 'async';
+        img.onload = () => { S.cache.set(key, { state: 'ok', img }); requestDraw(); res(); };
+        img.onerror = () => { S.cache.set(key, { state: 'fail' }); res(); };
+        img.src = S.base + tileName(L, tx, ty) + S.ver;
+      }));
+    }
+  }
+  return (S.started = Promise.all(pre));
+}
+// The lens needs only the tiles under it: a square around the pointer, in css px.
+const lensReach = () => Math.max(lensRadius, lensBase) * 1.3 + 60;
+function lensMissing() {
+  const S = SETS[other()], L = levelFor(S), s = TILE / Math.pow(2, L), q = lensReach();
+  const at = (v, c, w) => Math.floor((c + (v - w / 2) / view.z) / s);
+  for (let ty = at(lastY - q, view.cy, vh); ty <= at(lastY + q, view.cy, vh); ty++)
+    for (let tx = at(lastX - q, view.cx, vw); tx <= at(lastX + q, view.cx, vw); tx++) {
+      const key = tileKey(L, tx, ty);
+      if (tileExists(S, L, tx, ty) && !S.cache.has(key) && !S.wanted.has(key)) return true;
+    }
+  return false;
+}
+function drawSet(g, S, inLens) {
+  if (!S.manifest || !frame) return;
+  startSet(S);
+  const L = levelFor(S), k = Math.pow(2, L), tileL0 = TILE / k;
+  const x0 = view.cx - vw / (2 * view.z), y0 = view.cy - vh / (2 * view.z);
+  const x1 = view.cx + vw / (2 * view.z), y1 = view.cy + vh / (2 * view.z);
+  const dims = levelDims(frame, L);
+  const tx0 = Math.max(0, Math.floor(x0 / tileL0)), tx1 = Math.min(dims.ntx - 1, Math.floor((x1 - 1e-6) / tileL0));
+  const ty0 = Math.max(0, Math.floor(y0 / tileL0)), ty1 = Math.min(dims.nty - 1, Math.floor((y1 - 1e-6) / tileL0));
+  const want = new Map(), now = performance.now(), q = lensReach();
+  const mx = inLens ? lastX : vw / 2, my = inLens ? lastY : vh / 2;
+  const fx = (view.cx + (mx - vw / 2) / view.z) / tileL0 - 0.5, fy = (view.cy + (my - vh / 2) / view.z) / tileL0 - 0.5;
+  const reach = q / view.z / tileL0 + 0.5, ring = inLens ? 0 : 1;
+  for (let ty = ty0 - ring; ty <= ty1 + ring; ty++) for (let tx = tx0 - ring; tx <= tx1 + ring; tx++) {
+    if (!tileExists(S, L, tx, ty)) continue;
+    if (inLens && (Math.abs(tx - fx) > reach || Math.abs(ty - fy) > reach)) continue;
+    const key = tileKey(L, tx, ty), c = S.cache.get(key);
+    if (c && c.state !== 'loading') continue;
+    const inside = tx >= tx0 && tx <= tx1 && ty >= ty0 && ty <= ty1;
+    want.set(key, { key, L, tx, ty, pri: (inside ? 0 : RING) + Math.hypot(tx - fx, ty - fy) });
+  }
+  S.wanted = want;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const sx = (tx * tileL0 - view.cx) * view.z + vw / 2;
+    const sy = (ty * tileL0 - view.cy) * view.z + vh / 2;
+    // device-pixel snapping, as in the modern viewer: no seams between tiles
+    const X0 = Math.round(sx * dpr), X1 = Math.round((sx + tileL0 * view.z) * dpr);
+    const Y0 = Math.round(sy * dpr), Y1 = Math.round((sy + tileL0 * view.z) * dpr);
+    const dx = X0 / dpr, dy = Y0 / dpr, dw = (X1 - X0) / dpr, dh = (Y1 - Y0) / dpr;
+    const t = S.cache.get(tileKey(L, tx, ty));
+    if (t && t.state === 'ok') { t.used = now; g.drawImage(t.img, dx, dy, dw, dh); continue; }
+    for (let A = L - 1; A >= 0; A--) {   // nearest loaded ancestor, cropped
+      const f = Math.pow(2, L - A), ax = Math.floor(tx / f), ay = Math.floor(ty / f);
+      const at = S.cache.get(tileKey(A, ax, ay));
+      if (at && at.state === 'ok') {
+        at.used = now;
+        const sub = TILE / f;
+        g.drawImage(at.img, (tx - ax * f) * sub, (ty - ay * f) * sub, sub, sub, dx, dy, dw, dh);
+        break;
+      }
+    }
+  }
+  pump(S);
+}
+function paint(g, S, inLens) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, vw, vh);
+  drawSet(g, S, inLens);
+}
+function renderNow() {
+  if (!frame) return;
+  if (document.body.classList.contains('points-on')) placePins();
+  paint(fullG, SETS[show]);
+  if (document.body.classList.contains('lens-on')) paint(lensG, SETS[other()], true);
+}
+function requestDraw() {
+  if (motion) motion.start();
+  if (terraces) terraces.redraw();
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; renderNow(); });
+}
+
+// Phones: 1x while the view moves, back to baseDpr 160 ms after the last input.
+function setLiveDpr(d) { if (d !== dpr) { dpr = d; resize(); } }
+function moving(isZoom) {
+  if (moveDpr === baseDpr) return;
+  if (isZoom) zooming = true;
+  setLiveDpr(moveDpr);
+  clearTimeout(moveTimer);
+  moveTimer = setTimeout(() => { zooming = false; setLiveDpr(baseDpr); }, 160);
+}
+
+/* ------------------------------------------------------------- camera */
+function clampView() {
+  const zmin = fitZ * 0.6, zmax = Math.pow(2, SETS.now.maxLevel);
+  view.z = Math.max(zmin, Math.min(zmax, view.z));
+  const visW = vw / view.z, visH = vh / view.z;
+  const loX = Math.min(visW / 2, frame.W0 / 2), hiX = Math.max(frame.W0 - visW / 2, frame.W0 / 2);
+  const loY = Math.min(visH / 2, frame.H0 / 2), hiY = Math.max(frame.H0 - visH / 2, frame.H0 / 2);
+  view.cx = Math.max(loX, Math.min(hiX, view.cx));
+  view.cy = Math.max(loY, Math.min(hiY, view.cy));
+}
+function zoomAt(sx, sy, factor) {
+  moving(true);
+  const wx = view.cx + (sx - vw / 2) / view.z, wy = view.cy + (sy - vh / 2) / view.z;
+  view.z *= factor;
+  clampView();
+  view.cx = wx - (sx - vw / 2) / view.z;
+  view.cy = wy - (sy - vh / 2) / view.z;
+  clampView();
+  requestDraw();
+}
+function fit() {
+  fitZ = Math.min(vw / frame.W0, vh / frame.H0);
+  view.z = fitZ; view.cx = frame.W0 / 2; view.cy = frame.H0 / 2;
+  clampView();
+  requestDraw();
+}
+function resize() {
+  vw = window.innerWidth; vh = window.innerHeight;
+  for (const cv of [fullCv, lensCv]) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
+  if (motion) motion.resize(vw, vh, dpr);
+  if (terraces) terraces.resize(vw, vh, dpr);
+  if (frame) { clampView(); requestDraw(); }
+}
+
+/* ------------------------------------------------------------- lens
+   Ported from the magnifier of utrecht-through-time (MIT, Kanstantsin Kisleika):
+   a 1:1 lens with a 16-sided octagon-like shape and soft 30px edge; it trails
+   when moved fast and grows when idle. Here the lens shows the OTHER period. */
+let lensBase = 110;                     // lens radius at rest (css px); the slider sets it
+const SLOW_SPEED = 0.15, FAST_SPEED = 3;
+let lensOn = store.get('lens') !== 'off';
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const OCTA = !!(window.CSS && CSS.supports && (CSS.supports('mask-composite', 'intersect') || CSS.supports('-webkit-mask-composite', 'source-in')));
+const OCT_N = 16, OCT_PHASE = Math.PI / OCT_N;
+const OCT_K = 1 / Math.cos(Math.PI / OCT_N);
+const OCT_FEATHER = 30, OCT_JUMP = 0.2, OCT_MAX_HELD = 3, OCT_RATE = 22, OCT_DRAG = 0.97, OCT_LAG_MAX = 2.1;
+const oct = {
+  v: Array.from({ length: OCT_N }, (_, i) => ({ a: OCT_PHASE + i * 2 * Math.PI / OCT_N, x: 0, y: 0, rad: 0, hold: 0 })),
+  px: 0, py: 0, vx: 0, vy: 0, dirx: 0, diry: -1, drag: 0, nextJump: 0, growing: false,
+};
+let lensActive = false, lensRadius = lensBase, targetRadius = lensBase, lastX = 0, lastY = 0;
+let lastMoveTime = 0, lastFrameTime = 0, lastRadius = -1, touchLifted = false, lensGrowing = false, lensRaf = 0;
+let maskCss = null;
+
+function octSnap(cx, cy, r) {
+  oct.px = cx; oct.py = cy; oct.vx = 0; oct.vy = 0; oct.drag = 0; oct.growing = false;
+  for (const p of oct.v) { p.rad = r; p.hold = 0; p.x = cx + r * OCT_K * Math.cos(p.a); p.y = cy + r * OCT_K * Math.sin(p.a); }
+}
+function octStep(dt, now, cx, cy, r, growing, reduced) {
+  const k = 1 - Math.exp(-dt * 12);
+  oct.vx += ((cx - oct.px) / dt - oct.vx) * k;
+  oct.vy += ((cy - oct.py) / dt - oct.vy) * k;
+  oct.px = cx; oct.py = cy;
+  const speed = Math.hypot(oct.vx, oct.vy);
+  if (speed > 25) { oct.dirx = oct.vx / speed; oct.diry = oct.vy / speed; }
+  const push = Math.min(1, Math.max(0, (speed - 40) / 700));
+  oct.drag = Math.max(push, oct.drag * Math.exp(-dt * 3));
+  if (growing && !reduced) {
+    if (!oct.growing) oct.nextJump = now + 350;
+    else if (now >= oct.nextJump) {
+      const free = oct.v.filter(p => !p.hold);
+      let held = OCT_N - free.length;
+      for (let n = Math.random() < 0.5 ? 2 : 1; n > 0 && free.length && held < OCT_MAX_HELD; n--, held++) {
+        const p = free.splice(Math.floor(Math.random() * free.length), 1)[0];
+        p.hold = r * (1 + OCT_JUMP);
+      }
+      oct.nextJump = now + 450 + Math.random() * 650;
+    }
+    for (const p of oct.v) if (p.hold && r >= p.hold) p.hold = 0;
+  } else {
+    for (const p of oct.v) p.hold = 0;
+  }
+  oct.growing = growing && !reduced;
+  for (const p of oct.v) {
+    const goal = Math.max(r, p.hold);
+    p.rad += (goal - p.rad) * (1 - Math.exp(-dt * (goal > p.rad ? 12 : 14)));
+    const tx = cx + p.rad * OCT_K * Math.cos(p.a), ty = cy + p.rad * OCT_K * Math.sin(p.a);
+    if (reduced) { p.x = tx; p.y = ty; continue; }
+    const behind = (1 - (Math.cos(p.a) * oct.dirx + Math.sin(p.a) * oct.diry)) / 2;
+    const maxLag = (0.4 + (OCT_LAG_MAX - 0.4) * behind) * Math.min(r, 140);
+    const f = 1 - Math.exp(-dt * OCT_RATE * (1 - OCT_DRAG * oct.drag * behind));
+    p.x += (tx - p.x) * f; p.y += (ty - p.y) * f;
+    const ox = p.x - tx, oy = p.y - ty, d = Math.hypot(ox, oy);
+    if (d > maxLag) { p.x = tx + ox * maxLag / d; p.y = ty + oy * maxLag / d; }
+  }
+}
+function octHull(pts) {
+  const p = pts.map(q => [q.x, q.y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.slice().reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function octMask(W, H) {
+  const hull = octHull(oct.v);
+  const gx = hull.reduce((t, q) => t + q[0], 0) / hull.length, gy = hull.reduce((t, q) => t + q[1], 0) / hull.length;
+  const F = OCT_FEATHER, layers = [];
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i], b = hull[(i + 1) % hull.length];
+    let nx = b[1] - a[1], ny = a[0] - b[0];
+    const len = Math.hypot(nx, ny);
+    if (len < 1e-3) continue;
+    nx /= len; ny /= len;
+    if (nx * (a[0] - gx) + ny * (a[1] - gy) < 0) { nx = -nx; ny = -ny; }
+    const deg = Math.atan2(nx, -ny) * 180 / Math.PI;
+    const e = (W * Math.abs(nx) + H * Math.abs(ny)) / 2 + nx * (a[0] - W / 2) + ny * (a[1] - H / 2);
+    layers.push('linear-gradient(' + deg.toFixed(2) + 'deg,#000 ' + (e - F).toFixed(1) + 'px,rgba(0,0,0,.55) ' +
+      (e - F / 2).toFixed(1) + 'px,transparent ' + e.toFixed(1) + 'px)');
+  }
+  return layers.join(',');
+}
+// The lens mask goes on the lens canvas; cafés and boats get the same mask only when they belong to the lens.
+function refreshMask() {
+  if (!OCTA) return;
+  const css = octMask(window.innerWidth, window.innerHeight);
+  if (css === maskCss) return;
+  maskCss = css;
+  lensCv.style.webkitMaskImage = css; lensCv.style.maskImage = css;
+  applyMotionMask();
+}
+function applyMotionMask() {
+  if (!OCTA) return;
+  const css = (show === 'then' && lensActive && maskCss) ? maskCss : '';
+  for (const cv of [motionCv, terrCv]) { cv.style.webkitMaskImage = css; cv.style.maskImage = css; }
+}
+function applyRadius(r) {
+  lensRadius = r;
+  if (Math.abs(r - lastRadius) < 0.05) return;
+  lastRadius = r;
+  const s = document.body.style;
+  s.setProperty('--r0', Math.max(0, r - OCT_FEATHER).toFixed(1) + 'px');
+  s.setProperty('--r1', (r - OCT_FEATHER / 2).toFixed(1) + 'px');
+  s.setProperty('--r2', r.toFixed(1) + 'px');
+}
+function setLens(x, y) {
+  lastX = Math.max(0, Math.min(window.innerWidth, x));
+  lastY = Math.max(0, Math.min(window.innerHeight, y));
+  document.body.style.setProperty('--lx', lastX + 'px');
+  document.body.style.setProperty('--ly', lastY + 'px');
+  applyRadius(lensRadius);
+}
+function startLensLoop() { if (!lensRaf) lensRaf = requestAnimationFrame(lensLoop); }
+function enterLens(x, y) {
+  lensActive = true;
+  lastMoveTime = performance.now(); lastFrameTime = 0;
+  targetRadius = lensBase; lensRadius = lensBase; lastRadius = -1;
+  applyRadius(lensRadius);
+  setLens(x, y);
+  if (OCTA) octSnap(lastX, lastY, lensRadius);
+  maskCss = null;
+  document.body.classList.add('lens-on');
+  refreshMask();
+  startLensLoop();
+  requestDraw();
+}
+function moveLens(x, y) {
+  if (!lensOn) return;
+  if (!lensActive) { touchLifted = false; enterLens(x, y); return; }
+  touchLifted = false;
+  const nx = Math.max(0, Math.min(window.innerWidth, x)), ny = Math.max(0, Math.min(window.innerHeight, y));
+  const now = performance.now();
+  const elapsed = Math.max(8, now - lastMoveTime);
+  const speed = Math.hypot(nx - lastX, ny - lastY) / elapsed;
+  const intensity = Math.max(0, Math.min(1, (speed - SLOW_SPEED) / (FAST_SPEED - SLOW_SPEED)));
+  targetRadius = lensBase * (1 + intensity);
+  lastMoveTime = now;
+  setLens(nx, ny);
+}
+function leaveLens() {
+  if (!lensActive) return;
+  lensActive = false;
+  targetRadius = lensBase; lensRadius = lensBase; applyRadius(lensRadius);
+  document.body.classList.remove('lens-on');
+  applyMotionMask();
+  requestDraw();
+}
+function lensLoop(now) {
+  lensRaf = 0;
+  if (!lensActive) return;
+  const elapsed = lastFrameTime ? Math.min(now - lastFrameTime, 100) : 16;
+  lastFrameTime = now;
+  lensGrowing = false;
+  if (REDUCED) {
+    if (lensRadius !== lensBase) applyRadius(lensBase);
+  } else {
+    const idle = Math.max(0, (now - lastMoveTime - 140) / 1000);
+    if (idle > 0 && !touchLifted) {
+      const fullR = Math.hypot(Math.max(lastX, window.innerWidth - lastX), Math.max(lastY, window.innerHeight - lastY)) + 30;
+      const growth = 13 * Math.expm1(Math.min(idle, 30) * Math.log(1.2)) / Math.log(1.2);
+      targetRadius = Math.min(fullR, lensBase + growth);
+      lensGrowing = targetRadius < fullR - 0.5;
+    }
+    const dur = lensGrowing ? 360 : 240;
+    applyRadius(lensRadius + (targetRadius - lensRadius) * (1 - Math.exp(-elapsed / dur)));
+  }
+  if (OCTA) { octStep(Math.max(elapsed / 1000, 0.004), now, lastX, lastY, lensRadius, lensGrowing, REDUCED); refreshMask(); }
+  if (lensMissing()) requestDraw();
+  lensRaf = requestAnimationFrame(lensLoop);
+}
+
+/* ------------------------------------------------------------- period switch */
+function setShow(name) {
+  if (show === name) return;
+  show = name;
+  document.body.classList.toggle('full-then', name === 'then');
+  document.body.classList.toggle('full-now', name === 'now');
+  if (name === 'now') closeCard();
+  $('segThen').setAttribute('aria-pressed', String(name === 'then'));
+  $('segNow').setAttribute('aria-pressed', String(name === 'now'));
+  maskCss = null;
+  if (lensActive) refreshMask(); else applyMotionMask();
+  requestDraw();
+}
+
+/* ------------------------------------------------------------- input */
+const pointers = new Map();
+let pinch = null;
+hit.addEventListener('pointerdown', (e) => {
+  hit.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now() });
+  if (pointers.size === 1) moveLens(e.clientX, e.clientY);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: view.z,
+      wx: view.cx + (mx - vw / 2) / view.z, wy: view.cy + (my - vh / 2) / view.z };
+  }
+});
+hit.addEventListener('pointermove', (e) => {
+  const p = pointers.get(e.pointerId);
+  if (!p) { if (e.pointerType !== 'touch' && pointers.size === 0) moveLens(e.clientX, e.clientY); return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  moving(pointers.size === 2);
+  if (pointers.size === 1) {
+    view.cx -= dx / view.z; view.cy -= dy / view.z;
+    clampView(); moveLens(e.clientX, e.clientY); requestDraw();
+  } else if (pointers.size === 2 && pinch) {
+    const [a, b] = [...pointers.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    view.z = pinch.z0 * (dist / pinch.dist);
+    clampView();
+    view.cx = pinch.wx - (mx - vw / 2) / view.z;
+    view.cy = pinch.wy - (my - vh / 2) / view.z;
+    clampView(); requestDraw();
+  }
+});
+const endPointer = (e) => {
+  const p = pointers.get(e.pointerId);
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (e.pointerType === 'touch' && pointers.size === 0) touchLifted = true;   // finger up: lens stays put
+};
+hit.addEventListener('pointerup', endPointer);
+hit.addEventListener('pointercancel', endPointer);
+hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && pointers.size === 0) leaveLens(); });
+hit.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+hit.addEventListener('dblclick', (e) => zoomAt(e.clientX, e.clientY, 2));
+$('zoomIn').addEventListener('click', () => zoomAt(vw / 2, vh / 2, 1.6));
+$('zoomOut').addEventListener('click', () => zoomAt(vw / 2, vh / 2, 1 / 1.6));
+$('segThen').addEventListener('click', () => setShow('then'));
+$('segNow').addEventListener('click', () => setShow('now'));
+window.addEventListener('keydown', (e) => {
+  if (e.key === '+' || e.key === '=') zoomAt(vw / 2, vh / 2, 1.6);
+  else if (e.key === '-' || e.key === '_') zoomAt(vw / 2, vh / 2, 1 / 1.6);
+  else if (e.key === '0') fit();
+  else if (e.key === ' ' && !(e.target.closest && e.target.closest('button,a,input,summary'))) { e.preventDefault(); setShow(show === 'now' ? 'then' : 'now'); }
+});
+window.addEventListener('resize', resize);
+$('lensBtn').addEventListener('click', () => {
+  lensOn = !lensOn;
+  store.set('lens', lensOn ? 'on' : 'off');
+  $('lensBtn').classList.toggle('off', !lensOn);
+  document.body.classList.toggle('lens-off', !lensOn);
+  if (!lensOn) leaveLens();
+});
+$('lensBtn').classList.toggle('off', !lensOn);
+document.body.classList.toggle('lens-off', !lensOn);
+$('lensRange').addEventListener('input', (e) => {
+  lensBase = +e.target.value;
+  if (lensActive) { targetRadius = lensBase; applyRadius(lensBase); }
+});
+$('pointsBtn').addEventListener('click', () => {
+  const on = !document.body.classList.contains('points-on');
+  document.body.classList.toggle('points-on', on);
+  $('pointsBtn').classList.toggle('off', !on);
+  if (on) placePins(); else closeCard();
+});
+$('cardClose').addEventListener('click', closeCard);
+$('infoBtn').addEventListener('click', openInfo);
+
+/* ------------------------------------------------------------- old-map points (both maps; same places) */
+let places = [], pinEls = [];
+function closeCard() { $('card').hidden = true; }
+const SOURCES_URL = 'https://github.com/dumdimdumdim/utrecht-isometric/blob/main/SOURCES.md';
+const SKETCHFAB_URL = 'https://sketchfab.com/3d-models/utrecht-1550-d40de9cacd1545659c099e8144152337';
+function cardBlock(body, el, style, href) {
+  const n = document.createElement(href ? 'a' : 'p');
+  n.textContent = el; n.style.cssText = style;
+  if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; }
+  body.appendChild(n);
+}
+// A point: its short story and its source links, as before.
+function openPlace(p) {
+  const today = document.body.classList.contains('full-now');
+  $('cardTitle').textContent = p.title;
+  $('cardPeriod').textContent = p.period;
+  const body = $('cardBody');
+  body.innerHTML = '';
+  if (p.text) cardBlock(body, p.text, 'margin:0 0 8px');
+  if (today && (p.gone || p.today)) cardBlock(body, p.gone || p.today, 'margin:0 0 8px');
+  if (p.note) cardBlock(body, p.note, 'margin:0 0 8px;color:#5a6672;font-size:12px');
+  for (const l of p.links) cardBlock(body, l.title, 'display:block;margin:4px 0;color:var(--accent);font-size:12.5px', l.url);
+  $('card').classList.remove('near');
+  $('card').style.left = $('card').style.top = $('card').style.right = $('card').style.bottom = $('card').style.maxHeight = '';
+  $('card').hidden = false;
+}
+// The Info button: short sources, the GitHub list, and a short note on the 1570 map.
+function placeNearInfo() {
+  const c = $('card');
+  c.classList.add('near');
+  c.style.left = c.style.right = c.style.top = c.style.bottom = c.style.width = c.style.maxHeight = '';
+  if (window.innerWidth > 720) {
+    // desktop: beside the About button, to the left of the column, bottom edges aligned
+    const r = $('infoBtn').getBoundingClientRect();
+    c.style.right = (window.innerWidth - r.left + 8) + 'px';
+    c.style.bottom = (window.innerHeight - r.bottom) + 'px';
+  } else {
+    // phone: a sheet under the switch, stopping above the buttons so they stay visible
+    const top = 64, ctl = $('controls').getBoundingClientRect();
+    c.style.left = '8px';
+    c.style.right = '8px';
+    c.style.top = top + 'px';
+    c.style.bottom = 'auto';
+    c.style.maxHeight = Math.max(140, ctl.top - top - 12) + 'px';
+  }
+}
+const HOWTO_URL = 'https://github.com/dumdimdumdim/utrecht-isometric#readme';
+const BGT_URL = 'https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-';
+function infoLink(href, text) {
+  const a = document.createElement('a');
+  a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
+  a.style.color = 'var(--accent)';
+  return a;
+}
+function infoPara(body, parts, style) {
+  const p = document.createElement('p');
+  p.style.cssText = style || 'margin:0 0 8px;font-size:12.5px;line-height:1.4';
+  for (const x of parts) p.append(typeof x === 'string' ? x : infoLink(x[0], x[1]));
+  body.appendChild(p);
+}
+function infoHead(body, text) {
+  const h = document.createElement('h3');
+  h.style.cssText = 'margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5a6672';
+  h.textContent = text;
+  body.appendChild(h);
+}
+// a spoiler: a short summary, the text opens on a click
+function infoSpoiler(body, summary, parts) {
+  const d = document.createElement('details');
+  d.style.cssText = 'margin:0 0 8px;font-size:12.5px;line-height:1.4';
+  const s = document.createElement('summary');
+  s.style.cssText = 'cursor:pointer;color:var(--accent)';
+  s.textContent = summary;
+  d.appendChild(s);
+  const p = document.createElement('p');
+  p.style.cssText = 'margin:6px 0 0';
+  for (const x of parts) p.append(typeof x === 'string' ? x : infoLink(x[0], x[1]));
+  d.appendChild(p);
+  body.appendChild(d);
+}
+function openInfo() {
+  $('cardTitle').textContent = 'About this map';
+  $('cardPeriod').textContent = '';
+  const body = $('cardBody');
+  body.innerHTML = '';
+  infoPara(body, ['A pet project. I wanted to find out how Utrecht changed.']);
+  infoHead(body, 'Today');
+  infoPara(body, ["Built from open data: BGT canals, quays and streets; 3DBAG buildings; Bomenkaart trees; AHN heights; OpenStreetMap for context."]);
+  infoPara(body, ['Credits: ', ['https://3dbag.nl', '3DBAG (CC BY 4.0)'], ' · ', ['https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors'], ' · trees © gemeente Utrecht · ', [BGT_URL, 'BGT (CC0, PDOK)']], 'margin:0 0 8px;font-size:12px;line-height:1.4;color:#5a6672');
+  infoHead(body, 'Around 1570');
+  infoPara(body, ["Based on Braun & Hogenberg's bird's-eye engraving of Utrecht, Jacob van Deventer's town plan (1569/70) and several other sources."]);
+  infoSpoiler(body, 'About the houses on this map', ['The engraver placed the houses roughly, and so did I. You won\'t find out what your own house looked like 500 years ago, but you can see roughly what the neighbourhood was like. In some places I relied on the "Utrecht 1550" 3D model by Daan Claessen (Erfgoed Utrecht).']);
+  infoHead(body, 'How it was made');
+  infoPara(body, ["I used photos, illustrations, Nano Banana, Claude and Codex to draw the maps."]);
+  infoPara(body, [[HOWTO_URL, 'How to make your own map (GitHub)'], ' · ', [SOURCES_URL, 'All sources and references for the 1570 map (GitHub)']]);
+  $('card').hidden = false;
+  placeNearInfo();
+}
+function buildPoints(list) {
+  places = list;
+  const box = $('pins'), ol = $('legendList');
+  places.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'pin'; b.textContent = String(i + 1); b.title = p.title;
+    b.addEventListener('click', () => openPlace(p));
+    box.appendChild(b); pinEls.push(b);
+    const li = document.createElement('li');
+    const a = document.createElement('button');
+    a.className = 'legend-item'; a.textContent = (i + 1) + '. ' + p.title;
+    a.addEventListener('click', () => openPlace(p));
+    li.appendChild(a); ol.appendChild(li);
+  });
+}
+let bldEls = [];
+function buildBuildings(list) {
+  const box = $('pins'), host = $('bGroups');
+  const groups = {};
+  list.forEach((b) => {
+    const m = document.createElement('button');
+    m.className = 'pin bpin'; m.title = b.title; m.setAttribute('aria-label', b.title);
+    m.addEventListener('click', () => openPlace(b));
+    box.appendChild(m); bldEls.push({ el: m, b });
+    (groups[b.group] = groups[b.group] || []).push(b);
+  });
+  for (const g of Object.keys(groups)) {
+    const d = document.createElement('details');
+    const sm = document.createElement('summary'); sm.textContent = g + ' (' + groups[g].length + ')';
+    d.appendChild(sm);
+    const ol = document.createElement('ol');
+    groups[g].forEach((b) => {
+      const li = document.createElement('li');
+      const a = document.createElement('button');
+      a.className = 'legend-item'; a.textContent = b.title;
+      a.addEventListener('click', () => focusBuilding(b));
+      li.appendChild(a); ol.appendChild(li);
+    });
+    d.appendChild(ol); host.appendChild(d);
+  }
+}
+// Building markers appear from one zoom level above the fit view; the numbered stories are always shown.
+function bldMinZoom() { return fitZ * 2; }
+function focusBuilding(b) {
+  if (!frame) return;
+  const [px, py] = worldToPixel(frame, 0, [b.scene[0], 0, b.scene[1]]);
+  view.cx = px; view.cy = py; view.z = Math.max(view.z, fitZ * 4); clampView(); requestDraw();
+  openPlace(b);
+}
+function placePins() {
+  if (!frame) return;
+  const showB = view.z >= bldMinZoom();
+  bldEls.forEach(({ el, b }) => {
+    el.style.display = showB ? '' : 'none';
+    const [px, py] = worldToPixel(frame, 0, [b.scene[0], 0, b.scene[1]]);
+    const sx = (px - view.cx) * view.z + vw / 2, sy = (py - view.cy) * view.z + vh / 2;
+    el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)';
+  });
+  if (!places.length) return;
+  places.forEach((p, i) => {
+    const [px, py] = worldToPixel(frame, 0, [p.scene[0], 0, p.scene[1]]);
+    const sx = (px - view.cx) * view.z + vw / 2, sy = (py - view.cy) * view.z + vh / 2;
+    pinEls[i].style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)';
+  });
+}
+
+/* ------------------------------------------------------------- boot */
+async function loadManifest(S) {
+  const r = await fetch(S.base + 'manifest.json' + S.ver);
+  if (!r.ok) throw new Error(S.name + ' manifest ' + r.status);
+  S.manifest = await r.json();
+  S.maxLevel = S.manifest.maxLevel;
+  S.exists = S.manifest.levels.map((lv) => (lv.full ? null : new Set((lv.tiles || []).map(([x, y]) => x + '_' + y))));
+}
+async function boot() {
+  resize();
+  await Promise.all([loadManifest(SETS.now), loadManifest(SETS.then).catch((e) => console.warn('1570', e))]);
+  frame = frameFromManifest(SETS.now.manifest.frame);
+  fit();
+  fetch(PUB + 'data/places-1570.json').then(r => r.json()).then(buildPoints).catch(e => console.warn('points', e));
+  fetch(PUB + 'data/buildings-1570.json').then(r => r.json()).then(buildBuildings).catch(e => console.warn('buildings', e));
+  const [sx, sy] = worldToPixel(frame, 0, [97.5, 40, -175.0]);   // START_VIEW of painted.html
+  view.cx = sx; view.cy = sy; view.z = fitZ * 8; clampView();
+  setShow(location.hash === '#1570' ? 'then' : 'now');
+  await startSet(SETS[show]);
+  $('loading').classList.add('hidden');
+  window.__READY = true;
+  // Boats belong to today only: the motion layer draws them, the masks decide where they show.
+  motion = createMotionLayer(motionCv, getState, { kinds: ['boat'], boatSprites: true, baseCanvas: fullCv });
+  motion.loadDepthMeta(SETS.now.manifest);
+  motion.resize(vw, vh, dpr);
+  terraces = createTerraceLayer(terrCv, getState, SETS.now.manifest);   // cafés: today only, as on painted.html
+  terraces.resize(vw, vh, dpr);
+  terraces.load();
+  await motion.loadRoutes();
+  const boatsBtn = $('boatsBtn');
+  const on = store.get('boats') !== 'off';
+  motion.setEnabled(on); boatsBtn.classList.toggle('off', !on);
+  boatsBtn.addEventListener('click', () => {
+    const v = !motion.isEnabled();
+    motion.setEnabled(v); boatsBtn.classList.toggle('off', !v);
+    store.set('boats', v ? 'on' : 'off');
+  });
+  motion.start();
+}
+window.__SWITCH = {
+  setShow, fit,
+  setViewL0: (cx, cy, z) => { view.cx = cx; view.cy = cy; view.z = z; clampView(); requestDraw(); },
+  toScreen: (x, z) => { const [px, py] = worldToPixel(frame, 0, [x, 0, z]); return [(px - view.cx) * view.z + vw / 2, (py - view.cy) * view.z + vh / 2]; },
+  setViewWorld: (x, z, zoom) => { const [px, py] = worldToPixel(frame, 0, [x, 0, z]); view.cx = px; view.cy = py; view.z = zoom; clampView(); requestDraw(); },
+  stats: () => ({ show, lensActive, zoom: +view.z.toFixed(3), cx: Math.round(view.cx), cy: Math.round(view.cy),
+    loaded: { then: [...SETS.then.cache.values()].filter(t => t.state === 'ok').length,
+              now: [...SETS.now.cache.values()].filter(t => t.state === 'ok').length },
+    boatsEnabled: motion ? motion.isEnabled() : null }),
+};
+boot().catch((e) => {
+  console.error(e);
+  const el = $('loadlabel'); if (el) el.textContent = 'Failed to load maps: ' + e.message;
+  window.__VIEWER_ERROR = String((e && e.stack) || e);
+});
 </script>
-<script type="module" src="./src/viewer/viewer.js?v=boats33"></script>
 </body>
 </html>

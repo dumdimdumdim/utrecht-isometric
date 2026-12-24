@@ -1,0 +1,221 @@
+[
+ {
+  "id": "weerdsluis",
+  "title": "The lock that controls the city’s water",
+  "period": "C. 1613 · WEERDSLUIS",
+  "text": "At the northern edge of Utrecht, the Weerdsluis connects the city waters with the river Vecht. A water-control gate stood here around 1554; a chamber lock followed around 1613. In the 1820s it was widened and deepened for shipping, giving it much of its present form. The lock still helps regulate the water level in Utrecht’s canals.",
+  "note": "The marker identifies the lock complex on the Vecht.",
+  "links": [
+   {
+    "title": "The Weerdsluis in the national heritage register",
+    "url": "https://monumentenregister.cultureelerfgoed.nl/monumenten/450399"
+   },
+   {
+    "title": "The fish doorbell at the lock",
+    "url": "https://visdeurbel.nl/en/about/"
+   }
+  ],
+  "scene": [
+   -340.29,
+   -933.9
+  ]
+ },
+ {
+  "id": "weerdpoort",
+  "title": "The northern gate and the Morning Star",
+  "period": "16TH–19TH CENTURY · WEERDPOORT",
+  "text": "Weerdpoort guarded the northern entrance to Utrecht. It combined a land gate and drawbridge with a water gate across the Oudegracht, closed at night by an iron grille. In 1552 bastion Morgenster was completed nearby to strengthen the defences. The fortifications were dismantled in the nineteenth century; remains of the eastern gate tower can still be seen near Weerdbrug.",
+  "note": "Approximate site of the former gate near Weerdbrug.",
+  "links": [
+   {
+    "title": "History of Weerdpoort",
+    "url": "https://erfgoed.utrecht.nl/verhalen/weerdpoort"
+   },
+   {
+    "title": "Utrecht’s city defences",
+    "url": "https://erfgoed.utrecht.nl/verhalen/de-utrechtse-stadsverdediging"
+   },
+   {
+    "title": "The drawing in the Rijksmuseum",
+    "url": "https://id.rijksmuseum.nl/200144199"
+   }
+  ],
+  "scene": [
+   -255.03,
+   -827.89
+  ]
+ },
+ {
+  "id": "stadskraan",
+  "title": "The city crane returns",
+  "period": "1402–2022 · WEERDSINGEL",
+  "text": "Beside Monicabrug stands a working reconstruction of Utrecht’s city crane, installed in 2022. People walking inside its large wooden wheels supply the power to lift heavy cargo. The original city crane stood at Ganzenmarkt on the Oudegracht, not here; it was first recorded in 1402. Other historic cranes also worked near the Weerdsluis.",
+  "note": "The marker identifies the working reconstruction at Monicabrug. The original stood at Ganzenmarkt.",
+  "links": [
+   {
+    "title": "The history of Utrecht’s city crane",
+    "url": "https://www.stadskraan.nl/geschiedenis"
+   },
+   {
+    "title": "The city cranes and the Keulse Kraan",
+    "url": "https://oud-utrecht.nl/nieuws/1062-stadskraan-utrecht-herrijst"
+   },
+   {
+    "title": "Location of the reconstruction",
+    "url": "https://www.molens.nl/ontdek-molens/alle-molens/stadskraan-te-utrecht"
+   }
+  ],
+  "scene": [
+   -425.0,
+   -849.09
+  ]
+ },
+ {
+  "id": "dom",
+  "title": "The cathedral that broke in two",
+  "period": "1587 & 1674 · DOMPLEIN",
+  "text": "The square between the Dom Tower and Dom Church was once occupied by the cathedral’s nave. In August 1674 a violent storm brought it down; it was never rebuilt. The open space became part of today’s Domplein. A second church, the Salvatorkerk (Oudmunster), once stood just south of the Dom. It was demolished in 1587, and traces of its foundations remain beneath the square.",
+  "note": "Approximate site of the former nave between the tower and the surviving church.",
+  "links": [
+   {
+    "title": "Read the history of Domplein",
+    "url": "https://erfgoed.utrecht.nl/verhalen/domplein"
+   },
+   {
+    "title": "History of the Salvatorkerk",
+    "url": "https://erfgoed.utrecht.nl/verhalen/salvatorkerk"
+   },
+   {
+    "title": "See Saenredam’s 1636 drawing of the nave",
+    "url": "https://verhaalvanutrecht.nl/verhalen/een-pestepidemie-verlengt-het-bezoek-van-tekenaar-saenredam/"
+   }
+  ],
+  "scene": [
+   124.29,
+   -180.06
+  ],
+  "gone": "Today the nave is gone: it fell in 1674 and was never rebuilt. The open space is part of Domplein."
+ },
+ {
+  "id": "vredenburg",
+  "title": "From fortress to market square",
+  "period": "1577–1581 · VREDENBURG",
+  "text": "Vredenburg castle was built for Charles V at the edge of the city. After a siege, citizens began demolishing it in 1577; most of the fortress disappeared above ground by 1581. The open site became a market square.",
+  "note": "Approximate location within the former castle site.",
+  "links": [
+   {
+    "title": "The castle and its demolition",
+    "url": "https://erfgoed.utrecht.nl/verhalen/bouw-en-sloop-van-kasteel-vredenburg"
+   },
+   {
+    "title": "Trijn van Leemput and the demolition",
+    "url": "https://commons.wikimedia.org/wiki/File:Trijn_Leemput_trekt_met_Utrechtse_vrouwen_op_om_slot_Vredenburg_te_slechten%2C_februari_1577%2C_RP-T-00-2321.jpg"
+   }
+  ],
+  "scene": [
+   -410.2,
+   -382.32
+  ],
+  "gone": "Today the castle is gone above ground. The site is a market square."
+ },
+ {
+  "id": "walls",
+  "title": "The walls became a park",
+  "period": "19TH CENTURY · CATHARIJNESINGEL",
+  "text": "For centuries the city moat and walls formed a defensive boundary. From around 1830 much of the wall was dismantled. The Smeetoren on the western wall was demolished in 1855. The former fortifications around the city made room for the landscaped Zocherpark.",
+  "note": "Approximate site of the Smeetoren near today’s Bartholomeïbrug.",
+  "links": [
+   {
+    "title": "History of the Smeetoren",
+    "url": "https://erfgoed.utrecht.nl/verhalen/smeetoren"
+   },
+   {
+    "title": "Explore Utrecht’s defences",
+    "url": "https://erfgoed.utrecht.nl/verhalen/de-utrechtse-stadsverdediging"
+   },
+   {
+    "title": "Saftleven’s drawing of the wall by Probeertoren",
+    "url": "https://commons.wikimedia.org/wiki/File:Gezicht_op_de_stadswal_van_Utrecht_bij_de_Probeertoren,_RP-T-1879-A-79.jpg"
+   },
+   {
+    "title": "Plan of the old city walls, 1814–1820",
+    "url": "https://commons.wikimedia.org/wiki/File:HUA-216139-Plattegrond_van_de_stadswal_met_gracht_bolwerken_poorten_en_vier_bastions_te_Utrecht%3B_met_weergave_van_de_aangrenzende_wegen_watergangen_bebouwingsblo.jpg"
+   }
+  ],
+  "scene": [
+   -56.11,
+   418.97
+  ],
+  "gone": "Today much of the wall is gone. From about 1830 it was dismantled, and the site is a park."
+ },
+ {
+  "id": "lepelenburg",
+  "title": "A bastion became a park",
+  "period": "1578–1580 · LEPELENBURG",
+  "text": "Lepelenburg was one of five large earthen bastions added to the city defences around 1578–1580. They were platforms for artillery, and the moat had to be reshaped around them. In the nineteenth century the bastion became part of the Zocherpark.",
+  "note": "The marker identifies the former bastion site in the park.",
+  "links": [
+   {
+    "title": "History of Lepelenburg",
+    "url": "https://erfgoed.utrecht.nl/verhalen/bolwerk-lepelenburg"
+   }
+  ],
+  "scene": [
+   587.68,
+   -18.18
+  ]
+ },
+ {
+  "id": "mariakerk",
+  "title": "The church that disappeared",
+  "period": "1813–1844 · MARIAPLAATS",
+  "text": "The Romanesque Mariakerk once stood here. Most of the church was demolished in 1813; its choir followed in 1844. A covered cloister around the courtyard remains, a quiet fragment of the medieval complex.",
+  "note": "Approximate site of the church at Mariaplaats.",
+  "links": [
+   {
+    "title": "History of the Mariakerk",
+    "url": "https://erfgoed.utrecht.nl/verhalen/mariakerk"
+   }
+  ],
+  "scene": [
+   -221.07,
+   -11.11
+  ],
+  "gone": "Today the church is gone. Only the covered cloister remains."
+ },
+ {
+  "id": "sterrenburg",
+  "title": "A bastion opened to shipping",
+  "period": "19TH CENTURY · STERRENBURG",
+  "text": "A large part of the Sterrenburg bastion was removed in the nineteenth century to ease shipping along the canal. The 1854 plan records the site and the foundations of the old wall found during the works.",
+  "note": "Approximate site of the former bastion near Tolsteegpoort.",
+  "links": [
+   {
+    "title": "Utrecht’s bastions",
+    "url": "https://erfgoed.utrecht.nl/onderzoek-en-publicaties-over-erfgoed/boeken/boek-het-utrechtse-antwoord"
+   }
+  ],
+  "scene": [
+   137.54,
+   882.52
+  ],
+  "gone": "Today much of the bastion is gone. It was removed in the nineteenth century."
+ },
+ {
+  "id": "nieuwegracht",
+  "title": "A newer canal, a different purpose",
+  "period": "1391–1393 · NIEUWEGRACHT",
+  "text": "The Nieuwegracht was dug between 1391 and 1393, east of the older Oudegracht. It was used less for trade: unlike parts of the Oudegracht, some stretches had cellars opening straight onto the water without a lower quay.",
+  "note": "The marker indicates a point along the Nieuwegracht. Saftleven’s drawing shows the southern stretch known as Onder de Linden.",
+  "links": [
+   {
+    "title": "The wharves and canals of Utrecht",
+    "url": "https://erfgoed.utrecht.nl/verhalen/de-utrechtse-werven"
+   }
+  ],
+  "scene": [
+   444.91,
+   232.76
+  ]
+ }
+]

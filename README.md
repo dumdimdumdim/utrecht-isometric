@@ -24,7 +24,7 @@ A painted isometric map of Utrecht's historic centre, built by one person from o
 
 ## 1. Why I did this
 
-I started with a first-person walk through old Utrecht and a comparison site, [utrecht-through-time](https://dumdimdumdim.github.io/utrecht-through-time/). To go further I needed a usable map of the city around 1550–1570, and a modern map to compare it with.
+I started with a first-person walk through old Utrecht and a comparison site, [utrecht-through-time](https://dumdimdumdim.github.io/utrecht-through-time/). To go further I needed a usable map of the city around 1570, and a modern map to compare it with.
 
 A full 3D city turned out to be too heavy, so I chose an isometric map: one fixed camera angle, which looks like a hand-drawn bird's-eye view and runs in any browser. The hard requirement was Utrecht's signature: **two-level quays and canals** (the *werven*), with the wharf cellars down by the water.
 
@@ -181,7 +181,7 @@ Other manual work:
 
 ## 9. What's next
 
-- **The historic layer:** the same centre around 1550–1570, reconstructed from an old map on the same grid, so you can switch between then and now.
+- **The historic layer:** the same centre around 1570, reconstructed from an old map on the same grid, so you can switch between then and now.
 - **Life on the lower quays:** cafes on the wharf level.
 - **The shopping-centre district:** many new buildings still need to be drawn by hand; it is the least accurate area today.
 
@@ -212,6 +212,25 @@ Looking back, this is the order I would follow now. It avoids almost every mista
 4. Only then scale up.
 
 With today's models this path is many times easier than it was. The data exists, smart models exist, visualization tools exist. Go for it.
+
+---
+
+## 11. The 1570 map: sources and references
+
+The 1570 map is a pet project. I wanted to find out how Utrecht changed, so I built the same centre as it may have looked around 1570, and put it next to today's map with the switch on the map page.
+
+Today's map is built from open data (BGT, 3DBAG, the Bomenkaart trees, AHN heights, OpenStreetMap). The 1570 map is based on Braun & Hogenberg's bird's-eye engraving of Utrecht, Jacob van Deventer's town plan (1569/70) and several other sources listed below. I used photos, illustrations, Nano Banana, Claude and Codex to draw the maps.
+
+The engraver placed the houses roughly, and so did I. You won't find out what your own house looked like 500 years ago, but you can see roughly what the neighbourhood was like. In some places I relied on the "Utrecht 1550" 3D model by Daan Claessen (Erfgoed Utrecht).
+
+**Full list of sources and references, with the links and what each one was used for: [SOURCES.md](SOURCES.md).** The main ones:
+
+- Braun & Hogenberg, "Traiectum", about 1570 (bird's-eye engraving: house rows, roof directions)
+- Jacob van Deventer, 1569/70, "Trajectum inferius" (Utrecht University Library, Kaart IX.E.a.35): <https://annotations.allmaps.org/images/69d093ccc84f18c6>
+- Municipal map of Utrecht about 1550 (erfgoed Utrecht), used for the wall check: <https://erfgoed.utrecht.nl/fileadmin/uploads/documenten/zz-erfgoed/verhalen/singel-en-bastions/kaart-van-utrecht-rond-1550.pdf>
+- "Utrecht 1550" 3D model by Daan Claessen (Erfgoed Utrecht), used for some houses and convent layouts: <https://sketchfab.com/3d-models/utrecht-1550-d40de9cacd1545659c099e8144152337>
+- Erfgoed Utrecht stories and archaeology reports for the walls, bastions, Vredenburg, St Servaas and the Bemuurde Weerd: <https://erfgoed.utrecht.nl/verhalen>
+- Utrecht through time, the points and their sources: <https://github.com/dumdimdumdim/utrecht-through-time>
 
 ---
 
@@ -311,6 +330,7 @@ Stages:
 | PDOK BGT (water, roads, bridges, greenery) | downloaded 2026-11-22 | CC0 | © Kadaster / PDOK |
 | Bomenkaart Utrecht (trees) | downloaded 2026-11-22 | © gemeente Utrecht | gemeente Utrecht |
 | three.js | r170 (vendored) | MIT | © three.js authors |
+| Map icons (zoom, info, points, close) | from utrecht-through-time | MIT | © dumdimdumdim, [utrecht-through-time](https://github.com/dumdimdumdim/utrecht-through-time) |
 
 Exact attribution and terms: <https://docs.3dbag.nl/en/copyright/>,
 <https://www.pdok.nl/ogc-apis/-/article/basisregistratie-grootschalige-topografie-bgt->.
