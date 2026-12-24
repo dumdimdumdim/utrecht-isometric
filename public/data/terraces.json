@@ -3031,46 +3031,6 @@
    "venue": "Neude (Kalis)",
    "kind": "table",
    "werf": false,
-   "x": -83.4,
-   "y": 3.0,
-   "z": -463.5,
-   "file": "t_013.png",
-   "alts": [
-    "t_013.png",
-    "t_014.png",
-    "t_015.png",
-    "t_016.png",
-    "t_017.png",
-    "t_018.png",
-    "t_019.png",
-    "t_020.png",
-    "t_021.png",
-    "t_022.png",
-    "t_023.png",
-    "t_024.png",
-    "t_025.png",
-    "t_026.png",
-    "t_027.png",
-    "t_028.png",
-    "t_029.png",
-    "t_030.png",
-    "t_004.png",
-    "t_005.png",
-    "t_006.png"
-   ],
-   "mask": {
-    "w": 34,
-    "h": 42,
-    "cell": 0.1,
-    "u0": -1.7,
-    "v1": 3.9,
-    "bits": "AAAAAAAAAAAAAAAAAAAAfwAAAB/AAAAH8AAAAfwAAAf/8AAB//wAAH//AAAf/8AAP///AA///8AD///wD////AP///8A////wD////D////8P////w/////D////9/////3/////f/////////////////////////////////////////////////////////////////////////////////////////////////////A="
-   }
-  },
-  {
-   "venue": "Neude (Kalis)",
-   "kind": "table",
-   "werf": false,
    "x": -87.97,
    "y": 3.0,
    "z": -461.83,
@@ -3187,67 +3147,6 @@
     "u0": -1.7,
     "v1": 3.9,
     "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4D/AAHgP8AAeA/wAf4//AB/j/8AH+P/wAf4//A="
-   }
-  },
-  {
-   "venue": "Neude (Kalis)",
-   "kind": "table",
-   "werf": false,
-   "x": -92.25,
-   "y": 3.0,
-   "z": -471.21,
-   "file": "t_020.png",
-   "alts": [
-    "t_020.png",
-    "t_021.png",
-    "t_022.png",
-    "t_023.png",
-    "t_024.png",
-    "t_025.png",
-    "t_026.png",
-    "t_027.png",
-    "t_028.png",
-    "t_029.png",
-    "t_030.png",
-    "t_004.png",
-    "t_005.png",
-    "t_006.png",
-    "t_013.png",
-    "t_014.png",
-    "t_015.png",
-    "t_016.png",
-    "t_017.png",
-    "t_018.png",
-    "t_019.png"
-   ],
-   "mask": {
-    "w": 34,
-    "h": 42,
-    "cell": 0.1,
-    "u0": -1.7,
-    "v1": 3.9,
-    "bits": "wAAAADAAAAAMAAAAAwAAAADAAAAAMAAAAAwAAAADAAAAAMAAAAAwAAAADAAAAAMAAAAAwAAAADAAADwMAAAPAwAAA8DAAADwMAAB/DwAAH8PAAAfw8AAB//wAAH//AAAf/8AAB//wAB///AAH//8AAf//wAB///AAH//8AAf//wAB///AB///8AH///wAf///AB///8A////wD////AP///8A////wD////AP///8A////A="
-   }
-  },
-  {
-   "venue": "Neude (Kalis)",
-   "kind": "table",
-   "werf": false,
-   "x": -93.66,
-   "y": 3.0,
-   "z": -470.04,
-   "file": "t_039.png",
-   "alts": [
-    "t_039.png",
-    "t_048.png"
-   ],
-   "mask": {
-    "w": 34,
-    "h": 42,
-    "cell": 0.1,
-    "u0": -1.7,
-    "v1": 3.9,
-    "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///8A////wD////AP////+/////7/////v////+///////////////////////////////////////////////////A="
    }
   },
   {
