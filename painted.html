@@ -634,7 +634,8 @@ function cardBlock(body, el, style, href) {
   body.appendChild(n);
 }
 // A point: its short story and its source links, as before.
-function openPlace(p) {
+// anchor: the marker element that was clicked (or null); the card opens beside it.
+function openPlace(p, anchor) {
   const today = document.body.classList.contains('full-now');
   $('cardTitle').textContent = p.title;
   $('cardPeriod').textContent = p.period;
@@ -647,6 +648,34 @@ function openPlace(p) {
   $('card').classList.remove('near');
   $('card').style.left = $('card').style.top = $('card').style.right = $('card').style.bottom = $('card').style.maxHeight = '';
   $('card').hidden = false;
+  placeBeside(anchor);
+}
+// Put the card just beside the marker, on whichever side has room, kept inside the window.
+// Without a visible marker (e.g. a list tap that zoomed the map), it sits beside the map centre.
+function placeBeside(anchor) {
+  const c = $('card');
+  const W = window.innerWidth, H = window.innerHeight, gap = 16;
+  const r = anchor && anchor.getBoundingClientRect();
+  const hit = r && r.width > 0 && r.height > 0;
+  const l = hit ? r.left : W / 2, rt = hit ? r.right : W / 2;
+  const cy = hit ? (r.top + r.bottom) / 2 : H / 2;
+  c.style.width = '300px';
+  c.style.right = 'auto'; c.style.bottom = 'auto';
+  const w = c.offsetWidth, h = c.offsetHeight;
+  let x, y;
+  if (W <= 720 && hit) {
+    // phone: above or below the marker, centred on it, so it does not cover the marker
+    x = (l + rt) / 2 - w / 2;
+    y = (r.top > H / 2) ? r.top - gap - h : r.bottom + gap;
+    y = Math.max(8, Math.min(y, H - h - 8));
+  } else {
+    x = rt + gap;
+    if (x + w > W - 8) x = l - gap - w;
+    x = Math.max(8, Math.min(x, W - w - 8));
+    y = Math.max(8, Math.min(cy - h / 2, H - h - 8));
+  }
+  x = Math.max(8, Math.min(x, W - w - 8));
+  c.style.left = x + 'px'; c.style.top = y + 'px';
 }
 // The Info button: short sources, the GitHub list, and a short note on the 1570 map.
 function placeNearInfo() {
@@ -726,12 +755,12 @@ function buildPoints(list) {
   places.forEach((p, i) => {
     const b = document.createElement('button');
     b.className = 'pin'; b.textContent = String(i + 1); b.title = p.title;
-    b.addEventListener('click', () => openPlace(p));
+    b.addEventListener('click', () => openPlace(p, b));
     box.appendChild(b); pinEls.push(b);
     const li = document.createElement('li');
     const a = document.createElement('button');
     a.className = 'legend-item'; a.textContent = (i + 1) + '. ' + p.title;
-    a.addEventListener('click', () => openPlace(p));
+    a.addEventListener('click', () => openPlace(p, pinEls[i]));
     li.appendChild(a); ol.appendChild(li);
   });
 }
@@ -742,7 +771,7 @@ function buildBuildings(list) {
   list.forEach((b) => {
     const m = document.createElement('button');
     m.className = 'pin bpin'; m.title = b.title; m.setAttribute('aria-label', b.title);
-    m.addEventListener('click', () => openPlace(b));
+    m.addEventListener('click', () => openPlace(b, m));
     box.appendChild(m); bldEls.push({ el: m, b });
     (groups[b.group] = groups[b.group] || []).push(b);
   });
