@@ -583,6 +583,24 @@
   ]
  },
  {
+  "id": "minderbroeders",
+  "group": "Convents and hospitals",
+  "title": "Franciscan friary (Minderbroeders)",
+  "period": "Founded 1246",
+  "scene": [
+   42.0,
+   -405.0
+  ],
+  "text": "In 1246 the chapter of St John sold land in the south-west of the Janskerkhof to the Friars Minor. They built a monastery and a church here. The church was demolished in 1581, after the Reformation.",
+  "today": "Today the former monastery is part of Utrecht University. Its refectory, once the Chamber of the States of Utrecht, is a lecture hall.",
+  "links": [
+   {
+    "title": "Huizen aan het Janskerkhof: history of the Janskerkhof",
+    "url": "https://www.huizenaanhetjanskerkhof.nl/history-janskerkhof-utrecht/"
+   }
+  ]
+ },
+ {
   "id": "wittevrouwenpoort",
   "group": "Walls and gates",
   "title": "Wittevrouwenpoort",
