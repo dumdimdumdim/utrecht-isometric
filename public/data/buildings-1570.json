@@ -393,6 +393,28 @@
   ]
  },
  {
+  "id": "bisschopshof",
+  "group": "Houses",
+  "title": "Bisschopshof",
+  "period": "Middle Ages to 1803",
+  "scene": [
+   91.0,
+   -96.9
+  ],
+  "text": "The bishop's palace stood here from the Middle Ages, on Servetstraat at the foot of the Dom tower. It was demolished in 1803. Its gate and concierge house still stand on Servetstraat.",
+  "today": "Today the gate and concierge house are still on Servetstraat, and the palace site is Flora's Hof, a garden with a nursery history.",
+  "links": [
+   {
+    "title": "Flora's Hof (Discover Utrecht)",
+    "url": "https://www.discover-utrecht.com/location/flora-s-hof"
+   },
+   {
+    "title": "Servetstraat (Wikipedia, Dutch)",
+    "url": "https://nl.wikipedia.org/wiki/Servetstraat_(Utrecht)"
+   }
+  ]
+ },
+ {
   "id": "duitsehuis",
   "group": "Houses",
   "title": "Duitse Huis",
